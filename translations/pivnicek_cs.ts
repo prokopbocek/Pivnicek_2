@@ -36,19 +36,6 @@
     </message>
 </context>
 <context>
-    <name>Format</name>
-    <message>
-        <location filename="../qml/Format.qml" line="25"/>
-        <source>%1 ml</source>
-        <translation>%1&#xa0;ml</translation>
-    </message>
-    <message>
-        <location filename="../qml/Format.qml" line="27"/>
-        <source>%1%</source>
-        <translation>%1&#xa0;%</translation>
-    </message>
-</context>
-<context>
     <name>ItemEditForm</name>
     <message>
         <location filename="../qml/ItemEditForm.qml" line="31"/>
@@ -155,48 +142,53 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="58"/>
+        <location filename="../qml/Main.qml" line="18"/>
+        <source>Pivníček 2.0</source>
+        <translation>Pivníček 2.0</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="61"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="78"/>
+        <location filename="../qml/Main.qml" line="81"/>
         <source>Menu</source>
-        <translation>Nabídka</translation>
+        <translation>Hlavní nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="89"/>
+        <location filename="../qml/Main.qml" line="92"/>
         <source>Menu Configuration</source>
         <translation>Nastavení nabídky</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="157"/>
-        <location filename="../qml/Main.qml" line="187"/>
+        <location filename="../qml/Main.qml" line="160"/>
+        <location filename="../qml/Main.qml" line="190"/>
         <source>Clear Check</source>
         <translation>Vymazat účet</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="178"/>
+        <location filename="../qml/Main.qml" line="181"/>
         <source>Remove item</source>
         <translation>Odebrat položku</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="179"/>
+        <location filename="../qml/Main.qml" line="182"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Chcete odebrat „%1“ z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="180"/>
+        <location filename="../qml/Main.qml" line="183"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="188"/>
+        <location filename="../qml/Main.qml" line="191"/>
         <source>Remove all items from the check?</source>
         <translation>Odebrat všechny položky z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="189"/>
+        <location filename="../qml/Main.qml" line="192"/>
         <source>Clear</source>
         <translation>Vymazat</translation>
     </message>
@@ -217,6 +209,19 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <location filename="../qml/MenuConfigPage.qml" line="83"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>Zatím tu nejsou žádné položky. Přidejte první tlačítkem +.</translation>
+    </message>
+</context>
+<context>
+    <name>NumberFormat</name>
+    <message>
+        <location filename="../src/numberformat.cpp" line="43"/>
+        <source>%1 ml</source>
+        <translation>%1&#xa0;ml</translation>
+    </message>
+    <message>
+        <location filename="../src/numberformat.cpp" line="45"/>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
     </message>
 </context>
 </TS>

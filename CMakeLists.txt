@@ -27,6 +27,8 @@ set(PIVNICEK_CORE_SOURCES
     src/menuitemmodel.cpp
     src/checkmodel.h
     src/checkmodel.cpp
+    src/numberformat.h
+    src/numberformat.cpp
 )
 list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 
@@ -45,7 +47,7 @@ foreach(icon IN LISTS PIVNICEK_ICONS)
     list(APPEND PIVNICEK_ICON_FILES ${icon_file})
 endforeach()
 
-set_source_files_properties(qml/Icons.qml qml/Format.qml qml/Style.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Icons.qml qml/Style.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(pivnicek
     URI Pivnicek
@@ -60,7 +62,6 @@ qt_add_qml_module(pivnicek
         qml/AddButton.qml
         qml/ItemSummary.qml
         qml/ItemPickerDialog.qml
-        qml/Format.qml
         qml/MenuConfigPage.qml
         qml/ItemEditForm.qml
     RESOURCES

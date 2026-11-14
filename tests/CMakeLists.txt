@@ -13,6 +13,12 @@ function(pivnicek_add_test name)
 endfunction()
 
 pivnicek_add_test(tst_item)
+pivnicek_add_test(tst_numberformat)
 pivnicek_add_test(tst_database)
 pivnicek_add_test(tst_menuitemmodel)
 pivnicek_add_test(tst_checkmodel)
+
+# Checks the .ts files (it reads the sources, so it does not need the data layer)
+add_executable(tst_translations tst_translations.cpp)
+target_link_libraries(tst_translations PRIVATE Qt6::Test)
+add_test(NAME tst_translations COMMAND tst_translations -o -,txt -o ${CMAKE_BINARY_DIR}/tst_translations.log,txt)

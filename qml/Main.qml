@@ -12,7 +12,10 @@ ApplicationWindow {
     width: 360
     height: 640
     visible: true
-    title: "Pivníček 2.0"
+    title: appName
+
+    // The name is the same in Czech and English, but it is a translated text like all the others
+    readonly property string appName: qsTr("Pivníček 2.0")
 
     // Created in C++ (main.cpp)
     required property MenuItemModel menuItemModel
@@ -42,7 +45,7 @@ ApplicationWindow {
     Material.primary: Material.Amber
     Material.accent: Material.Amber
 
-    // The application name is the same in Czech and English, so it is not translated.
+    // Shows the application name on the check and the title of the page on the other screens
     header: ToolBar {
         // Dark amber in dark mode, so it matches the light system status bar icons
         Material.primary: Qt.styleHints.colorScheme === Qt.Dark ? Style.darkToolBar : Material.Amber
@@ -60,7 +63,9 @@ ApplicationWindow {
             }
 
             Label {
-                text: stack.depth > 1 && stack.currentItem ? stack.currentItem.title : "Pivníček 2.0"
+                // While a page is being pushed the current item can still be the check (it has no title)
+                text: stack.depth > 1 && stack.currentItem && stack.currentItem.title !== undefined
+                      ? stack.currentItem.title : root.appName
                 font.pixelSize: 20
                 font.weight: Font.Medium
                 elide: Text.ElideRight

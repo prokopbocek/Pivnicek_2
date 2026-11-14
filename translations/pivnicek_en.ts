@@ -36,19 +36,6 @@
     </message>
 </context>
 <context>
-    <name>Format</name>
-    <message>
-        <location filename="../qml/Format.qml" line="25"/>
-        <source>%1 ml</source>
-        <translation>%1 ml</translation>
-    </message>
-    <message>
-        <location filename="../qml/Format.qml" line="27"/>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-</context>
-<context>
     <name>ItemEditForm</name>
     <message>
         <location filename="../qml/ItemEditForm.qml" line="31"/>
@@ -155,48 +142,53 @@ Rows already on the check stay there.</translation>
 <context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="58"/>
+        <location filename="../qml/Main.qml" line="18"/>
+        <source>Pivníček 2.0</source>
+        <translation>Pivníček 2.0</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="61"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="78"/>
+        <location filename="../qml/Main.qml" line="81"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="89"/>
+        <location filename="../qml/Main.qml" line="92"/>
         <source>Menu Configuration</source>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="157"/>
-        <location filename="../qml/Main.qml" line="187"/>
+        <location filename="../qml/Main.qml" line="160"/>
+        <location filename="../qml/Main.qml" line="190"/>
         <source>Clear Check</source>
         <translation>Clear Check</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="178"/>
+        <location filename="../qml/Main.qml" line="181"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="179"/>
+        <location filename="../qml/Main.qml" line="182"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="180"/>
+        <location filename="../qml/Main.qml" line="183"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="188"/>
+        <location filename="../qml/Main.qml" line="191"/>
         <source>Remove all items from the check?</source>
         <translation>Remove all items from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="189"/>
+        <location filename="../qml/Main.qml" line="192"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
@@ -217,6 +209,19 @@ Rows already on the check stay there.</translation>
         <location filename="../qml/MenuConfigPage.qml" line="83"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>No items yet. Add the first one with the + button.</translation>
+    </message>
+</context>
+<context>
+    <name>NumberFormat</name>
+    <message>
+        <location filename="../src/numberformat.cpp" line="43"/>
+        <source>%1 ml</source>
+        <translation>%1 ml</translation>
+    </message>
+    <message>
+        <location filename="../src/numberformat.cpp" line="45"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
     </message>
 </context>
 </TS>

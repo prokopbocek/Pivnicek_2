@@ -16,7 +16,7 @@ RowLayout {
     property var alcohol
 
     // "500 ml · 4,7 %"; empty for food
-    readonly property string details: Format.details(volumeMl, alcohol)
+    readonly property string details: NumberFormat.details(volumeMl, alcohol)
 
     spacing: 12
 

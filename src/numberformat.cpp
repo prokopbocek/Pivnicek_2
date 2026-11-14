@@ -1,0 +1,47 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#include "numberformat.h"
+
+#include <QStringList>
+
+NumberFormat::NumberFormat(QObject *parent)
+    : QObject(parent)
+{
+}
+
+QString NumberFormat::format(double value, int maxDecimals, const QLocale &locale)
+{
+    QLocale plain = locale;
+    plain.setNumberOptions(QLocale::OmitGroupSeparator);
+    QString text = plain.toString(value, 'f', maxDecimals);
+
+    const QString point = plain.decimalPoint();
+    if (text.contains(point)) {
+        while (text.endsWith(QLatin1Char('0')))
+            text.chop(1);
+        if (text.endsWith(point))
+            text.chop(point.size());
+    }
+    // Rounding can leave a negative zero
+    return text == QLatin1String("-0") ? QStringLiteral("0") : text;
+}
+
+QString NumberFormat::number(const QVariant &value, int maxDecimals) const
+{
+    if (!value.isValid() || value.isNull())
+        return {};
+    bool ok = false;
+    const double number = value.toDouble(&ok);
+    return ok ? format(number, maxDecimals) : QString();
+}
+
+QString NumberFormat::details(const QVariant &volumeMl, const QVariant &alcohol) const
+{
+    QStringList parts;
+    if (volumeMl.isValid() && !volumeMl.isNull())
+        parts << tr("%1 ml").arg(number(volumeMl, 0));
+    if (alcohol.isValid() && !alcohol.isNull())
+        parts << tr("%1%").arg(number(alcohol, 2));
+    return parts.join(QStringLiteral(" · "));
+}

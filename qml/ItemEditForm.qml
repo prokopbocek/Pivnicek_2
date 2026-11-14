@@ -39,9 +39,9 @@ Page {
         category = item.category
         savedName = isNew ? "" : item.name
         nameField.text = item.name
-        priceField.text = Format.number(item.price, 2)
-        volumeField.text = Format.number(item.volumeMl, 0)
-        alcoholField.text = Format.number(item.alcohol, 1)
+        priceField.text = NumberFormat.number(item.price, 6)
+        volumeField.text = NumberFormat.number(item.volumeMl, 0)
+        alcoholField.text = NumberFormat.number(item.alcohol, 6)
     }
 
     // Whether the value of the field with the given MenuItemModel.InvalidField flag is wrong and the error is shown

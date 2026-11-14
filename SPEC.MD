@@ -245,6 +245,7 @@ Pivnicek_2/
 ├─ src/
 │  ├─ main.cpp
 │  ├─ localization.{h,cpp}   # picks cs/en and installs the translator
+│  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ database.{h,cpp}       # connection, schema, migrations
 │  ├─ menuitemmodel.{h,cpp}  # QAbstractListModel of configured items
 │  ├─ checkmodel.{h,cpp}     # QAbstractListModel of check rows
@@ -252,7 +253,6 @@ Pivnicek_2/
 ├─ qml/
 │  ├─ Main.qml               # ApplicationWindow, toolbar with menu, Clear Check footer
 │  ├─ Icons.qml              # singleton: icon URLs, icon of a category
-│  ├─ Format.qml             # singleton: locale-aware number formatting, "500 ml · 4,7 %"
 │  ├─ Style.qml              # singleton: colours the Material style does not choose well
 │  ├─ AddButton.qml          # the round amber "+" button
 │  ├─ CheckPage.qml
@@ -264,7 +264,7 @@ Pivnicek_2/
 │  └─ ConfirmDialog.qml
 ├─ resources/icons/          # SVG: beer, drink, food, menu (hamburger), edit, plus, minus, back, delete
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
-└─ tests/                    # Qt Test: tst_item, tst_database, tst_menuitemmodel, tst_checkmodel (desktop only)
+└─ tests/                    # Qt Test: tst_item, tst_numberformat, tst_database, tst_menuitemmodel, tst_checkmodel, tst_translations (desktop only)
 ```
 
 ## 5. Milestones
@@ -431,7 +431,7 @@ works and is persisted.
 - Verified on the emulator: long press asks about the right row (with a counter of 3 among rows with the same
   name), Cancel keeps all rows, Remove deletes only that row, the result survives an app restart.
 
-### Milestone 7 – Localization completion and review
+### Milestone 7 – Localization completion and review *(done)*
 
 - Audit that every visible string, including accessibility labels and validation messages, has Czech and English
   variants; no `unfinished` entries in the `.ts` files.
@@ -440,6 +440,29 @@ works and is persisted.
 
 **Acceptance:** with the device set to Czech, English and another language (→ Czech), no text is missing or
 untranslated on any screen or dialog.
+
+*Implementation notes:*
+- **Audit result:** every user-visible text goes through `qsTr()` (QML) or `tr()` (C++). The only literal was the
+  application name, which is now `qsTr("Pivníček 2.0")` with the same text in both `.ts` files (the Android
+  launcher label is set in `CMakeLists.txt` and is the same in both languages). Qt's Material controls contain no
+  runtime texts, so no Qt translation catalogs have to be bundled. User data (item names such as
+  "Pilsner Urquell") is of course not translated.
+- **`tests/tst_translations.cpp`** guards this automatically (it is part of `ctest`): both `.ts` files have the
+  same messages; none is `unfinished` or empty; `%1` placeholders and line breaks survive; Czech texts differ from
+  the English source (except "OK" and the app name) and use Czech quotes „ “; every `qsTr()` / `tr()` text in
+  `qml/` and `src/` is in the `.ts` files and no stale entry is left. After changing a text run the
+  `update_translations` target, then fill in both files (lupdate pre-fills similar texts as "unfinished" – check
+  them and remove the mark).
+- **Proof-reading of the Czech texts** is done. Consistent wording: *Smazat* for deleting a configured item
+  (permanent), *Odebrat* for removing a row from the check, *Vymazat* for clearing the check, *účet* for the check.
+  The accessible name of the hamburger button is "Hlavní nabídka", to distinguish it from *nabídka* (the menu of
+  items). Czech units use a non-breaking space (`500 ml`, `4,7 %`).
+- **Number formatting** moved from QML to the C++ singleton `NumberFormat` (`src/numberformat.{h,cpp}`), so that
+  it is unit-tested (`tst_numberformat`): decimal comma / point by language, no digit grouping, no needless
+  zeros, and the edit form shows values with up to 6 decimals, so that editing an item never rounds its stored value
+  (an alcohol of `4,75` stays `4,75`; the list shows up to 2 decimals). Typed numbers accept both `,` and `.`.
+- Verified on the emulator with the app language set to cs-CZ, en-US and de-DE (→ Czech): all screens, the dialogs,
+  `4,75 %` vs `4.75%`, no QML warnings in the log.
 
 ### Milestone 8 – Polish
 
