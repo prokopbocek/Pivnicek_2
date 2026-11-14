@@ -247,6 +247,55 @@ private slots:
         QVERIFY(model.get(-1).isEmpty());
     }
 
+    void validateReportsTheWrongFields()
+    {
+        MenuItemModel model(m_db);
+        using M = MenuItemModel;
+        const int beer = ItemCategory::Beer;
+        QCOMPARE(model.validate(beer, QStringLiteral("Kozel"), QStringLiteral("42,5"), QStringLiteral("500"),
+                                QStringLiteral("4,0")), 0);
+        QCOMPARE(model.validate(beer, QStringLiteral("Kozel"), QString(), QStringLiteral("500"),
+                                QStringLiteral("4.0")), 0); // empty price is fine
+        QCOMPARE(model.validate(beer, QString(), 40, 500, 4.0), int(M::NameInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), QStringLiteral("x"), 500, 4.0), int(M::PriceInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), -5, 500, 4.0), int(M::PriceInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), 40, QString(), 4.0), int(M::VolumeInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), 40, QStringLiteral("0"), 4.0), int(M::VolumeInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), 40, QStringLiteral("33,5"), 4.0), int(M::VolumeInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), 40, 500, QString()), int(M::AlcoholInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), 40, 500, QStringLiteral("101")), int(M::AlcoholInvalid));
+        QCOMPARE(model.validate(beer, QStringLiteral("K"), 40, 500, QStringLiteral("0")), 0); // soft drinks
+        QCOMPARE(model.validate(beer, QString(), QStringLiteral("x"), QString(), QString()),
+                 int(M::NameInvalid | M::PriceInvalid | M::VolumeInvalid | M::AlcoholInvalid));
+        QCOMPARE(model.validate(9, QStringLiteral("K"), 40, 500, 4.0), int(M::CategoryInvalid));
+        // food needs neither volume nor alcohol, and does not complain about them
+        QCOMPARE(model.validate(ItemCategory::Food, QStringLiteral("Guláš"), 150, QString(), QString()), 0);
+        QCOMPARE(model.validate(ItemCategory::Food, QStringLiteral("Guláš"), 150, QStringLiteral("abc"),
+                                QStringLiteral("xyz")), 0);
+        QCOMPARE(model.validate(ItemCategory::Food, QString(), 150, QString(), QString()), int(M::NameInvalid));
+    }
+
+    void validatedValuesAreAcceptedByAddAndUpdate()
+    {
+        MenuItemModel model(m_db);
+        // what the form passes: text with a decimal comma
+        const qint64 id = model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QStringLiteral("42,5"),
+                                        QStringLiteral("500"), QStringLiteral("4,7"));
+        QVERIFY(id > 0);
+        QCOMPARE(m_db->menuItem(id)->price.value(), 42.5);
+        QCOMPARE(m_db->menuItem(id)->alcohol.value(), 4.7);
+        QVERIFY(model.updateItem(id, ItemCategory::Beer, QStringLiteral("Kozel"), QStringLiteral("44.9"),
+                                 QStringLiteral("500"), QStringLiteral("4.0")));
+        QCOMPARE(m_db->menuItem(id)->price.value(), 44.9);
+    }
+
+    void rolesDoNotUseTheReservedNameId()
+    {
+        MenuItemModel model(m_db);
+        QVERIFY(model.roleNames().values().contains("itemId"));
+        QVERIFY(!model.roleNames().values().contains("id"));
+    }
+
     void dataIsReadBackByANewInstance()
     {
         {

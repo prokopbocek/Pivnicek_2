@@ -46,7 +46,7 @@ QVariant MenuItemModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> MenuItemModel::roleNames() const
 {
     return {
-        {IdRole, "id"},
+        {IdRole, "itemId"}, // not "id": that is a reserved word in QML delegates
         {CategoryRole, "category"},
         {NameRole, "name"},
         {PriceRole, "price"},
@@ -170,23 +170,52 @@ int MenuItemModel::sortedRow(const MenuItemData &item, int ignoredRow) const
 bool MenuItemModel::makeItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
                              const QVariant &volumeMl, const QVariant &alcohol) const
 {
-    if (category < ItemCategory::Beer || category > ItemCategory::Food)
+    MenuItemData parsed;
+    if (parseItem(parsed, category, name, price, volumeMl, alcohol) != 0)
         return false;
-    item.category = static_cast<ItemCategory::Value>(category);
-    item.name = name;
+    parsed.normalize();
+    if (!parsed.isValid())
+        return false;
+    item = parsed;
+    return true;
+}
 
-    bool priceOk = false;
-    bool volumeOk = false;
-    bool alcoholOk = false;
-    item.price = ItemData::toOptionalDouble(price, &priceOk);
-    item.volumeMl = ItemData::toOptionalInt(volumeMl, &volumeOk);
-    item.alcohol = ItemData::toOptionalDouble(alcohol, &alcoholOk);
-    if (!priceOk)
-        return false;
+int MenuItemModel::validate(int category, const QString &name, const QVariant &price,
+                            const QVariant &volumeMl, const QVariant &alcohol) const
+{
+    MenuItemData item;
+    return parseItem(item, category, name, price, volumeMl, alcohol);
+}
+
+int MenuItemModel::parseItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
+                             const QVariant &volumeMl, const QVariant &alcohol)
+{
+    int invalid = 0;
+
+    const bool categoryOk = category >= ItemCategory::Beer && category <= ItemCategory::Food;
+    if (categoryOk)
+        item.category = static_cast<ItemCategory::Value>(category);
+    else
+        invalid |= CategoryInvalid;
+
+    item.name = name.trimmed();
+    if (item.name.isEmpty())
+        invalid |= NameInvalid;
+
+    bool ok = false;
+    item.price = ItemData::toOptionalDouble(price, &ok);
+    if (!ok || (item.price && *item.price < 0))
+        invalid |= PriceInvalid;
+
     // Volume and alcohol are not used for food, so whatever is passed for them is ignored
-    if (item.category != ItemCategory::Food && (!volumeOk || !alcoholOk))
-        return false;
+    if (categoryOk && item.category != ItemCategory::Food) {
+        item.volumeMl = ItemData::toOptionalInt(volumeMl, &ok);
+        if (!ok || !item.volumeMl || *item.volumeMl <= 0)
+            invalid |= VolumeInvalid;
 
-    item.normalize();
-    return item.isValid();
+        item.alcohol = ItemData::toOptionalDouble(alcohol, &ok);
+        if (!ok || !item.alcohol || *item.alcohol < 0 || *item.alcohol > 100)
+            invalid |= AlcoholInvalid;
+    }
+    return invalid;
 }

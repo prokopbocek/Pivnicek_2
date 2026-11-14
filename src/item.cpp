@@ -3,6 +3,9 @@
 
 #include "item.h"
 
+#include <QRegularExpression>
+
+#include <cmath>
 #include <limits>
 
 MenuItemData MenuItemData::defaults()
@@ -56,16 +59,46 @@ QVariantMap MenuItemData::toVariantMap() const
 
 namespace ItemData {
 
+namespace {
+
+// Accepts both a decimal comma and a decimal point ("4,7", "4.7"), ignores spaces (also "1 234").
+// An empty text is "no value". Letters, units, several separators, "inf" or "1e3" are not numbers.
+std::optional<double> parseDecimal(const QString &text, bool *ok)
+{
+    *ok = true;
+    QString digits;
+    for (const QChar ch : text) {
+        if (!ch.isSpace())
+            digits.append(ch);
+    }
+    if (digits.isEmpty())
+        return std::nullopt;
+
+    static const QRegularExpression number(QStringLiteral(R"(^[+-]?(\d+([.,]\d*)?|[.,]\d+)$)"));
+    if (!number.match(digits).hasMatch()) {
+        *ok = false;
+        return std::nullopt;
+    }
+    digits.replace(QLatin1Char(','), QLatin1Char('.'));
+    const double value = digits.toDouble(ok);
+    return *ok ? std::optional<double>(value) : std::nullopt;
+}
+
+} // namespace
+
 std::optional<double> toOptionalDouble(const QVariant &value, bool *ok)
 {
     *ok = true;
     if (!value.isValid() || value.isNull())
         return std::nullopt;
-    if (value.typeId() == QMetaType::QString && value.toString().trimmed().isEmpty())
-        return std::nullopt;
+    if (value.typeId() == QMetaType::QString)
+        return parseDecimal(value.toString(), ok);
+
     const double number = value.toDouble(ok);
-    if (!*ok)
+    if (!*ok || !std::isfinite(number)) {
+        *ok = false;
         return std::nullopt;
+    }
     return number;
 }
 

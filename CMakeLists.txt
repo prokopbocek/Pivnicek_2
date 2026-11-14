@@ -37,7 +37,7 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
@@ -45,7 +45,7 @@ foreach(icon IN LISTS PIVNICEK_ICONS)
     list(APPEND PIVNICEK_ICON_FILES ${icon_file})
 endforeach()
 
-set_source_files_properties(qml/Icons.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(qml/Icons.qml qml/Format.qml qml/Style.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(pivnicek
     URI Pivnicek
@@ -56,6 +56,11 @@ qt_add_qml_module(pivnicek
         qml/CheckRow.qml
         qml/ConfirmDialog.qml
         qml/Icons.qml
+        qml/Style.qml
+        qml/AddButton.qml
+        qml/Format.qml
+        qml/MenuConfigPage.qml
+        qml/ItemEditForm.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
     SOURCES

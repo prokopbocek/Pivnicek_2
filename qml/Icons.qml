@@ -15,6 +15,8 @@ QtObject {
     readonly property url edit: "qrc:/qt/qml/Pivnicek/icons/edit.svg"
     readonly property url plus: "qrc:/qt/qml/Pivnicek/icons/plus.svg"
     readonly property url minus: "qrc:/qt/qml/Pivnicek/icons/minus.svg"
+    readonly property url back: "qrc:/qt/qml/Pivnicek/icons/back.svg"
+    readonly property url remove: "qrc:/qt/qml/Pivnicek/icons/delete.svg"
 
     // The icon of an ItemCategory value
     function forCategory(category: int): url {

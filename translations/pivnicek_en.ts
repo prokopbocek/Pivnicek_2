@@ -2,9 +2,9 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>
-    <name>CheckPage</name>
+    <name>AddButton</name>
     <message>
-        <location filename="../qml/CheckPage.qml" line="40"/>
+        <location filename="../qml/AddButton.qml" line="17"/>
         <source>Add item</source>
         <translation>Add item</translation>
     </message>
@@ -12,22 +12,12 @@
 <context>
     <name>CheckRow</name>
     <message>
-        <location filename="../qml/CheckRow.qml" line="30"/>
-        <source>%1 ml</source>
-        <translation>%1 ml</translation>
-    </message>
-    <message>
-        <location filename="../qml/CheckRow.qml" line="32"/>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
-        <location filename="../qml/CheckRow.qml" line="48"/>
+        <location filename="../qml/CheckRow.qml" line="41"/>
         <source>Decrease</source>
         <translation>Decrease</translation>
     </message>
     <message>
-        <location filename="../qml/CheckRow.qml" line="90"/>
+        <location filename="../qml/CheckRow.qml" line="83"/>
         <source>Increase</source>
         <translation>Increase</translation>
     </message>
@@ -46,32 +36,159 @@
     </message>
 </context>
 <context>
+    <name>Format</name>
+    <message>
+        <location filename="../qml/Format.qml" line="25"/>
+        <source>%1 ml</source>
+        <translation>%1 ml</translation>
+    </message>
+    <message>
+        <location filename="../qml/Format.qml" line="27"/>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+</context>
+<context>
+    <name>ItemEditForm</name>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="31"/>
+        <source>New item</source>
+        <translation>New item</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="31"/>
+        <source>Edit item</source>
+        <translation>Edit item</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="87"/>
+        <source>Beer</source>
+        <translation>Beer</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="88"/>
+        <source>Drinks</source>
+        <translation>Drinks</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="89"/>
+        <source>Food</source>
+        <translation>Food</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="117"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="126"/>
+        <source>Enter a name.</source>
+        <translation>Enter a name.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="132"/>
+        <source>Price</source>
+        <translation>Price</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="141"/>
+        <source>Enter a valid price (0 or more), or leave it empty.</source>
+        <translation>Enter a valid price (0 or more), or leave it empty.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="148"/>
+        <source>Volume (ml)</source>
+        <translation>Volume (ml)</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="157"/>
+        <source>Enter the volume in ml (a whole number above 0).</source>
+        <translation>Enter the volume in ml (a whole number above 0).</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="164"/>
+        <source>Alcohol (%)</source>
+        <translation>Alcohol (%)</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="173"/>
+        <source>Enter the alcohol percentage (0 to 100).</source>
+        <translation>Enter the alcohol percentage (0 to 100).</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="177"/>
+        <source>Save</source>
+        <translation>Save</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="187"/>
+        <location filename="../qml/ItemEditForm.qml" line="202"/>
+        <source>Delete</source>
+        <translation>Delete</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="200"/>
+        <source>Delete item</source>
+        <translation>Delete item</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="201"/>
+        <source>Delete &quot;%1&quot; from the menu?
+Rows already on the check stay there.</source>
+        <translation>Delete &quot;%1&quot; from the menu?
+Rows already on the check stay there.</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="47"/>
+        <location filename="../qml/Main.qml" line="51"/>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="71"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="58"/>
+        <location filename="../qml/Main.qml" line="82"/>
         <source>Menu Configuration</source>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="76"/>
-        <location filename="../qml/Main.qml" line="85"/>
+        <location filename="../qml/Main.qml" line="137"/>
+        <location filename="../qml/Main.qml" line="146"/>
         <source>Clear Check</source>
         <translation>Clear Check</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="86"/>
+        <location filename="../qml/Main.qml" line="147"/>
         <source>Remove all items from the check?</source>
         <translation>Remove all items from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="87"/>
+        <location filename="../qml/Main.qml" line="148"/>
         <source>Clear</source>
         <translation>Clear</translation>
+    </message>
+</context>
+<context>
+    <name>MenuConfigPage</name>
+    <message>
+        <location filename="../qml/MenuConfigPage.qml" line="18"/>
+        <source>Menu Configuration</source>
+        <translation>Menu Configuration</translation>
+    </message>
+    <message>
+        <location filename="../qml/MenuConfigPage.qml" line="85"/>
+        <source>Edit item</source>
+        <translation>Edit item</translation>
+    </message>
+    <message>
+        <location filename="../qml/MenuConfigPage.qml" line="104"/>
+        <source>No items yet. Add the first one with the + button.</source>
+        <translation>No items yet. Add the first one with the + button.</translation>
     </message>
 </context>
 </TS>

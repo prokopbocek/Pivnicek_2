@@ -12,6 +12,7 @@ function(pivnicek_add_test name)
     add_test(NAME ${name} COMMAND ${name} -o -,txt -o ${CMAKE_BINARY_DIR}/${name}.log,txt)
 endfunction()
 
+pivnicek_add_test(tst_item)
 pivnicek_add_test(tst_database)
 pivnicek_add_test(tst_menuitemmodel)
 pivnicek_add_test(tst_checkmodel)

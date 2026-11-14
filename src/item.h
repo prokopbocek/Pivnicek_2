@@ -56,8 +56,9 @@ struct CheckEntryData
 
 namespace ItemData {
 
-// Converts a value coming from QML to an optional number. null/undefined/empty string = no value.
-// Sets *ok to false when the value is not empty but is not a number.
+// Converts a value coming from QML to an optional number. null/undefined/empty or blank text = no value.
+// Text may use a decimal comma or a decimal point. Sets *ok to false when the value is not empty but is not
+// a (finite) number.
 std::optional<double> toOptionalDouble(const QVariant &value, bool *ok);
 std::optional<int> toOptionalInt(const QVariant &value, bool *ok);
 

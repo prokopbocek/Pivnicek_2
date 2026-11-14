@@ -47,7 +47,7 @@ QVariant CheckModel::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> CheckModel::roleNames() const
 {
     return {
-        {IdRole, "id"},
+        {IdRole, "entryId"}, // not "id": that is a reserved word in QML delegates
         {MenuItemIdRole, "menuItemId"},
         {CategoryRole, "category"},
         {NameRole, "name"},

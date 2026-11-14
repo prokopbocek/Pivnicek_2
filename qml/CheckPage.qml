@@ -29,15 +29,8 @@ ListView {
         width: ListView.view.width
         height: 88
 
-        RoundButton {
+        AddButton {
             anchors.centerIn: parent
-            display: AbstractButton.IconOnly
-            icon.source: Icons.plus
-            icon.width: 32
-            icon.height: 32
-            highlighted: true
-            padding: 12
-            Accessible.name: qsTr("Add item")
             onClicked: root.addRequested()
         }
     }

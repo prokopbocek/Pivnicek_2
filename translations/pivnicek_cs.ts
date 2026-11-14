@@ -2,9 +2,9 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="cs" sourcelanguage="en">
 <context>
-    <name>CheckPage</name>
+    <name>AddButton</name>
     <message>
-        <location filename="../qml/CheckPage.qml" line="40"/>
+        <location filename="../qml/AddButton.qml" line="17"/>
         <source>Add item</source>
         <translation>Přidat položku</translation>
     </message>
@@ -12,22 +12,12 @@
 <context>
     <name>CheckRow</name>
     <message>
-        <location filename="../qml/CheckRow.qml" line="30"/>
-        <source>%1 ml</source>
-        <translation>%1&#xa0;ml</translation>
-    </message>
-    <message>
-        <location filename="../qml/CheckRow.qml" line="32"/>
-        <source>%1%</source>
-        <translation>%1&#xa0;%</translation>
-    </message>
-    <message>
-        <location filename="../qml/CheckRow.qml" line="48"/>
+        <location filename="../qml/CheckRow.qml" line="41"/>
         <source>Decrease</source>
         <translation>Snížit počet</translation>
     </message>
     <message>
-        <location filename="../qml/CheckRow.qml" line="90"/>
+        <location filename="../qml/CheckRow.qml" line="83"/>
         <source>Increase</source>
         <translation>Zvýšit počet</translation>
     </message>
@@ -46,32 +36,159 @@
     </message>
 </context>
 <context>
+    <name>Format</name>
+    <message>
+        <location filename="../qml/Format.qml" line="25"/>
+        <source>%1 ml</source>
+        <translation>%1&#xa0;ml</translation>
+    </message>
+    <message>
+        <location filename="../qml/Format.qml" line="27"/>
+        <source>%1%</source>
+        <translation>%1&#xa0;%</translation>
+    </message>
+</context>
+<context>
+    <name>ItemEditForm</name>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="31"/>
+        <source>New item</source>
+        <translation>Nová položka</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="31"/>
+        <source>Edit item</source>
+        <translation>Upravit položku</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="87"/>
+        <source>Beer</source>
+        <translation>Pivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="88"/>
+        <source>Drinks</source>
+        <translation>Nápoje</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="89"/>
+        <source>Food</source>
+        <translation>Jídlo</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="117"/>
+        <source>Name</source>
+        <translation>Název</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="126"/>
+        <source>Enter a name.</source>
+        <translation>Zadejte název.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="132"/>
+        <source>Price</source>
+        <translation>Cena</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="141"/>
+        <source>Enter a valid price (0 or more), or leave it empty.</source>
+        <translation>Zadejte platnou cenu (0 nebo více), nebo pole nechte prázdné.</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="148"/>
+        <source>Volume (ml)</source>
+        <translation>Objem (ml)</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="157"/>
+        <source>Enter the volume in ml (a whole number above 0).</source>
+        <translation>Zadejte objem v ml (celé číslo větší než 0).</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="164"/>
+        <source>Alcohol (%)</source>
+        <translation>Alkohol (%)</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="173"/>
+        <source>Enter the alcohol percentage (0 to 100).</source>
+        <translation>Zadejte obsah alkoholu v procentech (0 až 100).</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="177"/>
+        <source>Save</source>
+        <translation>Uložit</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="187"/>
+        <location filename="../qml/ItemEditForm.qml" line="202"/>
+        <source>Delete</source>
+        <translation>Smazat</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="200"/>
+        <source>Delete item</source>
+        <translation>Smazat položku</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemEditForm.qml" line="201"/>
+        <source>Delete &quot;%1&quot; from the menu?
+Rows already on the check stay there.</source>
+        <translation>Smazat „%1“ z nabídky?
+Položky, které už jsou na účtu, tam zůstanou.</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="47"/>
+        <location filename="../qml/Main.qml" line="51"/>
+        <source>Back</source>
+        <translation>Zpět</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="71"/>
         <source>Menu</source>
         <translation>Nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="58"/>
+        <location filename="../qml/Main.qml" line="82"/>
         <source>Menu Configuration</source>
         <translation>Nastavení nabídky</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="76"/>
-        <location filename="../qml/Main.qml" line="85"/>
+        <location filename="../qml/Main.qml" line="137"/>
+        <location filename="../qml/Main.qml" line="146"/>
         <source>Clear Check</source>
         <translation>Vymazat účet</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="86"/>
+        <location filename="../qml/Main.qml" line="147"/>
         <source>Remove all items from the check?</source>
         <translation>Odebrat všechny položky z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="87"/>
+        <location filename="../qml/Main.qml" line="148"/>
         <source>Clear</source>
         <translation>Vymazat</translation>
+    </message>
+</context>
+<context>
+    <name>MenuConfigPage</name>
+    <message>
+        <location filename="../qml/MenuConfigPage.qml" line="18"/>
+        <source>Menu Configuration</source>
+        <translation>Nastavení nabídky</translation>
+    </message>
+    <message>
+        <location filename="../qml/MenuConfigPage.qml" line="85"/>
+        <source>Edit item</source>
+        <translation>Upravit položku</translation>
+    </message>
+    <message>
+        <location filename="../qml/MenuConfigPage.qml" line="104"/>
+        <source>No items yet. Add the first one with the + button.</source>
+        <translation>Zatím tu nejsou žádné položky. Přidejte první tlačítkem +.</translation>
     </message>
 </context>
 </TS>

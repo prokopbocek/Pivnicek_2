@@ -18,6 +18,18 @@ ApplicationWindow {
     required property MenuItemModel menuItemModel
     required property CheckModel checkModel
 
+
+    // Opens the Menu Configuration screen (if it is not open yet)
+    function openMenuConfiguration() {
+        if (stack.depth === 1)
+            stack.push(menuConfigPage)
+    }
+
+    // Opens the form of the item with the given id, or the form of a new item for -1
+    function openItemEditor(itemId) {
+        stack.push(itemEditorPage, {itemId: itemId})
+    }
+
     // Light / dark follows the system setting
     Material.theme: Material.System
     Material.primary: Material.Amber
@@ -26,22 +38,34 @@ ApplicationWindow {
     // The application name is the same in Czech and English, so it is not translated.
     header: ToolBar {
         // Dark amber in dark mode, so it matches the light system status bar icons
-        Material.primary: Qt.styleHints.colorScheme === Qt.Dark ? "#5D4300" : Material.Amber
+        Material.primary: Qt.styleHints.colorScheme === Qt.Dark ? Style.darkToolBar : Material.Amber
 
         RowLayout {
             anchors.fill: parent
 
+            ToolButton {
+                visible: stack.depth > 1
+                focusPolicy: Qt.NoFocus // the key events (Back) must stay in the StackView
+                display: AbstractButton.IconOnly
+                icon.source: Icons.back
+                Accessible.name: qsTr("Back")
+                onClicked: stack.pop()
+            }
+
             Label {
-                text: "Pivníček 2.0"
+                text: stack.depth > 1 ? stack.currentItem.title : "Pivníček 2.0"
                 font.pixelSize: 20
                 font.weight: Font.Medium
-                leftPadding: 16
+                elide: Text.ElideRight
+                leftPadding: stack.depth > 1 ? 0 : 16
                 Layout.fillWidth: true
             }
 
             ToolButton {
                 id: menuButton
 
+                visible: stack.depth === 1
+                focusPolicy: Qt.NoFocus
                 display: AbstractButton.IconOnly
                 icon.source: Icons.menu
                 Accessible.name: qsTr("Menu")
@@ -57,20 +81,57 @@ ApplicationWindow {
                     MenuItem {
                         text: qsTr("Menu Configuration")
                         icon.source: Icons.edit
-                        // TODO Milestone 4: open the configuration screen
+                        onTriggered: root.openMenuConfiguration()
                     }
                 }
             }
         }
     }
 
-    CheckPage {
+    StackView {
+        id: stack
+
         anchors.fill: parent
-        checkModel: root.checkModel
-        // TODO Milestone 5: choose an item to add (or go to the configuration when nothing is configured)
+        focus: true
+
+        // The Android back button goes back one screen; on the check it is left to the system (leaves the app).
+        // Key events of the focused item (e.g. a text field) bubble up to here.
+        Keys.onBackPressed: event => {
+            event.accepted = depth > 1
+            if (event.accepted)
+                pop()
+        }
+
+        initialItem: CheckPage {
+            checkModel: root.checkModel
+            // TODO Milestone 5: choose an item to add (or go to the configuration when nothing is configured)
+        }
     }
 
+    Component {
+        id: menuConfigPage
+
+        MenuConfigPage {
+            menuItemModel: root.menuItemModel
+            onAddRequested: root.openItemEditor(-1)
+            onEditRequested: itemId => root.openItemEditor(itemId)
+        }
+    }
+
+    Component {
+        id: itemEditorPage
+
+        ItemEditForm {
+            menuItemModel: root.menuItemModel
+            onFinished: stack.pop()
+        }
+    }
+
+    // The "Clear Check" button belongs to the check only
     footer: Pane {
+        visible: stack.depth === 1
+        bottomPadding: 12 + SafeArea.margins.bottom
+
         Button {
             width: parent.width
             text: qsTr("Clear Check")

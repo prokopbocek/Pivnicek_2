@@ -24,14 +24,7 @@ ItemDelegate {
     signal removeRequested()
 
     // "500 ml · 4,7 %"; empty for food
-    readonly property string details: {
-        const parts = []
-        if (volumeMl != null)
-            parts.push(qsTr("%1 ml").arg(volumeMl))
-        if (alcohol != null)
-            parts.push(qsTr("%1%").arg(Number(alcohol).toLocaleString(Qt.locale(), "f", 1)))
-        return parts.join(" · ")
-    }
+    readonly property string details: Format.details(volumeMl, alcohol)
 
     leftPadding: 8
     rightPadding: 8

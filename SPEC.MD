@@ -245,15 +245,18 @@ Pivnicek_2/
 ├─ qml/
 │  ├─ Main.qml               # ApplicationWindow, toolbar with menu, Clear Check footer
 │  ├─ Icons.qml              # singleton: icon URLs, icon of a category
+│  ├─ Format.qml             # singleton: locale-aware number formatting, "500 ml · 4,7 %"
+│  ├─ Style.qml              # singleton: colours the Material style does not choose well
+│  ├─ AddButton.qml          # the round amber "+" button
 │  ├─ CheckPage.qml
 │  ├─ CheckRow.qml
 │  ├─ ItemPickerDialog.qml
 │  ├─ MenuConfigPage.qml
 │  ├─ ItemEditForm.qml
 │  └─ ConfirmDialog.qml
-├─ resources/icons/          # SVG: beer, drink, food, menu (hamburger), edit, plus, minus
+├─ resources/icons/          # SVG: beer, drink, food, menu (hamburger), edit, plus, minus, back, delete
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
-└─ tests/                    # Qt Test: tst_database, tst_menuitemmodel, tst_checkmodel (desktop toolset only)
+└─ tests/                    # Qt Test: tst_item, tst_database, tst_menuitemmodel, tst_checkmodel (desktop only)
 ```
 
 ## 5. Milestones
@@ -344,7 +347,7 @@ and the change survives an app restart.
 - Verified on the emulator: portrait and landscape, light and dark theme, Czech and English, counters and
   "Clear" persisted over an app restart.
 
-### Milestone 4 – Menu Configuration screen
+### Milestone 4 – Menu Configuration screen *(done)*
 
 - `MenuConfigPage` listing configured items, with add / edit / delete.
 - `ItemEditForm` with category selector (beer / drinks / food), name, price, volume, alcohol; volume and alcohol
@@ -354,6 +357,26 @@ and the change survives an app restart.
 
 **Acceptance:** items can be created, edited and deleted; they survive an app restart; food items show no
 volume/alcohol fields.
+
+*Implementation notes:*
+- Navigation: `Main.qml` holds a `StackView` (check → Menu Configuration → item form). The app bar shows a back
+  arrow and the title of the current page; the hamburger menu and the "Clear Check" footer exist only on the check.
+  `Main.openMenuConfiguration()` and `Main.openItemEditor(itemId)` (-1 = new item) are the entry points that
+  Milestone 5 will use (nothing configured → open the configuration and the new-item form).
+- Android back button: handled with `Keys.onBackPressed` on the `StackView`. **The toolbar buttons must keep
+  `focusPolicy: Qt.NoFocus`**, otherwise the focus moves out of the `StackView` and Back leaves the app.
+- `MenuItemModel.validate(...)` returns the `InvalidField` flags of the wrong values, so the form can show a
+  localized message under each field (shown after the first Save, then live). The same rules are applied again
+  by `addItem` / `updateItem`. Numbers typed as text accept a decimal comma and a decimal point (`4,7`, `4.7`,
+  `1 234`), but not units, several separators or exponents.
+- The list rows are tapped to edit; **Delete** is a button on the edit form (with a confirmation dialog).
+  Deleting an item does not touch rows already on the check.
+- The model roles are named `itemId` / `entryId`, because `id` cannot be used as a delegate property in QML.
+- Prices are shown without a currency (no currency is specified); the list does not show the price.
+- Contrast: Material draws white text on amber, which is hard to read, so amber buttons use the dark
+  `Style.onAccent` colour.
+- Verified on the emulator: add / edit (incl. switching to Food) / delete, validation messages, decimal comma,
+  persistence over a restart, back button chain, Czech and English, light and dark theme, landscape.
 
 ### Milestone 5 – Adding items to the check
 
@@ -385,7 +408,8 @@ untranslated on any screen or dialog.
 ### Milestone 8 – Polish
 
 - App icon (adaptive icon) and splash screen.
-- Edge-to-edge / safe-area handling on modern Android, soft-keyboard behaviour in the form (focus, scrolling).
+- Edge-to-edge / safe-area handling on modern Android, soft-keyboard behaviour in the form (focus, scrolling;
+  in landscape Android shows its full-screen editor for the text fields).
 - Touch target sizes (≥ 48 dp), contrast, dark theme check.
 - Handling of lifecycle events (app paused / killed) – verify nothing is lost.
 

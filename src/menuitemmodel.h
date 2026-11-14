@@ -31,14 +31,30 @@ public:
     };
     Q_ENUM(Role)
 
+    // Bit flags returned by validate()
+    enum InvalidField {
+        CategoryInvalid = 1,
+        NameInvalid = 2,
+        PriceInvalid = 4,
+        VolumeInvalid = 8,
+        AlcoholInvalid = 16,
+    };
+    Q_ENUM(InvalidField)
+
     explicit MenuItemModel(Database *database, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    // Price, volumeMl and alcohol are numbers or null (not set). Volume and alcohol are ignored for food.
-    // Returns the id of the new item, or -1 when the values are not valid or the database write failed.
+    // Checks the values of the item form. Returns 0 when they are valid, otherwise the InvalidField flags of the
+    // wrong values. Price, volumeMl and alcohol are numbers or text ("4,7" and "4.7" are both accepted); an empty
+    // price is valid. Beer and drinks need a volume and an alcohol percentage, food ignores them.
+    Q_INVOKABLE int validate(int category, const QString &name, const QVariant &price,
+                             const QVariant &volumeMl, const QVariant &alcohol) const;
+
+    // Same parameters as validate(). Returns the id of the new item, or -1 when the values are not valid or the
+    // database write failed.
     Q_INVOKABLE qint64 addItem(int category, const QString &name, const QVariant &price,
                                const QVariant &volumeMl, const QVariant &alcohol);
     Q_INVOKABLE bool updateItem(qint64 id, int category, const QString &name, const QVariant &price,
@@ -65,6 +81,9 @@ private:
     int sortedRow(const MenuItemData &item, int ignoredRow = -1) const;
     bool makeItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
                   const QVariant &volumeMl, const QVariant &alcohol) const;
+    // Parses the form values into the item and returns the InvalidField flags
+    static int parseItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
+                         const QVariant &volumeMl, const QVariant &alcohol);
 
     Database *m_database;
     QCollator m_collator;
