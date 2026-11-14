@@ -1,0 +1,17 @@
+# Copyright (c) 2026 Prokop Bocek. All rights reserved.
+# This file was created by Prokop Bocek.
+
+# Build trees and build results (see build.ps1)
+/tmp/
+/bin/
+
+# Qt Creator
+*.user
+CMakeLists.txt.user*
+.qtc_clangd/
+
+# Android
+.gradle/
+local.properties
+*.keystore
+*.jks

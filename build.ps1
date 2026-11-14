@@ -1,0 +1,176 @@
+# Copyright (c) 2026 Prokop Bocek. All rights reserved.
+# This file was created by Prokop Bocek.
+
+<#
+.SYNOPSIS
+    Builds Pivnicek 2.0 for a given configuration and toolset.
+
+.DESCRIPTION
+    Build tree:   tmp/<Configuration>-<Toolset>
+    Output files: bin/<Configuration>-<Toolset>
+
+    <Toolset> is the name of the Qt kit directory under <QtRoot>\<QtVersion>, e.g.
+    android_x86_64 (emulator), android_arm64_v8a (real phones) or mingw_64 (desktop, for unit tests).
+
+    All tool locations are parameters; the defaults match the development machine.
+
+.EXAMPLE
+    .\build.ps1
+    Debug build for the emulator (android_x86_64) -> bin\Debug-android_x86_64
+
+.EXAMPLE
+    .\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab
+    Release APK + AAB for real phones -> bin\Release-android_arm64_v8a
+
+.EXAMPLE
+    .\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk -JavaHome 'C:\Java\jdk-17'
+    Build with tools in non-default locations.
+#>
+[CmdletBinding()]
+param(
+    [ValidateSet('Debug', 'Release')]
+    [string]$Configuration = 'Debug',
+
+    # Qt kit directory name, e.g. android_x86_64, android_arm64_v8a, mingw_64
+    [string]$Toolset = 'android_x86_64',
+
+    # Project root; defaults to the folder of this script
+    [string]$SourceDir,
+
+    [string]$QtRoot = 'C:\Qt',
+    [string]$QtVersion = '6.12.0',
+    # Qt kit used for host tools (moc, rcc, qmlcachegen...) when cross-compiling for Android
+    [string]$QtHostToolset = 'mingw_64',
+
+    [string]$CMakeExe = (Join-Path $QtRoot 'Tools\CMake_64\bin\cmake.exe'),
+    [string]$NinjaExe = (Join-Path $QtRoot 'Tools\Ninja\ninja.exe'),
+    # Compiler used for desktop (non-Android) toolsets
+    [string]$MinGwRoot = (Join-Path $QtRoot 'Tools\mingw1310_64'),
+
+    [string]$AndroidSdk = (Join-Path $HOME 'AppData\Local\Android\Sdk'),
+    # NDK that Qt 6.12 was built with (r27c)
+    [string]$AndroidNdk = (Join-Path $AndroidSdk 'ndk\27.2.12479018'),
+    [string]$JavaHome = 'C:\Program Files\Android\Android Studio\jbr',
+
+    # Android only: also build the .aab bundle (for Google Play)
+    [switch]$Aab,
+    # Delete the build tree (tmp/<Configuration>-<Toolset>) before building
+    [switch]$Clean,
+    # Print the commands instead of running them
+    [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+
+$isAndroid = $Toolset -like 'android_*'
+$name = "$Configuration-$Toolset"
+# ($PSScriptRoot is not reliable inside the param() block, so the default is resolved here)
+if (-not $SourceDir) { $SourceDir = $PSScriptRoot }
+$SourceDir = (Resolve-Path $SourceDir).Path
+$buildDir = Join-Path $SourceDir "tmp\$name"
+$binDir = Join-Path $SourceDir "bin\$name"
+$qtDir = Join-Path $QtRoot "$QtVersion\$Toolset"
+$qtHostDir = Join-Path $QtRoot "$QtVersion\$QtHostToolset"
+
+function ConvertTo-CMakePath([string]$Path) { $Path.Replace('\', '/') }
+
+function Assert-Path([string]$Path, [string]$What, [string]$Parameter) {
+    if (-not (Test-Path $Path)) {
+        throw "$What not found: $Path (use -$Parameter to point to the right location)"
+    }
+}
+
+function Invoke-Native([string]$Exe, [string[]]$Arguments) {
+    Write-Host ">> $Exe $($Arguments -join ' ')" -ForegroundColor Cyan
+    if ($DryRun) { return }
+    & $Exe @Arguments
+    if ($LASTEXITCODE -ne 0) { throw "$Exe failed with exit code $LASTEXITCODE" }
+}
+
+# --- Validate the environment ------------------------------------------------
+Assert-Path (Join-Path $SourceDir 'CMakeLists.txt') 'CMakeLists.txt' 'SourceDir'
+Assert-Path $CMakeExe 'CMake' 'CMakeExe'
+Assert-Path $NinjaExe 'Ninja' 'NinjaExe'
+Assert-Path $qtDir "Qt kit '$Toolset'" 'Toolset/-QtRoot/-QtVersion'
+
+if ($isAndroid) {
+    Assert-Path $qtHostDir "Qt host kit '$QtHostToolset'" 'QtHostToolset'
+    Assert-Path $AndroidSdk 'Android SDK' 'AndroidSdk'
+    Assert-Path (Join-Path $AndroidNdk 'build\cmake\android.toolchain.cmake') 'Android NDK' 'AndroidNdk'
+    Assert-Path (Join-Path $JavaHome 'bin\java.exe') 'JDK' 'JavaHome'
+    $env:JAVA_HOME = $JavaHome
+    $env:ANDROID_SDK_ROOT = $AndroidSdk
+    $env:ANDROID_NDK_ROOT = $AndroidNdk
+}
+else {
+    Assert-Path (Join-Path $MinGwRoot 'bin\g++.exe') 'MinGW' 'MinGwRoot'
+    $env:PATH = "$(Join-Path $MinGwRoot 'bin');$(Join-Path $qtDir 'bin');$env:PATH"
+}
+$env:PATH = "$(Split-Path $NinjaExe);$(Split-Path $CMakeExe);$env:PATH"
+
+# --- Configure ---------------------------------------------------------------
+if ($Clean -and (Test-Path $buildDir)) {
+    Write-Host "Removing $buildDir"
+    if (-not $DryRun) { Remove-Item $buildDir -Recurse -Force }
+}
+
+$configureArgs = @(
+    '-S', (ConvertTo-CMakePath $SourceDir),
+    '-B', (ConvertTo-CMakePath $buildDir),
+    '-G', 'Ninja',
+    "-DCMAKE_BUILD_TYPE=$Configuration",
+    "-DCMAKE_MAKE_PROGRAM=$(ConvertTo-CMakePath $NinjaExe)",
+    "-DCMAKE_PREFIX_PATH=$(ConvertTo-CMakePath $qtDir)"
+)
+if ($isAndroid) {
+    $configureArgs += @(
+        "-DCMAKE_TOOLCHAIN_FILE=$(ConvertTo-CMakePath (Join-Path $qtDir 'lib\cmake\Qt6\qt.toolchain.cmake'))",
+        "-DQT_HOST_PATH=$(ConvertTo-CMakePath $qtHostDir)",
+        "-DANDROID_SDK_ROOT=$(ConvertTo-CMakePath $AndroidSdk)",
+        "-DANDROID_NDK_ROOT=$(ConvertTo-CMakePath $AndroidNdk)",
+        '-DQT_NO_GLOBAL_APK_TARGET_PART_OF_ALL=ON'
+    )
+}
+else {
+    $configureArgs += @(
+        "-DCMAKE_C_COMPILER=$(ConvertTo-CMakePath (Join-Path $MinGwRoot 'bin\gcc.exe'))",
+        "-DCMAKE_CXX_COMPILER=$(ConvertTo-CMakePath (Join-Path $MinGwRoot 'bin\g++.exe'))"
+    )
+}
+Invoke-Native $CMakeExe $configureArgs
+
+# --- Build -------------------------------------------------------------------
+Invoke-Native $CMakeExe @('--build', $buildDir)
+if ($isAndroid) {
+    Invoke-Native $CMakeExe @('--build', $buildDir, '--target', 'apk')
+    if ($Aab) { Invoke-Native $CMakeExe @('--build', $buildDir, '--target', 'aab') }
+}
+
+# --- Copy the results to bin/<Configuration>-<Toolset> -------------------------
+Write-Host "Copying results to $binDir" -ForegroundColor Cyan
+if ($DryRun) { return }
+
+if (Test-Path $binDir) { Remove-Item $binDir -Recurse -Force }
+New-Item -ItemType Directory -Path $binDir | Out-Null
+
+if ($isAndroid) {
+    # Gradle writes outputs/apk/<config>/*.apk and outputs/bundle/<config>/*.aab; the aab target may also
+    # produce the other configuration, so take only the one being built.
+    $configDir = $Configuration.ToLower()
+    $packages = Get-ChildItem (Join-Path $buildDir 'android-build*') -Recurse -Include '*.apk', '*.aab' -ErrorAction SilentlyContinue |
+        Where-Object { $_.FullName -match "\\build\\outputs\\(apk|bundle)\\$configDir\\" }
+    if (-not $packages) { throw "No .apk/.aab found under $buildDir" }
+    $packages | Copy-Item -Destination $binDir
+}
+else {
+    $executables = Get-ChildItem $buildDir -Filter '*.exe' -File
+    if (-not $executables) { throw "No executables found in $buildDir" }
+    $executables | Copy-Item -Destination $binDir
+    $windeployqt = Join-Path $qtDir 'bin\windeployqt6.exe'
+    foreach ($exe in Get-ChildItem $binDir -Filter '*.exe') {
+        if (Test-Path $windeployqt) { & $windeployqt --no-translations $exe.FullName | Out-Null }
+    }
+}
+
+Get-ChildItem $binDir -Recurse -File | Where-Object { $_.Extension -in '.apk', '.aab', '.exe' } |
+    ForEach-Object { Write-Host "  $($_.FullName)" -ForegroundColor Green }

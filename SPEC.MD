@@ -1,0 +1,374 @@
+<!--
+  Copyright (c) 2026 Prokop Bocek. All rights reserved.
+  This file was created by Prokop Bocek.
+-->
+
+# Pivníček 2.0 – Specification
+
+> Copyright © 2026 Prokop Bocek. Created by Prokop Bocek.
+
+## 1. Overview
+
+**Pivníček 2.0** is an upgraded version of the old Android application *Pivníček*, which is no longer available on
+Google Play for modern phones. It is a simple "restaurant check" (tab) that lets the user add beers, drinks and
+food, and keep a counter for each of them. Items are configured by the user in a dedicated configuration screen.
+The check is persistent and is restored the next time the application starts.
+
+### 1.1 Technology
+
+| Area            | Decision                                                                                  |
+|-----------------|-------------------------------------------------------------------------------------------|
+| Language        | C++17 (or newer) for logic and data, QML for UI                                           |
+| Framework       | Qt 6.12.0 (installed in `C:\Qt\6.12.0`), Qt Quick + Qt Quick Controls 2, Qt SQL, Qt LinguistTools |
+| Build system    | CMake (Qt-bundled CMake/Ninja from `C:\Qt\Tools`), `qt_add_executable` + `qt_add_qml_module` |
+| Target OS       | Android only (for now)                                                                    |
+| Persistence     | SQLite via Qt SQL (`QSQLITE` driver), file stored in `QStandardPaths::AppDataLocation`    |
+| Languages       | Czech (default) and English                                                               |
+
+### 1.2 Development environment (already available)
+
+- Qt 6.12.0 Android kits present: `android_x86_64`, `android_arm64_v8a` (also `android_x86`, `android_armv7`).
+- Android SDK in `%LOCALAPPDATA%\Android\Sdk` (`C:\Users\proko\AppData\Local\Android\Sdk`): platform `android-37.0`,
+  build-tools `36.0.0`/`37.0.0`, NDK `27.2.12479018` and `30.0.16248370`, emulator, platform-tools.
+- JDK: `C:\Program Files\Android\Android Studio\jbr` (the JDK bundled with Android Studio, as configured in Qt Creator).
+- Emulator image **`Medium_Phone_API_37.0`**, which runs **x86_64**.
+- CMake 3.30 and Ninja from `C:\Qt\Tools`; MinGW 13.1 (`C:\Qt\Tools\mingw1310_64`) for desktop unit tests.
+
+> **NDK:** the installed Qt 6.12.0 Android kits were built with NDK **r27c = `27.2.12479018`**, so that NDK is used.
+> The other installed NDK (`30.0.16248370`) must not be selected by accident.
+
+### 1.3 Target ABIs
+
+| Purpose                              | ABI           | Qt kit                |
+|--------------------------------------|---------------|-----------------------|
+| Development / testing on the emulator | `x86_64`      | Android x86_64        |
+| Real phones (release)                | `arm64-v8a`   | Android arm64-v8a     |
+
+The CMake project must build correctly for **both** ABIs without any ABI-specific code. A release package (AAB/APK)
+must contain `arm64-v8a`; the debug build for the emulator must contain `x86_64`. Optionally a single package can
+contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` / `QT_ANDROID_ABIS`).
+
+### 1.4 Build layout and build script
+
+- **Build trees** (intermediate files) are located in `tmp/<Configuration>-<Toolset>`.
+- **Binaries** (the `.apk` / `.aab` packages; `.exe` files for the desktop test toolset) are copied to
+  `bin/<Configuration>-<Toolset>`.
+- `<Configuration>` is `Debug` or `Release`; `<Toolset>` is the Qt kit directory name, e.g. `android_x86_64`,
+  `android_arm64_v8a` or `mingw_64`. Examples: `tmp/Debug-android_x86_64`, `bin/Release-android_arm64_v8a`.
+- `tmp/` and `bin/` are in `.gitignore`.
+- **`build.ps1`** (PowerShell, in the repository root) configures, builds and packages the project with CMake + Ninja
+  and copies the results to `bin/`. All tool locations are parameters whose defaults match the development
+  machine: `-QtRoot`, `-QtVersion`, `-QtHostToolset`, `-CMakeExe`, `-NinjaExe`, `-MinGwRoot`, `-AndroidSdk`,
+  `-AndroidNdk`, `-JavaHome`. Other switches: `-Configuration`, `-Toolset`, `-Aab`, `-Clean`, `-DryRun`.
+  The script validates that the tools exist and reports which parameter to change if not.
+
+```powershell
+.\build.ps1                                                       # Debug, android_x86_64 (emulator)
+.\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab # Release APK + AAB for real phones
+.\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk               # non-default tool locations
+```
+
+> Windows blocks unsigned scripts by default; run it as
+> `powershell -ExecutionPolicy Bypass -File .\build.ps1 ...` if the execution policy complains.
+
+## 2. Cross-cutting requirements
+
+### 2.1 Localization (Czech and English)
+
+- **Every UI element that contains text must have both a Czech and an English variant.** This covers labels,
+  buttons, dialog titles and messages, menu entries, placeholders, validation messages, accessibility text, and
+  the category names (Beer / Drinks / Food → Pivo / Nápoje / Jídlo).
+- All user-visible strings in QML use `qsTr()`; in C++ use `tr()` / `QT_TR_NOOP`. No hard-coded UI text.
+- Translations are kept in Qt `.ts` files (`pivnicek_cs.ts`, `pivnicek_en.ts`) managed with
+  `qt_add_translations` and compiled into the application resources.
+- **Czech is the default language.** It is used on first start and whenever the system locale is neither Czech nor
+  English. (If the system locale is English, English is used.)
+- A milestone is not "done" if it adds UI text that is missing from either `.ts` file.
+- The application name is **"Pivníček 2.0"** in both languages. The `.ts` files must contain correct Czech
+  diacritics (UTF-8 everywhere).
+- Numbers are formatted according to the active locale (e.g. Czech decimal comma: `4,7 %`), and decimal input
+  must accept both `,` and `.`.
+
+### 2.2 Copyright notice in every file
+
+**Each file in the project must begin with a copyright notice stating that it was created by Prokop Bocek**
+(C++ headers/sources, QML, CMake, Markdown, JSON/XML where comments are allowed, scripts, `.ts` files, etc.).
+Files that cannot contain comments (e.g. binary icons, SVG should use an XML comment) are covered by a
+`LICENSE`/`COPYRIGHT` note at the repository root.
+
+C++ / QML / JS:
+
+```cpp
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+```
+
+CMake / shell / YAML:
+
+```cmake
+# Copyright (c) 2026 Prokop Bocek. All rights reserved.
+# This file was created by Prokop Bocek.
+```
+
+XML / SVG / Markdown:
+
+```xml
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+```
+
+### 2.3 Code conventions
+
+- Logic lives in C++ (models, database access); QML is limited to presentation and simple view state.
+- C++ types exposed to QML via `QML_ELEMENT` / `qt_add_qml_module`, no manual `qmlRegisterType` unless needed.
+- Database access must never block the UI in an observable way (queries are small; a single DB connection owned by
+  one object is acceptable, but no SQL from QML).
+- All SQL uses prepared statements with bound values.
+
+## 3. Functional specification
+
+### 3.1 Item (menu entry) – "configured item"
+
+| Field       | Beer / Drinks                          | Food            |
+|-------------|----------------------------------------|-----------------|
+| Category    | `beer` / `drink` / `food` (required)   | `food`          |
+| Name        | text, required, non-empty              | text, required  |
+| Price       | decimal ≥ 0, **may be empty**          | decimal ≥ 0, may be empty |
+| Volume (ml) | integer > 0                            | *not used*      |
+| Alcohol (%) | decimal 0–100                          | *not used*      |
+
+**Default item** shown when creating a new item: category **Beer**, name **"Pilsner Urquell"**, alcohol **4,7 %**,
+volume **500 ml**, price **empty**.
+
+Selecting the *Food* category hides the volume and alcohol fields (and their values are not stored).
+
+### 3.2 Item configuration screen ("Menu Configuration")
+
+- Lists all configured items, grouped or labelled by category icon.
+- **Add** an item: choose category (beer / drinks / food), then set name, price, volume and alcohol percentage
+  (volume and alcohol not for food). The form is pre-filled with the default item from 3.1.
+- **Edit** an existing item (tap on it) with the same form.
+- **Delete** a configured item (with confirmation).
+- Validation messages are localized (cs/en).
+
+### 3.3 Main screen (the check)
+
+- A vertical list of **check rows**. Each row, left to right:
+  1. **"−" button** (very left) – decrements the counter,
+  2. **category icon** (beer / drink / food – simple icon, one per category),
+  3. **item name** (and, as secondary text, volume / alcohol where applicable),
+  4. **counter** (right side),
+  5. **"+" button** (very right) – increments the counter.
+- Below the last row there is always **one empty row with a big "+" button**. Pressing it:
+  - if at least one item is configured → opens a **dialog to choose from the configured items**; the chosen item is
+    appended to the check as a **new row** with counter `1`;
+  - if nothing is configured → navigates to the **Menu Configuration** screen (and opens the "new item" form
+    with the default item).
+- **The same configured item can be on the check multiple times.** Choosing an item that is already on the check
+  adds another, independent row (with its own counter) instead of changing the existing one.
+- **Long-press** on a row opens a dialog "Do you want to remove this item?" (Yes / No). Confirming removes the
+  row from the check.
+- **"−" stops at 0.** The counter never goes below 0, and a row with counter 0 stays on the check (removal is done
+  only by long-press). The "−" button is disabled at 0.
+- At the bottom of the screen there is a **"Clear Check"** button. It asks for confirmation and then removes all
+  rows from the check.
+
+### 3.4 Toolbar
+
+- A toolbar with a **dropdown menu** opened by the typical schematic ("hamburger", three horizontal lines) icon.
+- When expanded it contains the **"Menu Configuration"** entry with a classic **edit (pencil) icon**, which opens
+  the configuration screen (3.2).
+
+### 3.5 Persistence
+
+- SQLite database file in `QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)`, created on first run
+  (directory created if it does not exist).
+- Stores the configured items and the current check (rows and counters).
+- Every change (add row, change counter, remove row, clear, item edit) is written immediately, so nothing is lost
+  if the app is killed by Android.
+- On start the check and the configured items are loaded and displayed.
+- Schema is versioned (`PRAGMA user_version`) with a simple migration mechanism for future changes.
+
+Proposed schema (can be refined in Milestone 2):
+
+```sql
+CREATE TABLE menu_item (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    category  INTEGER NOT NULL,          -- 0 beer, 1 drink, 2 food
+    name      TEXT    NOT NULL,
+    price     REAL,                      -- NULL = empty
+    volume_ml INTEGER,                   -- NULL for food
+    alcohol   REAL                       -- percent, NULL for food
+);
+
+CREATE TABLE check_entry (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    item_id   INTEGER,                   -- reference to menu_item, may become NULL
+    category  INTEGER NOT NULL,          -- snapshot of the item at the time of adding
+    name      TEXT    NOT NULL,
+    price     REAL,
+    volume_ml INTEGER,
+    alcohol   REAL,
+    count     INTEGER NOT NULL DEFAULT 1,
+    position  INTEGER NOT NULL           -- row order on the check
+);
+```
+
+## 4. Architecture (proposed)
+
+```
+Pivnicek_2/
+├─ CMakeLists.txt
+├─ build.ps1                 # build script (see 1.4)
+├─ SPEC.MD
+├─ tmp/                      # build trees: tmp/<Configuration>-<Toolset>   (not in git)
+├─ bin/                      # results:     bin/<Configuration>-<Toolset>   (not in git)
+├─ android/                  # AndroidManifest.xml, gradle customisation, app icons
+├─ src/
+│  ├─ main.cpp
+│  ├─ database.{h,cpp}       # connection, schema, migrations
+│  ├─ menuitemmodel.{h,cpp}  # QAbstractListModel of configured items
+│  ├─ checkmodel.{h,cpp}     # QAbstractListModel of check rows
+│  └─ item.h                 # Category enum, item data structs
+├─ qml/
+│  ├─ Main.qml               # ApplicationWindow, toolbar, StackView
+│  ├─ CheckPage.qml
+│  ├─ CheckRow.qml
+│  ├─ ItemPickerDialog.qml
+│  ├─ MenuConfigPage.qml
+│  ├─ ItemEditForm.qml
+│  └─ ConfirmDialog.qml
+├─ resources/icons/          # SVG: beer, drink, food, menu (hamburger), edit, plus, minus
+├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
+└─ tests/                    # Qt Test for models/database
+```
+
+## 5. Milestones
+
+Each milestone ends in a working, committed state. Every milestone's acceptance criteria also include:
+*new files carry the copyright notice (2.2)* and *new UI text exists in Czech and English (2.1)*.
+
+### Milestone 0 – Environment and "Hello Pivníček"
+
+- Create the CMake Qt Quick project in `Pivnicek_2`, configured for Qt 6.12.0.
+- Verify Qt Creator detects JDK, Android SDK and the correct NDK.
+- Configure two kits: `Android x86_64` (emulator) and `Android arm64-v8a` (device).
+- Set Android package name `cz.prokopbocek.pivnicek2`, app label `Pivníček 2.0`, min/target SDK
+  (min SDK per Qt 6.12 requirement, target = installed platform).
+- Make `build.ps1` (section 1.4) work with the real project for both Android toolsets.
+
+**Acceptance:** the empty app starts on `Medium_Phone_API_37.0` (x86_64), and an `arm64-v8a` debug APK builds
+successfully (it cannot run on the emulator, but must build and package). Both are produced by
+`build.ps1` into `bin/Debug-android_x86_64` and `bin/Debug-android_arm64_v8a`.
+
+### Milestone 1 – Project skeleton, localization and conventions
+
+- Folder structure from section 4; `qt_add_qml_module`; resource files.
+- Translation infrastructure (`qt_add_translations`, `pivnicek_cs.ts`, `pivnicek_en.ts`), loaded at startup with
+  Czech as default and fallback.
+- Copyright header applied to every file; `LICENSE`/`COPYRIGHT` note for non-commentable files.
+- Application theme (Material style, light/dark follows system), window title "Pivníček 2.0".
+- `.gitignore` (`tmp/`, `bin/`, `*.user`, Android build output).
+
+**Acceptance:** app shows an application bar with the localized title; switching the device language between
+Czech and English changes the text; the default for any other language is Czech.
+
+### Milestone 2 – Data layer (SQLite) and models
+
+- `Database` class: opens/creates the DB in `AppDataLocation`, creates the schema, handles `user_version`.
+- `MenuItemModel` (CRUD for configured items) and `CheckModel` (add, increment, decrement, remove, clear),
+  both `QAbstractListModel`, exposed to QML.
+- Immediate write-through to SQLite on every change.
+- Qt Test unit tests (run on desktop with a temporary DB path): CRUD, ordering, counter limits, persistence across
+  re-open, food items ignoring volume/alcohol.
+
+**Acceptance:** unit tests pass; data written by one model instance is read back by a new instance.
+
+### Milestone 3 – Main screen (check) UI
+
+- `CheckPage` with the list of rows (`−`, category icon, name, counter, `+`) and the trailing empty row with the
+  big `+` button.
+- Simple SVG icons for beer, drink and food.
+- "Clear Check" button at the bottom (with confirmation dialog) and the toolbar with the hamburger drop-down menu
+  containing the "Menu Configuration" entry with the edit icon (navigation stub at this point).
+- Temporary seed data may be used to review the layout; it is removed at the end of the milestone.
+
+**Acceptance:** the layout works on a phone-sized emulator in portrait and landscape; `+`/`−` change the counter
+and the change survives an app restart.
+
+### Milestone 4 – Menu Configuration screen
+
+- `MenuConfigPage` listing configured items, with add / edit / delete.
+- `ItemEditForm` with category selector (beer / drinks / food), name, price, volume, alcohol; volume and alcohol
+  hidden for food; default item `Pilsner Urquell, 4,7 %, 500 ml, empty price` for new items.
+- Input validation, locale-aware decimal input (comma and dot), localized messages.
+- Back navigation (toolbar and Android back button).
+
+**Acceptance:** items can be created, edited and deleted; they survive an app restart; food items show no
+volume/alcohol fields.
+
+### Milestone 5 – Adding items to the check
+
+- Plus-row action: item picker dialog listing configured items (with category icon); selecting adds a row.
+- If nothing is configured, the plus row goes to the Menu Configuration screen with the new-item form opened.
+- The same item can be added repeatedly; each selection creates a new row (see 3.3).
+
+**Acceptance:** the full flow *empty app → configure "Pilsner Urquell" → add it to the check → raise the counter*
+works and is persisted.
+
+### Milestone 6 – Removing items and clearing the check
+
+- Long-press on a row → "Do you want to remove this item?" dialog (Yes/No); confirmation removes the row.
+- "Clear Check" confirmation and action.
+- Haptic feedback on long-press (optional, if trivial with Qt on Android).
+
+**Acceptance:** rows can be removed; the check can be cleared; the state is persisted in both cases.
+
+### Milestone 7 – Localization completion and review
+
+- Audit that every visible string, including accessibility labels and validation messages, has Czech and English
+  variants; no `unfinished` entries in the `.ts` files.
+- Proof-reading of the Czech texts (diacritics, grammar).
+- Verification of locale-aware number formatting.
+
+**Acceptance:** with the device set to Czech, English and another language (→ Czech), no text is missing or
+untranslated on any screen or dialog.
+
+### Milestone 8 – Polish
+
+- App icon (adaptive icon) and splash screen.
+- Edge-to-edge / safe-area handling on modern Android, soft-keyboard behaviour in the form (focus, scrolling).
+- Touch target sizes (≥ 48 dp), contrast, dark theme check.
+- Handling of lifecycle events (app paused / killed) – verify nothing is lost.
+
+**Acceptance:** UI is comfortable on a small phone and on a large phone; no clipped content behind system bars or
+the keyboard.
+
+### Milestone 9 – Release build for real phones (arm64-v8a)
+
+- `Android arm64-v8a` kit release build, signed with a release keystore (stored **outside** the repository).
+- Produce APK for side-loading and AAB for Google Play; optionally a multi-ABI package.
+- Test on a real arm64 device: clean install, upgrade install (the DB must survive an upgrade), data persistence.
+- Final check of the copyright notices and the translations.
+
+**Acceptance:** signed `arm64-v8a` package installs and runs on a physical phone, and the whole functional
+specification (section 3) is verified on it.
+
+## 6. Assumptions and open questions
+
+The following were not specified and have been decided (confirmed by the author):
+
+1. **Check rows store a snapshot of the item** (name, price, volume, alcohol), so later editing or deleting a
+   configured item does not alter an already running check.
+2. **The same configured item can appear on the check multiple times** (each selection adds a new row).
+3. **"−" stops at 0**; a row is removed only via long-press.
+4. **"Clear Check" asks for confirmation** before deleting everything.
+5. **Language** follows the system language (Czech or English), otherwise Czech; there is no in-app language
+   switch in the first version.
+6. **Android package name** `cz.prokopbocek.pivnicek2`.
+7. **No totals** (sum of price, total alcohol) are shown in the first version, though the price is stored so
+   this can be added later.
+
+## 7. Out of scope (for now)
+
+- iOS and a desktop version of the app (a desktop toolset is used only for unit tests), cloud sync, multiple checks or history, statistics, export, in-app language switch.
