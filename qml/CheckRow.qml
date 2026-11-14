@@ -23,9 +23,6 @@ ItemDelegate {
     // Long press on the row
     signal removeRequested()
 
-    // "500 ml · 4,7 %"; empty for food
-    readonly property string details: Format.details(volumeMl, alcohol)
-
     leftPadding: 8
     rightPadding: 8
 
@@ -42,31 +39,12 @@ ItemDelegate {
             onClicked: root.decrementRequested()
         }
 
-        Image {
-            source: Icons.forCategory(root.category)
-            sourceSize: Qt.size(36, 36)
-            Layout.preferredWidth: 36
-            Layout.preferredHeight: 36
-        }
-
-        ColumnLayout {
-            spacing: 0
+        ItemSummary {
+            category: root.category
+            name: root.name
+            volumeMl: root.volumeMl
+            alcohol: root.alcohol
             Layout.fillWidth: true
-
-            Label {
-                text: root.name
-                font.pixelSize: 18
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
-            Label {
-                visible: root.details !== ""
-                text: root.details
-                font.pixelSize: 13
-                opacity: 0.7
-                elide: Text.ElideRight
-                Layout.fillWidth: true
-            }
         }
 
         Label {

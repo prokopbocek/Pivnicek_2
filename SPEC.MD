@@ -250,7 +250,8 @@ Pivnicek_2/
 │  ├─ AddButton.qml          # the round amber "+" button
 │  ├─ CheckPage.qml
 │  ├─ CheckRow.qml
-│  ├─ ItemPickerDialog.qml
+│  ├─ ItemPickerDialog.qml   # choose a configured item to add to the check
+│  ├─ ItemSummary.qml        # category icon + name + "volume · alcohol" (rows of the check, list, picker)
 │  ├─ MenuConfigPage.qml
 │  ├─ ItemEditForm.qml
 │  └─ ConfirmDialog.qml
@@ -378,7 +379,7 @@ volume/alcohol fields.
 - Verified on the emulator: add / edit (incl. switching to Food) / delete, validation messages, decimal comma,
   persistence over a restart, back button chain, Czech and English, light and dark theme, landscape.
 
-### Milestone 5 – Adding items to the check
+### Milestone 5 – Adding items to the check *(done)*
 
 - Plus-row action: item picker dialog listing configured items (with category icon); selecting adds a row.
 - If nothing is configured, the plus row goes to the Menu Configuration screen with the new-item form opened.
@@ -386,6 +387,21 @@ volume/alcohol fields.
 
 **Acceptance:** the full flow *empty app → configure "Pilsner Urquell" → add it to the check → raise the counter*
 works and is persisted.
+
+*Implementation notes:*
+- The "+" row emits `CheckPage.addRequested`; `Main.qml` opens `ItemPickerDialog` when at least one item is
+  configured, otherwise it opens Menu Configuration with the new-item form on top of it (back from the form
+  returns to the configuration list).
+- `ItemPickerDialog` is a modal dialog with the configured items (sorted like in the configuration). It is as high
+  as its content and scrolls when the list is long; choosing an item emits `picked(itemId)` and closes it. The
+  chosen item is added with `CheckModel.addMenuItem` (counter 1, a new row each time).
+- The check scrolls to the new row after adding it.
+- **Focus and the Android back button:** when a page that had the keyboard focus is closed (e.g. the form after
+  Save), no item has the focus and Back would leave the application. `Main.qml` therefore gives the focus back to
+  the `StackView` whenever `activeFocusItem` becomes null.
+- The icon/name/details block of an item is the shared `ItemSummary` component.
+- Verified on the emulator: empty menu → form, picker, adding the same item repeatedly (independent rows), 9 items in
+  the picker, 12 rows with auto-scroll, persistence over a restart, Czech and English.
 
 ### Milestone 6 – Removing items and clearing the check
 

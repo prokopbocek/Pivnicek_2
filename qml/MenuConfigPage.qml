@@ -39,8 +39,6 @@ Page {
             required property var volumeMl
             required property var alcohol
 
-            readonly property string details: Format.details(volumeMl, alcohol)
-
             width: ListView.view.width
             leftPadding: 16
             rightPadding: 16
@@ -49,31 +47,12 @@ Page {
             contentItem: RowLayout {
                 spacing: 16
 
-                Image {
-                    source: Icons.forCategory(row.category)
-                    sourceSize: Qt.size(36, 36)
-                    Layout.preferredWidth: 36
-                    Layout.preferredHeight: 36
-                }
-
-                ColumnLayout {
-                    spacing: 0
+                ItemSummary {
+                    category: row.category
+                    name: row.name
+                    volumeMl: row.volumeMl
+                    alcohol: row.alcohol
                     Layout.fillWidth: true
-
-                    Label {
-                        text: row.name
-                        font.pixelSize: 18
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                    Label {
-                        visible: row.details !== ""
-                        text: row.details
-                        font.pixelSize: 13
-                        opacity: 0.7
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
                 }
 
                 // Shows that the row can be edited (tapping anywhere on the row does the same)

@@ -12,12 +12,12 @@
 <context>
     <name>CheckRow</name>
     <message>
-        <location filename="../qml/CheckRow.qml" line="41"/>
+        <location filename="../qml/CheckRow.qml" line="38"/>
         <source>Decrease</source>
         <translation>Snížit počet</translation>
     </message>
     <message>
-        <location filename="../qml/CheckRow.qml" line="83"/>
+        <location filename="../qml/CheckRow.qml" line="61"/>
         <source>Increase</source>
         <translation>Zvýšit počet</translation>
     </message>
@@ -140,35 +140,48 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
     </message>
 </context>
 <context>
+    <name>ItemPickerDialog</name>
+    <message>
+        <location filename="../qml/ItemPickerDialog.qml" line="18"/>
+        <source>Choose an item</source>
+        <translation>Vyberte položku</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemPickerDialog.qml" line="64"/>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="51"/>
+        <location filename="../qml/Main.qml" line="58"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="71"/>
+        <location filename="../qml/Main.qml" line="78"/>
         <source>Menu</source>
         <translation>Nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="82"/>
+        <location filename="../qml/Main.qml" line="89"/>
         <source>Menu Configuration</source>
         <translation>Nastavení nabídky</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="137"/>
-        <location filename="../qml/Main.qml" line="146"/>
+        <location filename="../qml/Main.qml" line="152"/>
+        <location filename="../qml/Main.qml" line="168"/>
         <source>Clear Check</source>
         <translation>Vymazat účet</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="147"/>
+        <location filename="../qml/Main.qml" line="169"/>
         <source>Remove all items from the check?</source>
         <translation>Odebrat všechny položky z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="148"/>
+        <location filename="../qml/Main.qml" line="170"/>
         <source>Clear</source>
         <translation>Vymazat</translation>
     </message>
@@ -181,12 +194,12 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <translation>Nastavení nabídky</translation>
     </message>
     <message>
-        <location filename="../qml/MenuConfigPage.qml" line="85"/>
+        <location filename="../qml/MenuConfigPage.qml" line="64"/>
         <source>Edit item</source>
         <translation>Upravit položku</translation>
     </message>
     <message>
-        <location filename="../qml/MenuConfigPage.qml" line="104"/>
+        <location filename="../qml/MenuConfigPage.qml" line="83"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>Zatím tu nejsou žádné položky. Přidejte první tlačítkem +.</translation>
     </message>

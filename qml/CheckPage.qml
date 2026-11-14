@@ -19,6 +19,15 @@ ListView {
 
     ScrollBar.vertical: ScrollBar {}
 
+    // Show the row that was just added
+    Connections {
+        target: root.checkModel
+
+        function onRowsInserted() {
+            Qt.callLater(root.positionViewAtEnd)
+        }
+    }
+
     delegate: CheckRow {
         width: ListView.view.width
         onIncrementRequested: root.checkModel.increment(index)

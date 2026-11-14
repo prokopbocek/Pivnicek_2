@@ -12,12 +12,12 @@
 <context>
     <name>CheckRow</name>
     <message>
-        <location filename="../qml/CheckRow.qml" line="41"/>
+        <location filename="../qml/CheckRow.qml" line="38"/>
         <source>Decrease</source>
         <translation>Decrease</translation>
     </message>
     <message>
-        <location filename="../qml/CheckRow.qml" line="83"/>
+        <location filename="../qml/CheckRow.qml" line="61"/>
         <source>Increase</source>
         <translation>Increase</translation>
     </message>
@@ -140,35 +140,48 @@ Rows already on the check stay there.</translation>
     </message>
 </context>
 <context>
+    <name>ItemPickerDialog</name>
+    <message>
+        <location filename="../qml/ItemPickerDialog.qml" line="18"/>
+        <source>Choose an item</source>
+        <translation>Choose an item</translation>
+    </message>
+    <message>
+        <location filename="../qml/ItemPickerDialog.qml" line="64"/>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
-        <location filename="../qml/Main.qml" line="51"/>
+        <location filename="../qml/Main.qml" line="58"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="71"/>
+        <location filename="../qml/Main.qml" line="78"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="82"/>
+        <location filename="../qml/Main.qml" line="89"/>
         <source>Menu Configuration</source>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="137"/>
-        <location filename="../qml/Main.qml" line="146"/>
+        <location filename="../qml/Main.qml" line="152"/>
+        <location filename="../qml/Main.qml" line="168"/>
         <source>Clear Check</source>
         <translation>Clear Check</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="147"/>
+        <location filename="../qml/Main.qml" line="169"/>
         <source>Remove all items from the check?</source>
         <translation>Remove all items from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="148"/>
+        <location filename="../qml/Main.qml" line="170"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
@@ -181,12 +194,12 @@ Rows already on the check stay there.</translation>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/MenuConfigPage.qml" line="85"/>
+        <location filename="../qml/MenuConfigPage.qml" line="64"/>
         <source>Edit item</source>
         <translation>Edit item</translation>
     </message>
     <message>
-        <location filename="../qml/MenuConfigPage.qml" line="104"/>
+        <location filename="../qml/MenuConfigPage.qml" line="83"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>No items yet. Add the first one with the + button.</translation>
     </message>

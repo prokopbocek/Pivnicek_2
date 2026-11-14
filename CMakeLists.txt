@@ -58,6 +58,8 @@ qt_add_qml_module(pivnicek
         qml/Icons.qml
         qml/Style.qml
         qml/AddButton.qml
+        qml/ItemSummary.qml
+        qml/ItemPickerDialog.qml
         qml/Format.qml
         qml/MenuConfigPage.qml
         qml/ItemEditForm.qml

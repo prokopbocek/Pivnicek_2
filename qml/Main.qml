@@ -19,6 +19,13 @@ ApplicationWindow {
     required property CheckModel checkModel
 
 
+    // The Android back button is delivered to the focused item. After a page with the focus is closed (or a
+    // dialog) no item would have it any more and Back would leave the application, so give it back to the stack.
+    onActiveFocusItemChanged: {
+        if (!activeFocusItem)
+            Qt.callLater(() => stack.forceActiveFocus())
+    }
+
     // Opens the Menu Configuration screen (if it is not open yet)
     function openMenuConfiguration() {
         if (stack.depth === 1)
@@ -53,7 +60,7 @@ ApplicationWindow {
             }
 
             Label {
-                text: stack.depth > 1 ? stack.currentItem.title : "Pivníček 2.0"
+                text: stack.depth > 1 && stack.currentItem ? stack.currentItem.title : "Pivníček 2.0"
                 font.pixelSize: 20
                 font.weight: Font.Medium
                 elide: Text.ElideRight
@@ -104,7 +111,15 @@ ApplicationWindow {
 
         initialItem: CheckPage {
             checkModel: root.checkModel
-            // TODO Milestone 5: choose an item to add (or go to the configuration when nothing is configured)
+            onAddRequested: {
+                if (root.menuItemModel.count > 0) {
+                    itemPicker.open()
+                } else {
+                    // Nothing to choose from yet: configure the first item
+                    root.openMenuConfiguration()
+                    root.openItemEditor(-1)
+                }
+            }
         }
     }
 
@@ -138,6 +153,13 @@ ApplicationWindow {
             enabled: root.checkModel.count > 0
             onClicked: clearDialog.open()
         }
+    }
+
+    ItemPickerDialog {
+        id: itemPicker
+
+        menuItemModel: root.menuItemModel
+        onPicked: itemId => root.checkModel.addMenuItem(itemId)
     }
 
     ConfirmDialog {
