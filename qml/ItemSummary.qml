@@ -15,8 +15,8 @@ RowLayout {
     property var volumeMl
     property var alcohol
 
-    // "500 ml · 4,7 %"; empty for food
-    readonly property string details: NumberFormat.details(volumeMl, alcohol)
+    // "500 ml · 4,7 %"; empty for food. (The revision makes it evaluated again when the language changes.)
+    readonly property string details: NumberFormat.revision >= 0 ? NumberFormat.details(volumeMl, alcohol) : ""
 
     spacing: 12
 

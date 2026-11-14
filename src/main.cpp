@@ -17,7 +17,9 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral("Pivnicek2"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Pivníček 2.0"));
 
-    Localization::install(app);
+    Localization localization(app);
+    localization.apply();
+    app.installEventFilter(&localization); // switches the language when the system language changes
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
     // The database and the models must outlive the QML engine
@@ -31,6 +33,7 @@ int main(int argc, char *argv[])
           menuItems.rowCount(), check.rowCount());
 
     QQmlApplicationEngine engine;
+    localization.setEngine(&engine);
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, [] { QCoreApplication::exit(-1); },

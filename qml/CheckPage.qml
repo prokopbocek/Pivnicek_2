@@ -18,6 +18,9 @@ ListView {
 
     clip: true
     model: checkModel
+    // Keep the rows out of a display cutout / rounded corner at the sides (landscape)
+    leftMargin: SafeArea.margins.left
+    rightMargin: SafeArea.margins.right
 
     ScrollBar.vertical: ScrollBar {}
 
@@ -31,14 +34,14 @@ ListView {
     }
 
     delegate: CheckRow {
-        width: ListView.view.width
+        width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
         onIncrementRequested: root.checkModel.increment(index)
         onDecrementRequested: root.checkModel.decrement(index)
         onRemoveRequested: root.removeRequested(index, name)
     }
 
     footer: Item {
-        width: ListView.view.width
+        width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
         height: 88
 
         AddButton {

@@ -3,13 +3,37 @@
 
 #pragma once
 
-class QCoreApplication;
+#include <QObject>
 
-namespace Localization {
+class QCoreApplication;
+class QQmlEngine;
+class QTranslator;
 
 // Picks the UI language and installs the matching translator.
 // English is used when the system language is English, otherwise Czech (the default language).
 // When Czech is used, the default locale is also set to Czech so numbers are formatted accordingly (4,7 %).
-void install(QCoreApplication &app);
+//
+// Install it as an event filter of the application: when the system language changes while the application is
+// running (QEvent::LocaleChange), the language is switched on the spot.
+class Localization : public QObject
+{
+    Q_OBJECT
 
-} // namespace Localization
+public:
+    explicit Localization(QCoreApplication &app);
+
+    // The QML engine is retranslated when the language changes at run time
+    void setEngine(QQmlEngine *engine);
+
+    // Picks the language from the system language and installs its translator
+    void apply();
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private:
+    QCoreApplication &m_app;
+    QQmlEngine *m_engine = nullptr;
+    QTranslator *m_translator = nullptr;
+    bool m_applying = false;
+};

@@ -5,10 +5,20 @@ pragma Singleton
 
 import QtQuick
 
-// Colours that the Material style does not choose well by itself
+// Sizes and colours that the Material style does not choose well by itself
 QtObject {
+    // Minimum size of everything that can be tapped (dp)
+    readonly property int touchTarget: 48
+
+    readonly property bool dark: Qt.styleHints.colorScheme === Qt.Dark
+
     // Text and icons on an amber background (white would not be readable on it)
     readonly property color onAccent: "#1C1B1F"
     // App bar in the dark theme: dark amber, so that it matches the light system status bar icons
     readonly property color darkToolBar: "#5D4300"
+
+    // Text buttons (Cancel, Remove...): the amber of the theme is not readable on a white / dark dialog
+    readonly property color textButton: dark ? "#FFD866" : "#7A5900"
+    // Error messages and the Delete button
+    readonly property color error: dark ? "#F2B8B5" : "#B3261C"
 }

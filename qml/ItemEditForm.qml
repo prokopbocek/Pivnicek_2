@@ -175,6 +175,7 @@ Page {
 
             Button {
                 text: qsTr("Save")
+                implicitHeight: Style.touchTarget
                 Material.background: Material.Amber
                 Material.foreground: Style.onAccent
                 Layout.fillWidth: true
@@ -185,9 +186,10 @@ Page {
             Button {
                 visible: !root.isNew
                 text: qsTr("Delete")
+                implicitHeight: Style.touchTarget
                 icon.source: Icons.remove
                 flat: true
-                Material.foreground: Material.Red
+                Material.foreground: Style.error
                 Layout.fillWidth: true
                 onClicked: deleteDialog.open()
             }
@@ -213,7 +215,7 @@ Page {
         visible: shown
         wrapMode: Text.Wrap
         font.pixelSize: 12
-        color: Material.color(Material.Red)
+        color: Style.error
         Layout.fillWidth: true
         Layout.leftMargin: 4
     }

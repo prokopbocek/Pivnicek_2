@@ -29,6 +29,8 @@ set(PIVNICEK_CORE_SOURCES
     src/checkmodel.cpp
     src/numberformat.h
     src/numberformat.cpp
+    src/haptics.h
+    src/haptics.cpp
 )
 list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 
@@ -60,6 +62,7 @@ qt_add_qml_module(pivnicek
         qml/Icons.qml
         qml/Style.qml
         qml/AddButton.qml
+        qml/DialogButton.qml
         qml/ItemSummary.qml
         qml/ItemPickerDialog.qml
         qml/MenuConfigPage.qml
@@ -87,6 +90,9 @@ target_link_libraries(pivnicek PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 
 if(ANDROID)
     set_target_properties(pivnicek PROPERTIES
+        # AndroidManifest.xml (splash theme) and res/ (launcher icon, splash colours)
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
+        QT_ANDROID_APP_ICON "@mipmap/ic_launcher"
         QT_ANDROID_PACKAGE_NAME "cz.prokopbocek.pivnicek2"
         QT_ANDROID_APP_NAME "Pivníček 2.0"
         QT_ANDROID_VERSION_NAME "${PROJECT_VERSION}"

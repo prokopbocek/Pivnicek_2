@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<resources>
+    <!-- Background of the launcher icon: cream, so that the amber mug stands out -->
+    <color name="ic_launcher_background">#FFF8E1</color>
+    <!-- Background of the splash screen (Android 12+): amber, like the app bar -->
+    <color name="splash_background">#FFC107</color>
+</resources>

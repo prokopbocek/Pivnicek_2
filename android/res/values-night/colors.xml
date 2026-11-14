@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<resources>
+    <!-- The dark surface of the application, so that the splash screen does not flash a light colour -->
+    <color name="splash_background">#1C1B1F</color>
+</resources>

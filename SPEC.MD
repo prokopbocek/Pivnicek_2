@@ -241,11 +241,11 @@ Pivnicek_2/
 ├─ SPEC.MD
 ├─ tmp/                      # build trees: tmp/<Configuration>-<Toolset>   (not in git)
 ├─ bin/                      # results:     bin/<Configuration>-<Toolset>   (not in git)
-├─ android/                  # AndroidManifest.xml, gradle customisation, app icons
 ├─ src/
 │  ├─ main.cpp
-│  ├─ localization.{h,cpp}   # picks cs/en and installs the translator
+│  ├─ localization.{h,cpp}   # picks cs/en, installs the translator, switches it when the system language changes
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
+│  ├─ haptics.{h,cpp}        # haptic feedback of the long press (QML singleton Haptics, Android only)
 │  ├─ database.{h,cpp}       # connection, schema, migrations
 │  ├─ menuitemmodel.{h,cpp}  # QAbstractListModel of configured items
 │  ├─ checkmodel.{h,cpp}     # QAbstractListModel of check rows
@@ -255,6 +255,7 @@ Pivnicek_2/
 │  ├─ Icons.qml              # singleton: icon URLs, icon of a category
 │  ├─ Style.qml              # singleton: colours the Material style does not choose well
 │  ├─ AddButton.qml          # the round amber "+" button
+│  ├─ DialogButton.qml       # text button of a dialog (48 dp, readable colour)
 │  ├─ CheckPage.qml
 │  ├─ CheckRow.qml
 │  ├─ ItemPickerDialog.qml   # choose a configured item to add to the check
@@ -262,6 +263,7 @@ Pivnicek_2/
 │  ├─ MenuConfigPage.qml
 │  ├─ ItemEditForm.qml
 │  └─ ConfirmDialog.qml
+├─ android/                  # AndroidManifest.xml (splash theme) and res/ (adaptive launcher icon, splash colours)
 ├─ resources/icons/          # SVG: beer, drink, food, menu (hamburger), edit, plus, minus, back, delete
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test: tst_item, tst_numberformat, tst_database, tst_menuitemmodel, tst_checkmodel, tst_translations (desktop only)
@@ -464,7 +466,7 @@ untranslated on any screen or dialog.
 - Verified on the emulator with the app language set to cs-CZ, en-US and de-DE (→ Czech): all screens, the dialogs,
   `4,75 %` vs `4.75%`, no QML warnings in the log.
 
-### Milestone 8 – Polish
+### Milestone 8 – Polish *(done)*
 
 - App icon (adaptive icon) and splash screen.
 - Edge-to-edge / safe-area handling on modern Android, soft-keyboard behaviour in the form (focus, scrolling;
@@ -474,6 +476,35 @@ untranslated on any screen or dialog.
 
 **Acceptance:** UI is comfortable on a small phone and on a large phone; no clipped content behind system bars or
 the keyboard.
+
+*Implementation notes:*
+- **Icon and splash:** `android/res` holds an adaptive launcher icon (the beer mug of `resources/icons/beer.svg` on
+  a cream background, with a monochrome variant for the themed icons of Android 13+) and the colours of the
+  splash screen. `android/AndroidManifest.xml` is Qt's template plus `android:roundIcon` and the activity theme
+  `Theme.Pivnicek` (`res/values*/themes.xml`): on Android 12+ the system splash screen shows the icon on amber
+  (light mode) or on the dark surface colour of the app (dark mode). `CMakeLists.txt` sets
+  `QT_ANDROID_PACKAGE_SOURCE_DIR` and `QT_ANDROID_APP_ICON`. (Before this the app showed the Android robot.)
+- **Safe areas:** the app bar, the "Clear Check" footer, the check list, the configuration list and the form use
+  `SafeArea.margins` on all sides, so nothing is drawn under display cutouts, rounded corners or the navigation
+  bar; verified with the emulator's "waterfall" cutout (insets on both sides) in portrait and landscape.
+- **Touch targets:** everything tappable is at least 48 dp (`Style.touchTarget`): the `−` / `+` buttons, the toolbar
+  buttons, the pencil, Save / Delete / Clear Check, the dialog buttons (`DialogButton`); measured through the
+  accessibility tree (`uiautomator dump`), which also confirmed that all buttons have accessible names.
+- **Contrast:** amber buttons use dark text; the text buttons of dialogs use a dark amber (light mode) / light
+  amber (dark mode) instead of the amber of the theme (1.6:1 on white); error text and the Delete button use
+  `Style.error` (`#B3261C` / `#F2B8B5`). Both themes were checked on every screen.
+- **Soft keyboard:** in portrait the form stays usable with the keyboard open (Save is visible above it, Enter
+  goes to the next field). In landscape Android shows its full-screen editor for text fields; Qt has no way to
+  switch that off, so this is accepted.
+- **Lifecycle:** all data is written to SQLite at once, so nothing is lost when the app is backgrounded or its
+  process is killed (verified with `am kill`: the counter was restored). Rotation and a light/dark change at
+  run time keep the state. **A change of the system language while the app is running** is now handled:
+  `Localization` (an application event filter) installs the other translator, resets the default locale and
+  retranslates the QML (`NumberFormat.revision` makes the numbers formatted in C++ update too).
+- **Haptic feedback** (open since Milestone 6) is implemented: a long press on a row calls the QML singleton
+  `Haptics.longPress()`, which runs `View.performHapticFeedback(LONG_PRESS)` through JNI on the Android UI thread
+  (a no-op on other platforms). The call was confirmed in the log ("Haptic feedback performed: 1"); how it feels
+  has to be judged on a real phone.
 
 ### Milestone 9 – Release build for real phones (arm64-v8a)
 

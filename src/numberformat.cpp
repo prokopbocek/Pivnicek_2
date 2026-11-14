@@ -10,6 +10,12 @@ NumberFormat::NumberFormat(QObject *parent)
 {
 }
 
+void NumberFormat::languageChanged()
+{
+    ++m_revision;
+    emit revisionChanged();
+}
+
 QString NumberFormat::format(double value, int maxDecimals, const QLocale &locale)
 {
     QLocale plain = locale;

@@ -58,6 +58,8 @@ Page {
                 // Shows that the row can be edited (tapping anywhere on the row does the same)
                 ToolButton {
                     display: AbstractButton.IconOnly
+                    Layout.minimumWidth: Style.touchTarget
+                    Layout.minimumHeight: Style.touchTarget
                     icon.source: Icons.edit
                     focusPolicy: Qt.NoFocus
                     opacity: 0.6

@@ -3,26 +3,61 @@
 
 #include "localization.h"
 
+#include "numberformat.h"
+
 #include <QCoreApplication>
+#include <QEvent>
 #include <QLocale>
+#include <QQmlEngine>
 #include <QTranslator>
 #include <QtLogging>
 
-namespace Localization {
-
-void install(QCoreApplication &app)
+Localization::Localization(QCoreApplication &app)
+    : QObject(&app)
+    , m_app(app)
 {
+}
+
+void Localization::setEngine(QQmlEngine *engine)
+{
+    m_engine = engine;
+}
+
+void Localization::apply()
+{
+    // Changing the default locale must not start another round
+    m_applying = true;
+
     const bool english = QLocale::system().language() == QLocale::English;
     const QString language = english ? QStringLiteral("en") : QStringLiteral("cs");
 
-    if (!english)
-        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+    // English: the formats of the system; anything else: Czech
+    QLocale::setDefault(english ? QLocale::system() : QLocale(QLocale::Czech, QLocale::CzechRepublic));
 
-    auto *translator = new QTranslator(&app);
-    if (translator->load(QStringLiteral(":/i18n/pivnicek_%1.qm").arg(language)))
-        app.installTranslator(translator);
+    if (m_translator) {
+        m_app.removeTranslator(m_translator);
+        delete m_translator;
+    }
+    m_translator = new QTranslator(this);
+    if (m_translator->load(QStringLiteral(":/i18n/pivnicek_%1.qm").arg(language)))
+        m_app.installTranslator(m_translator);
     else
         qWarning("Translation for language '%s' could not be loaded", qPrintable(language));
+
+    if (m_engine) {
+        // Re-evaluates the texts that use qsTr(), and the numbers formatted in C++
+        m_engine->retranslate();
+        if (auto *format = m_engine->singletonInstance<NumberFormat *>("Pivnicek", "NumberFormat"))
+            format->languageChanged();
+    }
+    m_applying = false;
 }
 
-} // namespace Localization
+bool Localization::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == &m_app && event->type() == QEvent::LocaleChange && !m_applying) {
+        qInfo("The system language changed");
+        apply();
+    }
+    return QObject::eventFilter(watched, event);
+}

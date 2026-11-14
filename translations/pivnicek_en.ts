@@ -12,12 +12,12 @@
 <context>
     <name>CheckRow</name>
     <message>
-        <location filename="../qml/CheckRow.qml" line="38"/>
+        <location filename="../qml/CheckRow.qml" line="43"/>
         <source>Decrease</source>
         <translation>Decrease</translation>
     </message>
     <message>
-        <location filename="../qml/CheckRow.qml" line="61"/>
+        <location filename="../qml/CheckRow.qml" line="68"/>
         <source>Increase</source>
         <translation>Increase</translation>
     </message>
@@ -108,18 +108,18 @@
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/ItemEditForm.qml" line="187"/>
-        <location filename="../qml/ItemEditForm.qml" line="202"/>
+        <location filename="../qml/ItemEditForm.qml" line="188"/>
+        <location filename="../qml/ItemEditForm.qml" line="204"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/ItemEditForm.qml" line="200"/>
+        <location filename="../qml/ItemEditForm.qml" line="202"/>
         <source>Delete item</source>
         <translation>Delete item</translation>
     </message>
     <message>
-        <location filename="../qml/ItemEditForm.qml" line="201"/>
+        <location filename="../qml/ItemEditForm.qml" line="203"/>
         <source>Delete &quot;%1&quot; from the menu?
 Rows already on the check stay there.</source>
         <translation>Delete &quot;%1&quot; from the menu?
@@ -147,48 +147,48 @@ Rows already on the check stay there.</translation>
         <translation>Pivníček 2.0</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="61"/>
+        <location filename="../qml/Main.qml" line="63"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="81"/>
+        <location filename="../qml/Main.qml" line="87"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="92"/>
+        <location filename="../qml/Main.qml" line="98"/>
         <source>Menu Configuration</source>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="160"/>
-        <location filename="../qml/Main.qml" line="190"/>
+        <location filename="../qml/Main.qml" line="166"/>
+        <location filename="../qml/Main.qml" line="197"/>
         <source>Clear Check</source>
         <translation>Clear Check</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="181"/>
+        <location filename="../qml/Main.qml" line="188"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="182"/>
+        <location filename="../qml/Main.qml" line="189"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="183"/>
+        <location filename="../qml/Main.qml" line="190"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="191"/>
+        <location filename="../qml/Main.qml" line="198"/>
         <source>Remove all items from the check?</source>
         <translation>Remove all items from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="192"/>
+        <location filename="../qml/Main.qml" line="199"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
@@ -201,12 +201,12 @@ Rows already on the check stay there.</translation>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/MenuConfigPage.qml" line="64"/>
+        <location filename="../qml/MenuConfigPage.qml" line="66"/>
         <source>Edit item</source>
         <translation>Edit item</translation>
     </message>
     <message>
-        <location filename="../qml/MenuConfigPage.qml" line="83"/>
+        <location filename="../qml/MenuConfigPage.qml" line="85"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>No items yet. Add the first one with the + button.</translation>
     </message>

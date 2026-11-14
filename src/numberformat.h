@@ -16,10 +16,15 @@ class NumberFormat : public QObject
     Q_OBJECT
     QML_ELEMENT
     QML_SINGLETON
+    // Changes when the language changes, so that QML bindings that use the formatting are evaluated again
+    Q_PROPERTY(int revision READ revision NOTIFY revisionChanged)
 
 public:
     explicit NumberFormat(QObject *parent = nullptr);
 
+    int revision() const { return m_revision; }
+    // Called when the language (and so the number format) changed
+    void languageChanged();
     // 4.7 -> "4,7" (Czech) / "4.7" (English), 500 -> "500". At most maxDecimals decimals, no needless zeros,
     // no digit grouping. Empty text for null / empty values.
     Q_INVOKABLE QString number(const QVariant &value, int maxDecimals) const;
@@ -29,4 +34,10 @@ public:
     Q_INVOKABLE QString details(const QVariant &volumeMl, const QVariant &alcohol) const;
 
     static QString format(double value, int maxDecimals, const QLocale &locale = QLocale());
+
+signals:
+    void revisionChanged();
+
+private:
+    int m_revision = 0;
 };

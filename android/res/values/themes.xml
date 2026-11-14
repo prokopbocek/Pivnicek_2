@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<resources>
+    <!-- Android 9 and 10: no splash screen API, the plain theme of the application -->
+    <style name="Theme.Pivnicek" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar" />
+</resources>

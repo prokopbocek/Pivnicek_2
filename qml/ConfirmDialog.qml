@@ -24,14 +24,12 @@ Dialog {
     }
 
     footer: DialogButtonBox {
-        Button {
+        DialogButton {
             text: qsTr("Cancel")
-            flat: true
             DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
         }
-        Button {
+        DialogButton {
             text: root.confirmText
-            flat: true
             DialogButtonBox.buttonRole: DialogButtonBox.AcceptRole
         }
     }

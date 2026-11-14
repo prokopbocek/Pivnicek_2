@@ -57,6 +57,8 @@ ApplicationWindow {
                 visible: stack.depth > 1
                 focusPolicy: Qt.NoFocus // the key events (Back) must stay in the StackView
                 display: AbstractButton.IconOnly
+                Layout.minimumWidth: Style.touchTarget
+                Layout.minimumHeight: Style.touchTarget
                 icon.source: Icons.back
                 Accessible.name: qsTr("Back")
                 onClicked: stack.pop()
@@ -79,6 +81,8 @@ ApplicationWindow {
                 visible: stack.depth === 1
                 focusPolicy: Qt.NoFocus
                 display: AbstractButton.IconOnly
+                Layout.minimumWidth: Style.touchTarget
+                Layout.minimumHeight: Style.touchTarget
                 icon.source: Icons.menu
                 Accessible.name: qsTr("Menu")
                 onClicked: mainMenu.open()
@@ -155,11 +159,14 @@ ApplicationWindow {
     // The "Clear Check" button belongs to the check only
     footer: Pane {
         visible: stack.depth === 1
+        leftPadding: 12 + SafeArea.margins.left
+        rightPadding: 12 + SafeArea.margins.right
         bottomPadding: 12 + SafeArea.margins.bottom
 
         Button {
             width: parent.width
             text: qsTr("Clear Check")
+            implicitHeight: Style.touchTarget
             enabled: root.checkModel.count > 0
             onClicked: clearDialog.open()
         }

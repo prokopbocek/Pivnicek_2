@@ -26,13 +26,18 @@ ItemDelegate {
     leftPadding: 8
     rightPadding: 8
 
-    onPressAndHold: removeRequested()
+    onPressAndHold: {
+        Haptics.longPress()
+        removeRequested()
+    }
 
     contentItem: RowLayout {
         spacing: 8
 
         RoundButton {
             display: AbstractButton.IconOnly
+            Layout.preferredWidth: Style.touchTarget
+            Layout.preferredHeight: Style.touchTarget
             icon.source: Icons.minus
             enabled: root.count > 0
             Accessible.name: qsTr("Decrease")
@@ -57,6 +62,8 @@ ItemDelegate {
 
         RoundButton {
             display: AbstractButton.IconOnly
+            Layout.preferredWidth: Style.touchTarget
+            Layout.preferredHeight: Style.touchTarget
             icon.source: Icons.plus
             Accessible.name: qsTr("Increase")
             onClicked: root.incrementRequested()
