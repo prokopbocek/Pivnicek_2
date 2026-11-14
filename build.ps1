@@ -81,7 +81,8 @@ function Assert-Path([string]$Path, [string]$What, [string]$Parameter) {
 }
 
 function Invoke-Native([string]$Exe, [string[]]$Arguments) {
-    Write-Host ">> $Exe $($Arguments -join ' ')" -ForegroundColor Cyan
+    $display = ($Arguments | ForEach-Object { if ($_ -match '\s') { "`"$_`"" } else { $_ } }) -join ' '
+    Write-Host ">> $Exe $display" -ForegroundColor Cyan
     if ($DryRun) { return }
     & $Exe @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Exe failed with exit code $LASTEXITCODE" }

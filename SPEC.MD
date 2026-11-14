@@ -61,10 +61,14 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   machine: `-QtRoot`, `-QtVersion`, `-QtHostToolset`, `-CMakeExe`, `-NinjaExe`, `-MinGwRoot`, `-AndroidSdk`,
   `-AndroidNdk`, `-JavaHome`. Other switches: `-Configuration`, `-Toolset`, `-Aab`, `-Clean`, `-DryRun`.
   The script validates that the tools exist and reports which parameter to change if not.
+- **Wrapper scripts** `build-x86_64.ps1` (emulator) and `build-arm64.ps1` (real phones) call `build.ps1` with the
+  matching `-Toolset` and pass all other arguments through unchanged.
 
 ```powershell
 .\build.ps1                                                       # Debug, android_x86_64 (emulator)
 .\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab # Release APK + AAB for real phones
+.\build-x86_64.ps1                                                # wrapper: Debug, emulator
+.\build-arm64.ps1 -Configuration Release -Aab                     # wrapper: Release APK + AAB for phones
 .\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk               # non-default tool locations
 ```
 
@@ -220,6 +224,8 @@ CREATE TABLE check_entry (
 Pivnicek_2/
 ├─ CMakeLists.txt
 ├─ build.ps1                 # build script (see 1.4)
+├─ build-x86_64.ps1          # wrapper: emulator build
+├─ build-arm64.ps1           # wrapper: real-phone build
 ├─ SPEC.MD
 ├─ tmp/                      # build trees: tmp/<Configuration>-<Toolset>   (not in git)
 ├─ bin/                      # results:     bin/<Configuration>-<Toolset>   (not in git)
