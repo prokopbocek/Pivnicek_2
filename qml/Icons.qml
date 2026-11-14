@@ -1,0 +1,30 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+pragma Singleton
+
+import QtQuick
+
+// Icon files (resources/icons). The category icons are coloured; the others are monochrome and are
+// tinted by the control that shows them (icon.source).
+QtObject {
+    readonly property url beer: "qrc:/qt/qml/Pivnicek/icons/beer.svg"
+    readonly property url drink: "qrc:/qt/qml/Pivnicek/icons/drink.svg"
+    readonly property url food: "qrc:/qt/qml/Pivnicek/icons/food.svg"
+    readonly property url menu: "qrc:/qt/qml/Pivnicek/icons/menu.svg"
+    readonly property url edit: "qrc:/qt/qml/Pivnicek/icons/edit.svg"
+    readonly property url plus: "qrc:/qt/qml/Pivnicek/icons/plus.svg"
+    readonly property url minus: "qrc:/qt/qml/Pivnicek/icons/minus.svg"
+
+    // The icon of an ItemCategory value
+    function forCategory(category: int): url {
+        switch (category) {
+        case ItemCategory.Beer:
+            return beer
+        case ItemCategory.Drink:
+            return drink
+        default:
+            return food
+        }
+    }
+}

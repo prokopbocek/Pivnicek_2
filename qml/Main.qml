@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
+import QtQuick.Layouts
 
 ApplicationWindow {
     id: root
@@ -27,19 +28,63 @@ ApplicationWindow {
         // Dark amber in dark mode, so it matches the light system status bar icons
         Material.primary: Qt.styleHints.colorScheme === Qt.Dark ? "#5D4300" : Material.Amber
 
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            leftPadding: 16
-            text: "Pivníček 2.0"
-            font.pixelSize: 20
-            font.weight: Font.Medium
+        RowLayout {
+            anchors.fill: parent
+
+            Label {
+                text: "Pivníček 2.0"
+                font.pixelSize: 20
+                font.weight: Font.Medium
+                leftPadding: 16
+                Layout.fillWidth: true
+            }
+
+            ToolButton {
+                id: menuButton
+
+                display: AbstractButton.IconOnly
+                icon.source: Icons.menu
+                Accessible.name: qsTr("Menu")
+                onClicked: mainMenu.open()
+
+                Menu {
+                    id: mainMenu
+
+                    x: menuButton.width - width
+                    y: menuButton.height
+                    width: Math.max(implicitWidth, 280)
+
+                    MenuItem {
+                        text: qsTr("Menu Configuration")
+                        icon.source: Icons.edit
+                        // TODO Milestone 4: open the configuration screen
+                    }
+                }
+            }
         }
     }
 
-    // Placeholder until the check list is implemented (Milestone 3)
-    Label {
-        anchors.centerIn: parent
-        visible: root.checkModel.count === 0
-        text: qsTr("The check is empty")
+    CheckPage {
+        anchors.fill: parent
+        checkModel: root.checkModel
+        // TODO Milestone 5: choose an item to add (or go to the configuration when nothing is configured)
+    }
+
+    footer: Pane {
+        Button {
+            width: parent.width
+            text: qsTr("Clear Check")
+            enabled: root.checkModel.count > 0
+            onClicked: clearDialog.open()
+        }
+    }
+
+    ConfirmDialog {
+        id: clearDialog
+
+        title: qsTr("Clear Check")
+        message: qsTr("Remove all items from the check?")
+        confirmText: qsTr("Clear")
+        onConfirmed: root.checkModel.clear()
     }
 }

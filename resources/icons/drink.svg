@@ -1,0 +1,10 @@
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Cocktail glass -->
+  <path d="M15.5 2.5L18 1" stroke="#C2185B" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M3.5 4.5h17L12 13.5z" fill="#81D4FA" stroke="#01579B" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M5.8 7h12.4" stroke="#E1F5FE" stroke-width="1.2" stroke-linecap="round"/>
+  <path d="M12 13.5V20.5M7.5 21h9" stroke="#01579B" stroke-width="1.8" stroke-linecap="round"/>
+  <circle cx="16.5" cy="5.6" r="1.7" fill="#7CB342" stroke="#33691E" stroke-width="0.8"/>
+</svg>

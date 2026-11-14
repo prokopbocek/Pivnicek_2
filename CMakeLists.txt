@@ -36,11 +36,28 @@ qt_add_executable(pivnicek
     src/localization.h
 )
 
+# Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus)
+set(PIVNICEK_ICON_FILES "")
+foreach(icon IN LISTS PIVNICEK_ICONS)
+    set(icon_file resources/icons/${icon}.svg)
+    set_source_files_properties(${icon_file} PROPERTIES QT_RESOURCE_ALIAS icons/${icon}.svg)
+    list(APPEND PIVNICEK_ICON_FILES ${icon_file})
+endforeach()
+
+set_source_files_properties(qml/Icons.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+
 qt_add_qml_module(pivnicek
     URI Pivnicek
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+        qml/CheckPage.qml
+        qml/CheckRow.qml
+        qml/ConfirmDialog.qml
+        qml/Icons.qml
+    RESOURCES
+        ${PIVNICEK_ICON_FILES}
     SOURCES
         ${PIVNICEK_CORE_SOURCES}
 )
@@ -54,6 +71,7 @@ qt_add_translations(pivnicek
     SOURCE_TARGETS pivnicek
     TS_FILE_BASE pivnicek
     TS_FILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/translations
+    LUPDATE_OPTIONS -no-obsolete
 )
 
 target_include_directories(pivnicek PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src) # the generated QML type registration includes headers by name

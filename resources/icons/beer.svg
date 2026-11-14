@@ -1,0 +1,9 @@
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Beer mug -->
+  <path d="M16 9.5h2.2a2.3 2.3 0 0 1 2.3 2.3v3.4a2.3 2.3 0 0 1-2.3 2.3H16" fill="none" stroke="#8A5A00" stroke-width="1.8" stroke-linejoin="round"/>
+  <rect x="3.5" y="7" width="12.5" height="14" rx="2" fill="#F5B301" stroke="#8A5A00" stroke-width="1.5"/>
+  <path d="M7 11v6M10.2 11v6M13.2 11v6" stroke="#FFD866" stroke-width="1.3" stroke-linecap="round"/>
+  <path d="M3.2 8.2C2.4 6.3 3.7 4.6 5.6 4.9 6.3 3.2 8.7 2.9 9.8 4.2 11.2 3.3 13.2 4.1 13.4 5.7 15.2 5.6 16.5 7.4 15.6 8.9z" fill="#FFF8E1" stroke="#8A5A00" stroke-width="1.2" stroke-linejoin="round"/>
+</svg>

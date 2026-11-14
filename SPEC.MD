@@ -243,7 +243,8 @@ Pivnicek_2/
 │  ├─ checkmodel.{h,cpp}     # QAbstractListModel of check rows
 │  └─ item.{h,cpp}           # ItemCategory enum, MenuItemData / CheckEntryData, validation
 ├─ qml/
-│  ├─ Main.qml               # ApplicationWindow, toolbar, StackView
+│  ├─ Main.qml               # ApplicationWindow, toolbar with menu, Clear Check footer
+│  ├─ Icons.qml              # singleton: icon URLs, icon of a category
 │  ├─ CheckPage.qml
 │  ├─ CheckRow.qml
 │  ├─ ItemPickerDialog.qml
@@ -316,7 +317,7 @@ fails when the project path contains a space (this project lives in `Qt Projects
 - Unit tests: `tests/tst_*.cpp`, built only for desktop toolsets. Run
   `.\build.ps1 -Toolset mingw_64 -Test`; the details of each test are also written to `tmp/Debug-mingw_64/tst_*.log`.
 
-### Milestone 3 – Main screen (check) UI
+### Milestone 3 – Main screen (check) UI *(done)*
 
 - `CheckPage` with the list of rows (`−`, category icon, name, counter, `+`) and the trailing empty row with the
   big `+` button.
@@ -327,6 +328,21 @@ fails when the project path contains a space (this project lives in `Qt Projects
 
 **Acceptance:** the layout works on a phone-sized emulator in portrait and landscape; `+`/`−` change the counter
 and the change survives an app restart.
+
+*Implementation notes:*
+- Components: `Main.qml` (app bar with the hamburger menu, window footer with "Clear Check"), `CheckPage.qml`
+  (a `ListView` whose footer is the empty row with the big "+" button), `CheckRow.qml`, `ConfirmDialog.qml`
+  (reusable question dialog), `Icons.qml` (singleton). Icons are in `resources/icons/*.svg`; the category icons
+  are coloured, the others are monochrome and tinted by the button.
+- A row shows `−`, the category icon, the name, "volume · alcohol" (not for food, formatted for the active
+  language, e.g. `500 ml · 4,7 %`), the counter and `+`. `−` is disabled at 0. "Clear Check" is disabled while
+  the check is empty and asks for confirmation.
+- **Stubs left for later milestones:** the "+" row (Milestone 5), the "Menu Configuration" menu entry
+  (Milestone 4) and the long press on a row (`CheckRow.removeRequested`, Milestone 6) are not connected yet.
+  Until Milestone 5 there is no way to add rows in the UI.
+- The temporary demo data used to review the layout has been removed again.
+- Verified on the emulator: portrait and landscape, light and dark theme, Czech and English, counters and
+  "Clear" persisted over an app restart.
 
 ### Milestone 4 – Menu Configuration screen
 
