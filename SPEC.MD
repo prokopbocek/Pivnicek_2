@@ -65,6 +65,11 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   The script validates that the tools exist and reports which parameter to change if not.
 - **Wrapper scripts** `build-x86_64.ps1` (emulator) and `build-arm64.ps1` (real phones) call `build.ps1` with the
   matching `-Toolset` and pass all other arguments through unchanged.
+- **Emulator scripts:** `install-x86_64.ps1` reinstalls `bin/<Configuration>-android_x86_64/*.apk` on the running
+  emulator with `adb install -r` (the data of the app is kept; `-Clean` uninstalls first, which deletes the data).
+  `run-x86_64.ps1` starts the app (`-Restart` stops it first, `-Logcat` shows its log). Both find the emulator
+  automatically (`-Serial` to choose one), take `-AndroidSdk` / `-AdbExe`, and support `-DryRun`.
+  Typical cycle: `.\build-x86_64.ps1; .\install-x86_64.ps1; .\run-x86_64.ps1 -Restart`.
 
 ```powershell
 .\build.ps1                                                       # Debug, android_x86_64 (emulator)
@@ -231,6 +236,8 @@ Pivnicek_2/
 ├─ build.ps1                 # build script (see 1.4)
 ├─ build-x86_64.ps1          # wrapper: emulator build
 ├─ build-arm64.ps1           # wrapper: real-phone build
+├─ install-x86_64.ps1        # reinstall the x86_64 build on the emulator
+├─ run-x86_64.ps1            # start the app on the emulator
 ├─ SPEC.MD
 ├─ tmp/                      # build trees: tmp/<Configuration>-<Toolset>   (not in git)
 ├─ bin/                      # results:     bin/<Configuration>-<Toolset>   (not in git)
@@ -403,13 +410,26 @@ works and is persisted.
 - Verified on the emulator: empty menu → form, picker, adding the same item repeatedly (independent rows), 9 items in
   the picker, 12 rows with auto-scroll, persistence over a restart, Czech and English.
 
-### Milestone 6 – Removing items and clearing the check
+### Milestone 6 – Removing items and clearing the check *(done)*
 
 - Long-press on a row → "Do you want to remove this item?" dialog (Yes/No); confirmation removes the row.
 - "Clear Check" confirmation and action.
 - Haptic feedback on long-press (optional, if trivial with Qt on Android).
 
 **Acceptance:** rows can be removed; the check can be cleared; the state is persisted in both cases.
+
+*Implementation notes:*
+- `CheckRow` emits `removeRequested` on a long press of the row (not of the `−` / `+` buttons), `CheckPage`
+  forwards it with the row index and the item name, and `Main.qml` asks with a `ConfirmDialog`:
+  "Do you want to remove "Pilsner Urquell" from the check?" with **Cancel** / **Remove** buttons (the same
+  pattern as "Clear Check", instead of Yes / No; the name tells which of several identical rows is meant).
+  Confirming calls `CheckModel.remove(row)`.
+- "Clear Check" was implemented in Milestone 3 (confirmation dialog, disabled while the check is empty); its
+  persistence is covered by the unit tests and was verified on the emulator.
+- **Haptic feedback was not implemented:** Qt has no API for it, so it would need JNI code
+  (`View.performHapticFeedback`) that cannot be verified on the emulator. It can be added in Milestone 8 if wanted.
+- Verified on the emulator: long press asks about the right row (with a counter of 3 among rows with the same
+  name), Cancel keeps all rows, Remove deletes only that row, the result survives an app restart.
 
 ### Milestone 7 – Localization completion and review
 

@@ -120,6 +120,11 @@ ApplicationWindow {
                     root.openItemEditor(-1)
                 }
             }
+            onRemoveRequested: (row, name) => {
+                removeDialog.row = row
+                removeDialog.itemName = name
+                removeDialog.open()
+            }
         }
     }
 
@@ -160,6 +165,20 @@ ApplicationWindow {
 
         menuItemModel: root.menuItemModel
         onPicked: itemId => root.checkModel.addMenuItem(itemId)
+    }
+
+    // Asked after a long press on a row of the check
+    ConfirmDialog {
+        id: removeDialog
+
+        // The row of the check that is asked about
+        property int row: -1
+        property string itemName
+
+        title: qsTr("Remove item")
+        message: qsTr("Do you want to remove \"%1\" from the check?").arg(itemName)
+        confirmText: qsTr("Remove")
+        onConfirmed: root.checkModel.remove(row)
     }
 
     ConfirmDialog {

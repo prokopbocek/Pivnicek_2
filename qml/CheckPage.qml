@@ -13,6 +13,8 @@ ListView {
 
     // The "+" button on the empty row was pressed
     signal addRequested()
+    // Long press on the row at the given index (with the name of its item, for the question)
+    signal removeRequested(int row, string name)
 
     clip: true
     model: checkModel
@@ -32,6 +34,7 @@ ListView {
         width: ListView.view.width
         onIncrementRequested: root.checkModel.increment(index)
         onDecrementRequested: root.checkModel.decrement(index)
+        onRemoveRequested: root.removeRequested(index, name)
     }
 
     footer: Item {

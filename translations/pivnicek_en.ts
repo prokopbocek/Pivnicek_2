@@ -170,18 +170,33 @@ Rows already on the check stay there.</translation>
         <translation>Menu Configuration</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="152"/>
-        <location filename="../qml/Main.qml" line="168"/>
+        <location filename="../qml/Main.qml" line="157"/>
+        <location filename="../qml/Main.qml" line="187"/>
         <source>Clear Check</source>
         <translation>Clear Check</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="169"/>
+        <location filename="../qml/Main.qml" line="178"/>
+        <source>Remove item</source>
+        <translation>Remove item</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="179"/>
+        <source>Do you want to remove &quot;%1&quot; from the check?</source>
+        <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="180"/>
+        <source>Remove</source>
+        <translation>Remove</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="188"/>
         <source>Remove all items from the check?</source>
         <translation>Remove all items from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="170"/>
+        <location filename="../qml/Main.qml" line="189"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>

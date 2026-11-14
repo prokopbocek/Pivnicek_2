@@ -170,18 +170,33 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <translation>Nastavení nabídky</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="152"/>
-        <location filename="../qml/Main.qml" line="168"/>
+        <location filename="../qml/Main.qml" line="157"/>
+        <location filename="../qml/Main.qml" line="187"/>
         <source>Clear Check</source>
         <translation>Vymazat účet</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="169"/>
+        <location filename="../qml/Main.qml" line="178"/>
+        <source>Remove item</source>
+        <translation>Odebrat položku</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="179"/>
+        <source>Do you want to remove &quot;%1&quot; from the check?</source>
+        <translation>Chcete odebrat „%1“ z účtu?</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="180"/>
+        <source>Remove</source>
+        <translation>Odebrat</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="188"/>
         <source>Remove all items from the check?</source>
         <translation>Odebrat všechny položky z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="170"/>
+        <location filename="../qml/Main.qml" line="189"/>
         <source>Clear</source>
         <translation>Vymazat</translation>
     </message>
