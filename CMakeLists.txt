@@ -8,12 +8,19 @@ project(Pivnicek VERSION 2.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Quick)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 LinguistTools)
 
-qt_standard_project_setup(REQUIRES 6.8)
+# Source strings (qsTr / tr) are English; Czech and English translation files are kept in translations/.
+qt_standard_project_setup(
+    REQUIRES 6.9
+    I18N_SOURCE_LANGUAGE en
+    I18N_TRANSLATED_LANGUAGES cs en
+)
 
 qt_add_executable(pivnicek
     src/main.cpp
+    src/localization.cpp
+    src/localization.h
 )
 
 qt_add_qml_module(pivnicek
@@ -23,7 +30,18 @@ qt_add_qml_module(pivnicek
         qml/Main.qml
 )
 
-target_link_libraries(pivnicek PRIVATE Qt6::Quick)
+# Compiles translations/pivnicek_<lang>.ts into the application resources (/i18n/pivnicek_<lang>.qm).
+# The "update_translations" target refreshes the .ts files from the sources.
+# IMMEDIATE_CALL is required: the deferred form of this command does not quote paths and breaks when the
+# project path contains a space (as in "Qt Projects").
+qt_add_translations(pivnicek
+    IMMEDIATE_CALL
+    SOURCE_TARGETS pivnicek
+    TS_FILE_BASE pivnicek
+    TS_FILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/translations
+)
+
+target_link_libraries(pivnicek PRIVATE Qt6::Quick Qt6::QuickControls2)
 
 if(ANDROID)
     set_target_properties(pivnicek PROPERTIES

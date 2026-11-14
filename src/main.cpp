@@ -3,6 +3,9 @@
 
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
+#include <QQuickStyle>
+
+#include "localization.h"
 
 int main(int argc, char *argv[])
 {
@@ -10,6 +13,9 @@ int main(int argc, char *argv[])
     QGuiApplication::setOrganizationName(QStringLiteral("Prokop Bocek"));
     QGuiApplication::setApplicationName(QStringLiteral("Pivnicek2"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Pivníček 2.0"));
+
+    Localization::install(app);
+    QQuickStyle::setStyle(QStringLiteral("Material"));
 
     QQmlApplicationEngine engine;
     QObject::connect(

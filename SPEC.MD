@@ -83,10 +83,12 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   buttons, dialog titles and messages, menu entries, placeholders, validation messages, accessibility text, and
   the category names (Beer / Drinks / Food → Pivo / Nápoje / Jídlo).
 - All user-visible strings in QML use `qsTr()`; in C++ use `tr()` / `QT_TR_NOOP`. No hard-coded UI text.
-- Translations are kept in Qt `.ts` files (`pivnicek_cs.ts`, `pivnicek_en.ts`) managed with
-  `qt_add_translations` and compiled into the application resources.
+- Translations are kept in Qt `.ts` files (`translations/pivnicek_cs.ts`, `translations/pivnicek_en.ts`) managed
+  with `qt_add_translations` and compiled into the application resources. The source strings in the code are
+  English; the English `.ts` file therefore repeats the source text (so that no entry stays "unfinished").
+  Run the `update_translations` CMake target after adding or changing UI text, then fill in both files.
 - **Czech is the default language.** It is used on first start and whenever the system locale is neither Czech nor
-  English. (If the system locale is English, English is used.)
+  English. (If the system locale is English, English is used.) The default `QLocale` is set to Czech in that case.
 - A milestone is not "done" if it adds UI text that is missing from either `.ts` file.
 - The application name is **"Pivníček 2.0"** in both languages. The `.ts` files must contain correct Czech
   diacritics (UTF-8 everywhere).
@@ -96,9 +98,10 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
 ### 2.2 Copyright notice in every file
 
 **Each file in the project must begin with a copyright notice stating that it was created by Prokop Bocek**
-(C++ headers/sources, QML, CMake, Markdown, JSON/XML where comments are allowed, scripts, `.ts` files, etc.).
-Files that cannot contain comments (e.g. binary icons, SVG should use an XML comment) are covered by a
-`LICENSE`/`COPYRIGHT` note at the repository root.
+(C++ headers/sources, QML, CMake, Markdown, JSON/XML where comments are allowed, scripts, etc.).
+Files that cannot contain comments are covered by the `COPYRIGHT` note at the repository root: binary files
+(icons, images) and the `translations/*.ts` files (Qt's `lupdate` regenerates them and removes any comment).
+SVG files use an XML comment.
 
 C++ / QML / JS:
 
@@ -232,6 +235,7 @@ Pivnicek_2/
 ├─ android/                  # AndroidManifest.xml, gradle customisation, app icons
 ├─ src/
 │  ├─ main.cpp
+│  ├─ localization.{h,cpp}   # picks cs/en and installs the translator
 │  ├─ database.{h,cpp}       # connection, schema, migrations
 │  ├─ menuitemmodel.{h,cpp}  # QAbstractListModel of configured items
 │  ├─ checkmodel.{h,cpp}     # QAbstractListModel of check rows
@@ -254,7 +258,7 @@ Pivnicek_2/
 Each milestone ends in a working, committed state. Every milestone's acceptance criteria also include:
 *new files carry the copyright notice (2.2)* and *new UI text exists in Czech and English (2.1)*.
 
-### Milestone 0 – Environment and "Hello Pivníček"
+### Milestone 0 – Environment and "Hello Pivníček" *(done)*
 
 - Create the CMake Qt Quick project in `Pivnicek_2`, configured for Qt 6.12.0.
 - Verify Qt Creator detects JDK, Android SDK and the correct NDK.
@@ -267,17 +271,22 @@ Each milestone ends in a working, committed state. Every milestone's acceptance 
 successfully (it cannot run on the emulator, but must build and package). Both are produced by
 `build.ps1` into `bin/Debug-android_x86_64` and `bin/Debug-android_arm64_v8a`.
 
-### Milestone 1 – Project skeleton, localization and conventions
+### Milestone 1 – Project skeleton, localization and conventions *(done)*
 
-- Folder structure from section 4; `qt_add_qml_module`; resource files.
+- Folder structure from section 4 (folders are created when their first file is added); `qt_add_qml_module`.
 - Translation infrastructure (`qt_add_translations`, `pivnicek_cs.ts`, `pivnicek_en.ts`), loaded at startup with
-  Czech as default and fallback.
-- Copyright header applied to every file; `LICENSE`/`COPYRIGHT` note for non-commentable files.
-- Application theme (Material style, light/dark follows system), window title "Pivníček 2.0".
+  Czech as default and fallback (`src/localization.{h,cpp}`).
+- Copyright header applied to every file; `COPYRIGHT` note for non-commentable files.
+- Application theme (Material style, light/dark follows system, amber accent), window title "Pivníček 2.0".
 - `.gitignore` (`tmp/`, `bin/`, `*.user`, Android build output).
 
-**Acceptance:** app shows an application bar with the localized title; switching the device language between
-Czech and English changes the text; the default for any other language is Czech.
+**Acceptance:** app shows an application bar and a localized text; switching the device language between
+Czech and English changes the text; the default for any other language is Czech. The application name itself
+("Pivníček 2.0") is the same in both languages and is intentionally not translated.
+
+*Implementation notes:* the project requires Qt 6.9+ (for the `I18N_*` options of `qt_standard_project_setup`).
+`qt_add_translations` must be called with `IMMEDIATE_CALL`: its default deferred form does not quote paths and
+fails when the project path contains a space (this project lives in `Qt Projects`).
 
 ### Milestone 2 – Data layer (SQLite) and models
 
