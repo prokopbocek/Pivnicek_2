@@ -5,7 +5,10 @@
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 
+#include "checkmodel.h"
+#include "database.h"
 #include "localization.h"
+#include "menuitemmodel.h"
 
 int main(int argc, char *argv[])
 {
@@ -17,11 +20,25 @@ int main(int argc, char *argv[])
     Localization::install(app);
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
+    // The database and the models must outlive the QML engine
+    Database database(Database::defaultPath());
+    if (!database.open())
+        qCritical("Cannot open the database %s: %s", qPrintable(database.path()), qPrintable(database.lastError()));
+    MenuItemModel menuItems(&database);
+    CheckModel check(&database);
+    QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
+    qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
+          menuItems.rowCount(), check.rowCount());
+
     QQmlApplicationEngine engine;
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed,
         &app, [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
+    engine.setInitialProperties({
+        {QStringLiteral("menuItemModel"), QVariant::fromValue(&menuItems)},
+        {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
+    });
     engine.loadFromModule("Pivnicek", "Main");
 
     return app.exec();

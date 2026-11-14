@@ -8,7 +8,7 @@ project(Pivnicek VERSION 2.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 LinguistTools)
+find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 Sql LinguistTools)
 
 # Source strings (qsTr / tr) are English; Czech and English translation files are kept in translations/.
 qt_standard_project_setup(
@@ -16,6 +16,19 @@ qt_standard_project_setup(
     I18N_SOURCE_LANGUAGE en
     I18N_TRANSLATED_LANGUAGES cs en
 )
+
+# Data layer (database and models). These files are compiled into the application and into the unit tests.
+set(PIVNICEK_CORE_SOURCES
+    src/item.h
+    src/item.cpp
+    src/database.h
+    src/database.cpp
+    src/menuitemmodel.h
+    src/menuitemmodel.cpp
+    src/checkmodel.h
+    src/checkmodel.cpp
+)
+list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 
 qt_add_executable(pivnicek
     src/main.cpp
@@ -28,6 +41,8 @@ qt_add_qml_module(pivnicek
     VERSION 1.0
     QML_FILES
         qml/Main.qml
+    SOURCES
+        ${PIVNICEK_CORE_SOURCES}
 )
 
 # Compiles translations/pivnicek_<lang>.ts into the application resources (/i18n/pivnicek_<lang>.qm).
@@ -41,7 +56,8 @@ qt_add_translations(pivnicek
     TS_FILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/translations
 )
 
-target_link_libraries(pivnicek PRIVATE Qt6::Quick Qt6::QuickControls2)
+target_include_directories(pivnicek PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src) # the generated QML type registration includes headers by name
+target_link_libraries(pivnicek PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 
 if(ANDROID)
     set_target_properties(pivnicek PROPERTIES
@@ -52,4 +68,8 @@ if(ANDROID)
         QT_ANDROID_MIN_SDK_VERSION 28
         QT_ANDROID_TARGET_SDK_VERSION 37
     )
+else()
+    # Unit tests run on the desktop toolset (mingw_64), not on Android
+    enable_testing()
+    add_subdirectory(tests)
 endif()

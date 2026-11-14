@@ -59,7 +59,9 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
 - **`build.ps1`** (PowerShell, in the repository root) configures, builds and packages the project with CMake + Ninja
   and copies the results to `bin/`. All tool locations are parameters whose defaults match the development
   machine: `-QtRoot`, `-QtVersion`, `-QtHostToolset`, `-CMakeExe`, `-NinjaExe`, `-MinGwRoot`, `-AndroidSdk`,
-  `-AndroidNdk`, `-JavaHome`. Other switches: `-Configuration`, `-Toolset`, `-Aab`, `-Clean`, `-DryRun`.
+  `-AndroidNdk`, `-JavaHome`. Other switches: `-Configuration`, `-Toolset`, `-Aab`, `-Test`, `-Clean`, `-DryRun`.
+  `-Test` (desktop toolsets only) runs the unit tests with ctest after the build:
+  `.\build.ps1 -Toolset mingw_64 -Test`.
   The script validates that the tools exist and reports which parameter to change if not.
 - **Wrapper scripts** `build-x86_64.ps1` (emulator) and `build-arm64.ps1` (real phones) call `build.ps1` with the
   matching `-Toolset` and pass all other arguments through unchanged.
@@ -141,8 +143,8 @@ XML / SVG / Markdown:
 | Category    | `beer` / `drink` / `food` (required)   | `food`          |
 | Name        | text, required, non-empty              | text, required  |
 | Price       | decimal ≥ 0, **may be empty**          | decimal ≥ 0, may be empty |
-| Volume (ml) | integer > 0                            | *not used*      |
-| Alcohol (%) | decimal 0–100                          | *not used*      |
+| Volume (ml) | integer > 0, **required**             | *not used*      |
+| Alcohol (%) | decimal 0–100, **required** (enter 0 for a soft drink) | *not used* |
 
 **Default item** shown when creating a new item: category **Beer**, name **"Pilsner Urquell"**, alcohol **4,7 %**,
 volume **500 ml**, price **empty**.
@@ -239,7 +241,7 @@ Pivnicek_2/
 │  ├─ database.{h,cpp}       # connection, schema, migrations
 │  ├─ menuitemmodel.{h,cpp}  # QAbstractListModel of configured items
 │  ├─ checkmodel.{h,cpp}     # QAbstractListModel of check rows
-│  └─ item.h                 # Category enum, item data structs
+│  └─ item.{h,cpp}           # ItemCategory enum, MenuItemData / CheckEntryData, validation
 ├─ qml/
 │  ├─ Main.qml               # ApplicationWindow, toolbar, StackView
 │  ├─ CheckPage.qml
@@ -250,7 +252,7 @@ Pivnicek_2/
 │  └─ ConfirmDialog.qml
 ├─ resources/icons/          # SVG: beer, drink, food, menu (hamburger), edit, plus, minus
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
-└─ tests/                    # Qt Test for models/database
+└─ tests/                    # Qt Test: tst_database, tst_menuitemmodel, tst_checkmodel (desktop toolset only)
 ```
 
 ## 5. Milestones
@@ -288,7 +290,7 @@ Czech and English changes the text; the default for any other language is Czech.
 `qt_add_translations` must be called with `IMMEDIATE_CALL`: its default deferred form does not quote paths and
 fails when the project path contains a space (this project lives in `Qt Projects`).
 
-### Milestone 2 – Data layer (SQLite) and models
+### Milestone 2 – Data layer (SQLite) and models *(done)*
 
 - `Database` class: opens/creates the DB in `AppDataLocation`, creates the schema, handles `user_version`.
 - `MenuItemModel` (CRUD for configured items) and `CheckModel` (add, increment, decrement, remove, clear),
@@ -298,6 +300,21 @@ fails when the project path contains a space (this project lives in `Qt Projects
   re-open, food items ignoring volume/alcohol.
 
 **Acceptance:** unit tests pass; data written by one model instance is read back by a new instance.
+
+*Implementation notes:*
+- Files: `src/item.{h,cpp}` (data structs, validation, `ItemCategory` enum for QML), `src/database.{h,cpp}`,
+  `src/menuitemmodel.{h,cpp}`, `src/checkmodel.{h,cpp}`. The database file is `<AppDataLocation>/pivnicek.db`.
+- The final schema is the proposal from 3.5 (migration 0 → 1, `PRAGMA user_version = 1`). Migrations are the
+  entries of one list in `database.cpp`; never edit an existing one, add a new one.
+- The models are created in C++ (`main.cpp`) and handed to `Main.qml` as required properties `menuItemModel` and
+  `checkModel` (QML types `MenuItemModel`, `CheckModel`, enum `ItemCategory.Beer/Drink/Food`).
+- `MenuItemModel` keeps the items sorted by category, then by name (locale-aware, case-insensitive) and exposes
+  `addItem`, `updateItem`, `removeItem`, `get`, `itemDefaults`. Validation (see 3.1) is enforced there: a name,
+  price ≥ 0 or empty, and for beer/drinks a volume > 0 and alcohol 0–100.
+- `CheckModel` exposes `addMenuItem(id)`, `increment(row)`, `decrement(row)` (stops at 0), `remove(row)`, `clear()`.
+  A row is a snapshot of the item, so editing or deleting a configured item does not change the check.
+- Unit tests: `tests/tst_*.cpp`, built only for desktop toolsets. Run
+  `.\build.ps1 -Toolset mingw_64 -Test`; the details of each test are also written to `tmp/Debug-mingw_64/tst_*.log`.
 
 ### Milestone 3 – Main screen (check) UI
 

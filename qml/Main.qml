@@ -13,6 +13,10 @@ ApplicationWindow {
     visible: true
     title: "Pivníček 2.0"
 
+    // Created in C++ (main.cpp)
+    required property MenuItemModel menuItemModel
+    required property CheckModel checkModel
+
     // Light / dark follows the system setting
     Material.theme: Material.System
     Material.primary: Material.Amber
@@ -35,6 +39,7 @@ ApplicationWindow {
     // Placeholder until the check list is implemented (Milestone 3)
     Label {
         anchors.centerIn: parent
+        visible: root.checkModel.count === 0
         text: qsTr("The check is empty")
     }
 }

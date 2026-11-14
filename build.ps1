@@ -23,6 +23,10 @@
     Release APK + AAB for real phones -> bin\Release-android_arm64_v8a
 
 .EXAMPLE
+    .\build.ps1 -Toolset mingw_64 -Test
+    Desktop build of the app and the unit tests, then runs the tests (ctest).
+
+.EXAMPLE
     .\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk -JavaHome 'C:\Java\jdk-17'
     Build with tools in non-default locations.
 #>
@@ -54,6 +58,8 @@ param(
 
     # Android only: also build the .aab bundle (for Google Play)
     [switch]$Aab,
+    # Desktop toolsets only: run the unit tests (ctest) after the build
+    [switch]$Test,
     # Delete the build tree (tmp/<Configuration>-<Toolset>) before building
     [switch]$Clean,
     # Print the commands instead of running them
@@ -93,6 +99,9 @@ Assert-Path (Join-Path $SourceDir 'CMakeLists.txt') 'CMakeLists.txt' 'SourceDir'
 Assert-Path $CMakeExe 'CMake' 'CMakeExe'
 Assert-Path $NinjaExe 'Ninja' 'NinjaExe'
 Assert-Path $qtDir "Qt kit '$Toolset'" 'Toolset/-QtRoot/-QtVersion'
+if ($Test -and $isAndroid) {
+    throw "-Test works only with desktop toolsets such as mingw_64 (the unit tests are not built for Android)"
+}
 
 if ($isAndroid) {
     Assert-Path $qtHostDir "Qt host kit '$QtHostToolset'" 'QtHostToolset'
@@ -146,6 +155,9 @@ if ($isAndroid) {
     Invoke-Native $CMakeExe @('--build', $buildDir, '--target', 'apk')
     if ($Aab) { Invoke-Native $CMakeExe @('--build', $buildDir, '--target', 'aab') }
 }
+if ($Test) {
+    Invoke-Native (Join-Path (Split-Path $CMakeExe) 'ctest.exe') @('--test-dir', $buildDir, '--output-on-failure')
+}
 
 # --- Copy the results to bin/<Configuration>-<Toolset> -------------------------
 Write-Host "Copying results to $binDir" -ForegroundColor Cyan
@@ -164,7 +176,7 @@ if ($isAndroid) {
     $packages | Copy-Item -Destination $binDir
 }
 else {
-    $executables = Get-ChildItem $buildDir -Filter '*.exe' -File
+    $executables = Get-ChildItem $buildDir -Filter '*.exe' -File | Where-Object { $_.Name -notlike 'tst_*' }
     if (-not $executables) { throw "No executables found in $buildDir" }
     $executables | Copy-Item -Destination $binDir
     $windeployqt = Join-Path $qtDir 'bin\windeployqt6.exe'

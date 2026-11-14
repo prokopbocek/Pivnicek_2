@@ -1,0 +1,274 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#include "database.h"
+#include "menuitemmodel.h"
+
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+namespace {
+
+QStringList names(const MenuItemModel &model)
+{
+    QStringList result;
+    for (int row = 0; row < model.rowCount(); ++row)
+        result << model.data(model.index(row, 0), MenuItemModel::NameRole).toString();
+    return result;
+}
+
+} // namespace
+
+class TstMenuItemModel : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init()
+    {
+        QVERIFY(m_dir.isValid());
+        m_path = m_dir.filePath(QStringLiteral("test.db"));
+        m_db = new Database(m_path);
+        QVERIFY(m_db->open());
+    }
+    void cleanup()
+    {
+        delete m_db;
+        m_db = nullptr;
+        QFile::remove(m_path);
+    }
+
+    void startsEmpty()
+    {
+        MenuItemModel model(m_db);
+        QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(model.property("count").toInt(), 0);
+    }
+
+    void defaultItemIsPilsnerUrquell()
+    {
+        MenuItemModel model(m_db);
+        const QVariantMap defaults = model.itemDefaults();
+        QCOMPARE(defaults.value(QStringLiteral("category")).toInt(), int(ItemCategory::Beer));
+        QCOMPARE(defaults.value(QStringLiteral("name")).toString(), QStringLiteral("Pilsner Urquell"));
+        QCOMPARE(defaults.value(QStringLiteral("alcohol")).toDouble(), 4.7);
+        QCOMPARE(defaults.value(QStringLiteral("volumeMl")).toInt(), 500);
+        QVERIFY(defaults.value(QStringLiteral("price")).isNull());
+    }
+
+    void addItemExposesAllRoles()
+    {
+        MenuItemModel model(m_db);
+        QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
+        QSignalSpy countChanged(&model, &MenuItemModel::countChanged);
+
+        const qint64 id = model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), 42.5, 500, 4.0);
+        QVERIFY(id > 0);
+        QCOMPARE(inserted.count(), 1);
+        QCOMPARE(countChanged.count(), 1);
+        QCOMPARE(model.rowCount(), 1);
+
+        const QModelIndex index = model.index(0, 0);
+        QCOMPARE(model.data(index, MenuItemModel::IdRole).toLongLong(), id);
+        QCOMPARE(model.data(index, MenuItemModel::CategoryRole).toInt(), int(ItemCategory::Beer));
+        QCOMPARE(model.data(index, MenuItemModel::NameRole).toString(), QStringLiteral("Kozel"));
+        QCOMPARE(model.data(index, MenuItemModel::PriceRole).toDouble(), 42.5);
+        QCOMPARE(model.data(index, MenuItemModel::VolumeMlRole).toInt(), 500);
+        QCOMPARE(model.data(index, MenuItemModel::AlcoholRole).toDouble(), 4.0);
+        QCOMPARE(model.roleNames().value(MenuItemModel::VolumeMlRole), QByteArray("volumeMl"));
+    }
+
+    void priceMayBeEmpty()
+    {
+        MenuItemModel model(m_db);
+        QVERIFY(model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0) > 0);
+        QVERIFY(model.addItem(ItemCategory::Drink, QStringLiteral("Cola"), QString(), 330, 0) > 0);
+        QVERIFY(model.data(model.index(0, 0), MenuItemModel::PriceRole).isNull());
+        QVERIFY(model.data(model.index(1, 0), MenuItemModel::PriceRole).isNull());
+    }
+
+    void foodIgnoresVolumeAndAlcohol()
+    {
+        MenuItemModel model(m_db);
+        const qint64 id = model.addItem(ItemCategory::Food, QStringLiteral("Guláš"), 150, 500, 4.7);
+        QVERIFY(id > 0);
+        const QVariantMap item = model.get(0);
+        QVERIFY(item.value(QStringLiteral("volumeMl")).isNull());
+        QVERIFY(item.value(QStringLiteral("alcohol")).isNull());
+        // also in the database
+        QVERIFY(!m_db->menuItem(id)->volumeMl);
+        QVERIFY(!m_db->menuItem(id)->alcohol);
+        // food does not need the values at all
+        QVERIFY(model.addItem(ItemCategory::Food, QStringLiteral("Řízek"), 170, QVariant(), QVariant()) > 0);
+    }
+
+    void rejectsInvalidValues()
+    {
+        MenuItemModel model(m_db);
+        const QString name = QStringLiteral("Kozel");
+        QCOMPARE(model.addItem(ItemCategory::Beer, QString(), 40, 500, 4.0), -1);                 // no name
+        QCOMPARE(model.addItem(ItemCategory::Beer, QStringLiteral("   "), 40, 500, 4.0), -1);     // blank name
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, -1, 500, 4.0), -1);                      // negative price
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, 40, 0, 4.0), -1);                        // zero volume
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, 40, QVariant(), 4.0), -1);               // no volume
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, 40, 500, QVariant()), -1);               // no alcohol
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, 40, 0.5, 4.0), -1);                      // fractional ml
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, 40, 500, 100.5), -1);                    // alcohol > 100
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, 40, 500, -1), -1);                       // alcohol < 0
+        QCOMPARE(model.addItem(ItemCategory::Beer, name, QStringLiteral("abc"), 500, 4.0), -1);   // not a number
+        QCOMPARE(model.addItem(7, name, 40, 500, 4.0), -1);                                       // unknown category
+        QCOMPARE(model.rowCount(), 0);
+        QVERIFY(m_db->menuItems().isEmpty());
+    }
+
+    void nameIsTrimmed()
+    {
+        MenuItemModel model(m_db);
+        QVERIFY(model.addItem(ItemCategory::Beer, QStringLiteral("  Kozel \n"), 40, 500, 4.0) > 0);
+        QCOMPARE(names(model), QStringList{QStringLiteral("Kozel")});
+    }
+
+    void numbersMayComeAsText()
+    {
+        MenuItemModel model(m_db);
+        QVERIFY(model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QStringLiteral("42.5"),
+                              QStringLiteral("500"), QStringLiteral("4.0")) > 0);
+        QCOMPARE(model.data(model.index(0, 0), MenuItemModel::PriceRole).toDouble(), 42.5);
+        QCOMPARE(model.data(model.index(0, 0), MenuItemModel::VolumeMlRole).toInt(), 500);
+    }
+
+    void sortsByCategoryThenName()
+    {
+        MenuItemModel model(m_db);
+        model.addItem(ItemCategory::Food, QStringLiteral("Guláš"), 150, QVariant(), QVariant());
+        model.addItem(ItemCategory::Drink, QStringLiteral("Cola"), 40, 330, 0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("kozel"), 40, 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Budvar"), 45, 500, 5.0);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Becherovka"), 60, 40, 38);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell"), 50, 500, 4.7);
+
+        const QStringList expected = {
+            QStringLiteral("Budvar"), QStringLiteral("kozel"), QStringLiteral("Pilsner Urquell"), // beer, case ignored
+            QStringLiteral("Becherovka"), QStringLiteral("Cola"),                                  // drinks
+            QStringLiteral("Guláš"),                                                               // food
+        };
+        QCOMPARE(names(model), expected);
+    }
+
+    void sortsCzechAlphabetically()
+    {
+        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+        MenuItemModel model(m_db);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Džus"), 30, 250, 0);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Čaj"), 30, 250, 0);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Cola"), 30, 250, 0);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Dobrá"), 30, 250, 0);
+        QLocale::setDefault(QLocale::c());
+        // Czech alphabet: C < Č < D, and "Dobrá" < "Džus"
+        QCOMPARE(names(model), (QStringList{QStringLiteral("Cola"), QStringLiteral("Čaj"),
+                                            QStringLiteral("Dobrá"), QStringLiteral("Džus")}));
+    }
+
+    void updateChangesValuesAndKeepsOrder()
+    {
+        MenuItemModel model(m_db);
+        const qint64 id = model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), 40, 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner"), 50, 500, 4.7);
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QSignalSpy moved(&model, &QAbstractItemModel::rowsMoved);
+
+        QVERIFY(model.updateItem(id, ItemCategory::Beer, QStringLiteral("Kozel 11"), 44, 500, 4.0));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(moved.count(), 0);
+        QCOMPARE(model.data(model.index(0, 0), MenuItemModel::NameRole).toString(), QStringLiteral("Kozel 11"));
+        QCOMPARE(m_db->menuItem(id)->name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*m_db->menuItem(id)->price, 44.0);
+    }
+
+    void updateMovesTheRowWhenTheOrderChanges()
+    {
+        MenuItemModel model(m_db);
+        const qint64 a = model.addItem(ItemCategory::Beer, QStringLiteral("A"), 40, 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("B"), 40, 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("C"), 40, 500, 4.0);
+        QSignalSpy moved(&model, &QAbstractItemModel::rowsMoved);
+
+        // down
+        QVERIFY(model.updateItem(a, ItemCategory::Beer, QStringLiteral("D"), 40, 500, 4.0));
+        QCOMPARE(moved.count(), 1);
+        QCOMPARE(names(model), (QStringList{QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("D")}));
+        QCOMPARE(model.indexOfId(a), 2);
+        // up
+        QVERIFY(model.updateItem(a, ItemCategory::Beer, QStringLiteral("A"), 40, 500, 4.0));
+        QCOMPARE(names(model), (QStringList{QStringLiteral("A"), QStringLiteral("B"), QStringLiteral("C")}));
+        QCOMPARE(model.indexOfId(a), 0);
+        // to another category
+        QVERIFY(model.updateItem(a, ItemCategory::Food, QStringLiteral("A"), 40, QVariant(), QVariant()));
+        QCOMPARE(names(model), (QStringList{QStringLiteral("B"), QStringLiteral("C"), QStringLiteral("A")}));
+        QVERIFY(!m_db->menuItem(a)->volumeMl);
+    }
+
+    void updateRejectsInvalidValuesAndUnknownIds()
+    {
+        MenuItemModel model(m_db);
+        const qint64 id = model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), 40, 500, 4.0);
+        QVERIFY(!model.updateItem(id, ItemCategory::Beer, QString(), 40, 500, 4.0));
+        QVERIFY(!model.updateItem(id + 100, ItemCategory::Beer, QStringLiteral("X"), 40, 500, 4.0));
+        QCOMPARE(names(model), QStringList{QStringLiteral("Kozel")});
+        QCOMPARE(m_db->menuItem(id)->name, QStringLiteral("Kozel"));
+    }
+
+    void removeItem()
+    {
+        MenuItemModel model(m_db);
+        const qint64 a = model.addItem(ItemCategory::Beer, QStringLiteral("A"), 40, 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("B"), 40, 500, 4.0);
+        QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+        QSignalSpy itemRemoved(&model, &MenuItemModel::itemRemoved);
+
+        QVERIFY(model.removeItem(a));
+        QCOMPARE(removed.count(), 1);
+        QCOMPARE(itemRemoved.count(), 1);
+        QCOMPARE(itemRemoved.first().first().toLongLong(), a);
+        QCOMPARE(names(model), QStringList{QStringLiteral("B")});
+        QVERIFY(!m_db->menuItem(a));
+        QVERIFY(!model.removeItem(a)); // already gone
+    }
+
+    void getReturnsMapOrEmpty()
+    {
+        MenuItemModel model(m_db);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Cola"), 30, 330, 0);
+        const QVariantMap item = model.get(0);
+        QCOMPARE(item.value(QStringLiteral("name")).toString(), QStringLiteral("Cola"));
+        QCOMPARE(item.value(QStringLiteral("volumeMl")).toInt(), 330);
+        QVERIFY(model.get(1).isEmpty());
+        QVERIFY(model.get(-1).isEmpty());
+    }
+
+    void dataIsReadBackByANewInstance()
+    {
+        {
+            MenuItemModel model(m_db);
+            model.addItem(ItemCategory::Food, QStringLiteral("Guláš"), 150, QVariant(), QVariant());
+            model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), 40, 500, 4.0);
+        }
+        // a completely new database connection and model, as after an application restart
+        delete m_db;
+        m_db = new Database(m_path);
+        QVERIFY(m_db->open());
+        MenuItemModel model(m_db);
+        QCOMPARE(names(model), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Guláš")}));
+        QCOMPARE(model.data(model.index(0, 0), MenuItemModel::VolumeMlRole).toInt(), 500);
+        QVERIFY(model.data(model.index(1, 0), MenuItemModel::VolumeMlRole).isNull());
+    }
+
+private:
+    QTemporaryDir m_dir;
+    QString m_path;
+    Database *m_db = nullptr;
+};
+
+QTEST_GUILESS_MAIN(TstMenuItemModel)
+#include "tst_menuitemmodel.moc"
