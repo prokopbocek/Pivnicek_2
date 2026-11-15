@@ -3,14 +3,17 @@
 
 #pragma once
 
+#include "guest.h"
+#include "guestcheck.h"
 #include "item.h"
+#include "session.h"
 
 #include <QList>
 #include <QString>
 
 #include <optional>
 
-// SQLite storage of the configured items, the current check and the settings.
+// SQLite storage of the configured items, the guests, sessions and checks, and the settings.
 // Every write is committed immediately. The schema is versioned with PRAGMA user_version.
 class Database
 {
@@ -42,13 +45,49 @@ public:
     // Check entries created from the item keep their snapshot but lose the reference to the item.
     bool removeMenuItem(qint64 id);
 
-    // The check, in row order
-    QList<CheckEntryData> checkEntries() const;
-    // Appends a row at the end. Returns the new id, or -1 on failure
-    qint64 insertCheckEntry(const CheckEntryData &entry);
+    // The entries of a (standard) check, in row order
+    QList<CheckEntryData> checkEntries(qint64 checkId) const;
+    // Appends an entry at the end of the check. Returns the new id, or -1 on failure
+    qint64 insertCheckEntry(qint64 checkId, const CheckEntryData &entry);
     bool setCheckEntryCount(qint64 id, int count);
     bool removeCheckEntry(qint64 id);
-    bool clearCheck();
+    // Removes all entries of the check (the check itself stays)
+    bool clearCheck(qint64 checkId);
+
+    // Guests. Returns the new id, or -1 on failure
+    qint64 insertGuest(const Guest &guest);
+    std::optional<Guest> guest(qint64 id) const;
+    bool updateGuest(const Guest &guest);
+    // The implicit guest: the first one
+    std::optional<Guest> firstGuest() const;
+
+    // Sessions (by id). Returns the new id, or -1 on failure
+    qint64 insertSession(const Session &session);
+    std::optional<Session> session(qint64 id) const;
+    QList<Session> sessions() const;
+    bool updateSession(const Session &session);
+    // Deletes the session with its checks and their entries (cascade)
+    bool removeSession(qint64 id);
+    // The session that is not closed (there is exactly one after open())
+    std::optional<Session> currentSession() const;
+    // Creates the guest (if there is none) and a session in the New state with one check of type Unknown when no
+    // session is open. Called by open(), so there is always a current session. On the first start after the upgrade
+    // from Phase 1 the old entries become the standard check of an Active session named by the date of the upgrade.
+    // Runs inside the open transaction, if there is one.
+    bool ensureCurrentSession();
+
+    // Checks of guests. Returns the new id, or -1 on failure
+    qint64 insertGuestCheck(const GuestCheck &check);
+    std::optional<GuestCheck> guestCheck(qint64 id) const;
+    // The check of the guest in the session (the guest has one check per session in this version)
+    std::optional<GuestCheck> guestCheckOf(qint64 sessionId, qint64 guestId) const;
+    // The check of the guest of the current session
+    std::optional<GuestCheck> currentCheck() const;
+    // Writes the type, the beer and the beer counter
+    bool updateGuestCheck(const GuestCheck &check);
+    // The configured item of the last beer check of the guest (the one with the highest id that has a beer), or
+    // nothing when the guest never had one or that item was deleted.
+    std::optional<MenuItemData> lastBeer(qint64 guestId) const;
 
     // Key / value settings
     std::optional<QString> setting(const QString &key) const;
@@ -63,8 +102,11 @@ private:
     bool migrate();
     bool execute(const QString &sql) const;
     bool fail(const QString &message) const;
+    // The number of rows a query selects (-1 on failure); the query has one value
+    int count(const QString &sql) const;
 
     QString m_path;
     QString m_connectionName;
     mutable QString m_lastError;
+    bool m_inTransaction = false;
 };

@@ -27,6 +27,13 @@ MenuItemData food(const QString &name = QStringLiteral("Svíčková"))
     return item;
 }
 
+// The check of the current session: every database has one
+qint64 currentCheckId(const Database &db)
+{
+    const std::optional<GuestCheck> check = db.currentCheck();
+    return check ? check->id : -1;
+}
+
 void expectWarning()
 {
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
@@ -51,7 +58,7 @@ private slots:
         QVERIFY(QFile::exists(m_path));
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         QVERIFY(db.menuItems().isEmpty());
-        QVERIFY(db.checkEntries().isEmpty());
+        QVERIFY(db.checkEntries(currentCheckId(db)).isEmpty());
     }
 
     void createsMissingDirectory()
@@ -73,15 +80,15 @@ private slots:
             CheckEntryData entry;
             entry.item = *db.menuItem(itemId);
             entry.count = 3;
-            QVERIFY(db.insertCheckEntry(entry) > 0);
+            QVERIFY(db.insertCheckEntry(currentCheckId(db), entry) > 0);
         }
         Database db(m_path);
         QVERIFY(db.open());
         QCOMPARE(db.menuItems().size(), 1);
         QCOMPARE(db.menuItems().first().name, QStringLiteral("Pilsner Urquell"));
-        QCOMPARE(db.checkEntries().size(), 1);
-        QCOMPARE(db.checkEntries().first().count, 3);
-        QCOMPARE(db.checkEntries().first().item.id, itemId);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).size(), 1);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 3);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().item.id, itemId);
     }
 
     void rejectsDatabaseFromNewerVersion()
@@ -180,9 +187,9 @@ private slots:
         for (const QString &name : names) {
             CheckEntryData entry;
             entry.item = beer(name);
-            QVERIFY(db.insertCheckEntry(entry) > 0);
+            QVERIFY(db.insertCheckEntry(currentCheckId(db), entry) > 0);
         }
-        const QList<CheckEntryData> entries = db.checkEntries();
+        const QList<CheckEntryData> entries = db.checkEntries(currentCheckId(db));
         QCOMPARE(entries.size(), 3);
         for (int i = 0; i < 3; ++i)
             QCOMPARE(entries.at(i).item.name, names.at(i));
@@ -196,14 +203,14 @@ private slots:
         for (const char *name : {"A", "B", "C"}) {
             CheckEntryData entry;
             entry.item = beer(QString::fromLatin1(name));
-            ids.append(db.insertCheckEntry(entry));
+            ids.append(db.insertCheckEntry(currentCheckId(db), entry));
         }
         QVERIFY(db.removeCheckEntry(ids.at(1)));
         CheckEntryData another;
         another.item = beer(QStringLiteral("D"));
-        QVERIFY(db.insertCheckEntry(another) > 0);
+        QVERIFY(db.insertCheckEntry(currentCheckId(db), another) > 0);
 
-        const QList<CheckEntryData> entries = db.checkEntries();
+        const QList<CheckEntryData> entries = db.checkEntries(currentCheckId(db));
         QCOMPARE(entries.size(), 3);
         QCOMPARE(entries.at(0).item.name, QStringLiteral("A"));
         QCOMPARE(entries.at(1).item.name, QStringLiteral("C"));
@@ -216,14 +223,14 @@ private slots:
         QVERIFY(db.open());
         CheckEntryData entry;
         entry.item = beer();
-        const qint64 id = db.insertCheckEntry(entry);
+        const qint64 id = db.insertCheckEntry(currentCheckId(db), entry);
         QVERIFY(db.setCheckEntryCount(id, 7));
-        QCOMPARE(db.checkEntries().first().count, 7);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 7);
         QVERIFY(db.setCheckEntryCount(id, 0)); // zero is allowed, the row stays
-        QCOMPARE(db.checkEntries().first().count, 0);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 0);
         expectWarning();
         QVERIFY(!db.setCheckEntryCount(id, -1));
-        QCOMPARE(db.checkEntries().first().count, 0);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 0);
     }
 
     void clearCheck()
@@ -234,10 +241,10 @@ private slots:
         for (int i = 0; i < 3; ++i) {
             CheckEntryData entry;
             entry.item = *db.menuItem(itemId);
-            QVERIFY(db.insertCheckEntry(entry) > 0);
+            QVERIFY(db.insertCheckEntry(currentCheckId(db), entry) > 0);
         }
-        QVERIFY(db.clearCheck());
-        QVERIFY(db.checkEntries().isEmpty());
+        QVERIFY(db.clearCheck(currentCheckId(db)));
+        QVERIFY(db.checkEntries(currentCheckId(db)).isEmpty());
         QCOMPARE(db.menuItems().size(), 1); // the configured items are untouched
     }
 
@@ -249,10 +256,10 @@ private slots:
         CheckEntryData entry;
         entry.item = *db.menuItem(itemId);
         entry.count = 2;
-        QVERIFY(db.insertCheckEntry(entry) > 0);
+        QVERIFY(db.insertCheckEntry(currentCheckId(db), entry) > 0);
 
         QVERIFY(db.removeMenuItem(itemId));
-        const QList<CheckEntryData> entries = db.checkEntries();
+        const QList<CheckEntryData> entries = db.checkEntries(currentCheckId(db));
         QCOMPARE(entries.size(), 1);
         QCOMPARE(entries.first().item.id, -1);
         QCOMPARE(entries.first().item.name, QStringLiteral("Pilsner Urquell"));
@@ -266,13 +273,13 @@ private slots:
         const qint64 itemId = db.insertMenuItem(beer());
         CheckEntryData entry;
         entry.item = *db.menuItem(itemId);
-        QVERIFY(db.insertCheckEntry(entry) > 0);
+        QVERIFY(db.insertCheckEntry(currentCheckId(db), entry) > 0);
 
         MenuItemData edited = *db.menuItem(itemId);
         edited.name = QStringLiteral("Kozel");
         QVERIFY(db.updateMenuItem(edited));
-        QCOMPARE(db.checkEntries().first().item.name, QStringLiteral("Pilsner Urquell"));
-        QCOMPARE(db.checkEntries().first().item.id, itemId);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().item.name, QStringLiteral("Pilsner Urquell"));
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().item.id, itemId);
     }
 
 private:

@@ -9,6 +9,9 @@ CheckModel::CheckModel(Database *database, QObject *parent)
     : QAbstractListModel(parent)
     , m_database(database)
 {
+    // The entries of the check of the current session
+    if (const std::optional<GuestCheck> check = m_database->currentCheck())
+        m_checkId = check->id;
     reload();
 }
 
@@ -58,8 +61,18 @@ QHash<int, QByteArray> CheckModel::roleNames() const
     };
 }
 
+void CheckModel::setCheckId(qint64 checkId)
+{
+    if (checkId == m_checkId)
+        return;
+    m_checkId = checkId;
+    reload();
+}
+
 bool CheckModel::addMenuItem(qint64 menuItemId)
 {
+    if (m_checkId < 0)
+        return false;
     const std::optional<MenuItemData> item = m_database->menuItem(menuItemId);
     if (!item)
         return false;
@@ -67,7 +80,7 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
     CheckEntryData entry;
     entry.item = *item;
     entry.count = 0;
-    entry.id = m_database->insertCheckEntry(entry);
+    entry.id = m_database->insertCheckEntry(m_checkId, entry);
     if (entry.id < 0)
         return false;
 
@@ -110,7 +123,7 @@ bool CheckModel::remove(int row)
 
 bool CheckModel::clear()
 {
-    if (!m_database->clearCheck())
+    if (!m_database->clearCheck(m_checkId))
         return false;
     if (m_entries.isEmpty())
         return true;
@@ -125,7 +138,7 @@ bool CheckModel::clear()
 void CheckModel::reload()
 {
     beginResetModel();
-    m_entries = m_database->checkEntries();
+    m_entries = m_database->checkEntries(m_checkId);
     endResetModel();
     emit countChanged();
 }

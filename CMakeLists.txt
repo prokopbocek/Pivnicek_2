@@ -30,6 +30,12 @@ set(PIVNICEK_CORE_SOURCES
     src/menuitemmodel.cpp
     src/checkmodel.h
     src/checkmodel.cpp
+    src/guest.h
+    src/guest.cpp
+    src/guestcheck.h
+    src/guestcheck.cpp
+    src/session.h
+    src/session.cpp
     src/menuseeder.h
     src/menuseeder.cpp
     src/appsettings.h

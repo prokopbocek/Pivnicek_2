@@ -78,7 +78,7 @@ private slots:
         QCOMPARE(check.data(index, CheckModel::VolumeMlRole).toInt(), 500);
         QCOMPARE(check.data(index, CheckModel::AlcoholRole).toDouble(), 4.0);
         QCOMPARE(check.data(index, CheckModel::CountRole).toInt(), 0);
-        QCOMPARE(m_db->checkEntries().first().count, 0);
+        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).first().count, 0);
         QCOMPARE(check.roleNames().value(CheckModel::CountRole), QByteArray("count"));
     }
 
@@ -118,7 +118,7 @@ private slots:
         QVERIFY(check.decrement(0));
         QCOMPARE(counter(check, 0), 2);
         QCOMPARE(check.rowCount(), 1); // above 0 the entry stays
-        QCOMPARE(m_db->checkEntries().first().count, 2);
+        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).first().count, 2);
     }
 
     void decrementAtZeroRemovesTheEntry()
@@ -137,7 +137,7 @@ private slots:
         QCOMPARE(removed.count(), 1);
         QCOMPARE(countChanged.count(), 1);
         QCOMPARE(names(check), QStringList{QStringLiteral("Cola")});
-        QCOMPARE(m_db->checkEntries().size(), 1);
+        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).size(), 1);
 
         QVERIFY(check.decrement(0)); // the last entry too
         QCOMPARE(check.rowCount(), 0);
@@ -169,7 +169,7 @@ private slots:
         QCOMPARE(removed.count(), 1);
         QCOMPARE(countChanged.count(), 1);
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Guláš")}));
-        QCOMPARE(m_db->checkEntries().size(), 2);
+        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).size(), 2);
     }
 
     void clearRemovesAllRowsButNotTheConfiguredItems()
@@ -182,7 +182,7 @@ private slots:
         QVERIFY(check.clear());
         QCOMPARE(removed.count(), 1);
         QCOMPARE(check.rowCount(), 0);
-        QVERIFY(m_db->checkEntries().isEmpty());
+        QVERIFY(m_db->checkEntries(m_db->currentCheck()->id).isEmpty());
         QCOMPARE(m_menu->rowCount(), 3);
         QVERIFY(check.clear()); // clearing an empty check is fine
     }

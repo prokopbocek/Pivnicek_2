@@ -3,8 +3,12 @@
 
 #include "database.h"
 
+#include "appsettings.h"
+
+#include <QDate>
 #include <QDir>
 #include <QFileInfo>
+#include <QLocale>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -48,6 +52,47 @@ const QList<QStringList> &migrations()
         {
             QStringLiteral("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
         },
+        // 2 -> 3: guests, sessions and checks. The old entries have no check yet (check_id is NULL); the first start
+        // of this version (Database::ensureCurrentSession) puts them on the standard check of an active session.
+        {
+            QStringLiteral(
+                "CREATE TABLE guest ("
+                "    id        INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "    name      TEXT    NOT NULL,"
+                "    age       INTEGER,"                  // NULL = not set
+                "    gender    INTEGER NOT NULL DEFAULT 0," // 0 not specified, 1 male, 2 female, 3 other
+                "    weight_kg REAL"                      // NULL = not set
+                ")"),
+            QStringLiteral(
+                "CREATE TABLE session ("
+                "    id         INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "    name       TEXT,"
+                "    date       TEXT,"                   // yyyy-mm-dd
+                "    address    TEXT,"
+                "    state      INTEGER NOT NULL,"       // 0 new, 1 active, 2 closed
+                "    guest_id   INTEGER NOT NULL REFERENCES guest(id),"
+                "    started_at TEXT,"                   // ISO 8601
+                "    closed_at  TEXT"
+                ")"),
+            QStringLiteral(
+                "CREATE TABLE guest_check ("
+                "    id           INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "    session_id   INTEGER NOT NULL REFERENCES session(id) ON DELETE CASCADE,"
+                "    guest_id     INTEGER NOT NULL REFERENCES guest(id),"
+                "    type         INTEGER NOT NULL DEFAULT 0,"   // 0 unknown, 1 standard, 2 beer
+                // beer check: the chosen beer (a snapshot; the name is NULL until a beer is chosen)
+                "    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,"
+                "    category     INTEGER,"
+                "    name         TEXT,"
+                "    price        REAL,"
+                "    volume_ml    INTEGER,"
+                "    alcohol      REAL,"
+                "    beer_count   INTEGER NOT NULL DEFAULT 0"
+                ")"),
+            QStringLiteral("CREATE INDEX guest_check_session ON guest_check(session_id)"),
+            QStringLiteral("ALTER TABLE check_entry ADD COLUMN check_id INTEGER REFERENCES guest_check(id) ON DELETE CASCADE"),
+            QStringLiteral("CREATE INDEX check_entry_check ON check_entry(check_id)"),
+        },
     };
     return steps;
 }
@@ -62,6 +107,27 @@ QVariant toSql(const std::optional<T> &value)
 {
     // A typed null, so that SQLite stores NULL
     return value ? QVariant::fromValue(*value) : QVariant(QMetaType::fromType<T>());
+}
+
+// Empty text is stored as NULL
+QVariant toSql(const QString &text)
+{
+    return text.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(text);
+}
+
+QVariant toSql(const QDate &date)
+{
+    return date.isValid() ? QVariant(date.toString(Qt::ISODate)) : QVariant(QMetaType::fromType<QString>());
+}
+
+QVariant toSql(const QDateTime &time)
+{
+    return time.isValid() ? QVariant(time.toString(Qt::ISODate)) : QVariant(QMetaType::fromType<QString>());
+}
+
+QVariant idToSql(qint64 id)
+{
+    return id < 0 ? QVariant(QMetaType::fromType<qint64>()) : QVariant(id);
 }
 
 std::optional<double> optionalDouble(const QVariant &value)
@@ -84,6 +150,67 @@ MenuItemData readItem(const QSqlQuery &query, int first)
     item.volumeMl = optionalInt(query.value(first + 3));
     item.alcohol = optionalDouble(query.value(first + 4));
     return item;
+}
+
+const QString guestColumns = QStringLiteral("id, name, age, gender, weight_kg");
+
+Guest readGuest(const QSqlQuery &query)
+{
+    Guest guest;
+    guest.id = query.value(0).toLongLong();
+    guest.name = query.value(1).toString();
+    guest.age = optionalInt(query.value(2));
+    guest.gender = Guest::genderFromInt(query.value(3).toInt());
+    guest.weightKg = optionalDouble(query.value(4));
+    return guest;
+}
+
+const QString sessionColumns = QStringLiteral("id, name, date, address, state, guest_id, started_at, closed_at");
+
+Session readSession(const QSqlQuery &query)
+{
+    Session session;
+    session.id = query.value(0).toLongLong();
+    session.name = query.value(1).toString();
+    session.date = QDate::fromString(query.value(2).toString(), Qt::ISODate);
+    session.address = query.value(3).toString();
+    session.state = Session::stateFromInt(query.value(4).toInt());
+    session.guestId = query.value(5).toLongLong();
+    session.startedAt = QDateTime::fromString(query.value(6).toString(), Qt::ISODate);
+    session.closedAt = QDateTime::fromString(query.value(7).toString(), Qt::ISODate);
+    return session;
+}
+
+const QString checkColumns = QStringLiteral(
+    "id, session_id, guest_id, type, beer_count, menu_item_id, category, name, price, volume_ml, alcohol");
+
+GuestCheck readGuestCheck(const QSqlQuery &query)
+{
+    GuestCheck check;
+    check.id = query.value(0).toLongLong();
+    check.sessionId = query.value(1).toLongLong();
+    check.guestId = query.value(2).toLongLong();
+    check.type = GuestCheck::typeFromInt(query.value(3).toInt());
+    check.beerCount = query.value(4).toInt();
+    if (!query.value(7).isNull()) { // the name: a beer was chosen
+        MenuItemData beer = readItem(query, 6);
+        beer.id = query.value(5).isNull() ? -1 : query.value(5).toLongLong();
+        check.beer = beer;
+    }
+    return check;
+}
+
+// Binds menu_item_id, category, name, price, volume_ml, alcohol of the beer of a check (NULL when there is none)
+void bindBeer(QSqlQuery &query, const GuestCheck &check)
+{
+    const MenuItemData *beer = check.beer ? &*check.beer : nullptr;
+    const auto typedNull = [](QMetaType::Type type) { return QVariant(QMetaType(type)); };
+    query.addBindValue(beer ? idToSql(beer->id) : typedNull(QMetaType::LongLong));
+    query.addBindValue(beer ? QVariant(static_cast<int>(beer->category)) : typedNull(QMetaType::Int));
+    query.addBindValue(beer ? QVariant(beer->name) : typedNull(QMetaType::QString));
+    query.addBindValue(beer ? toSql(beer->price) : typedNull(QMetaType::Double));
+    query.addBindValue(beer ? toSql(beer->volumeMl) : typedNull(QMetaType::Int));
+    query.addBindValue(beer ? toSql(beer->alcohol) : typedNull(QMetaType::Double));
 }
 
 } // namespace
@@ -129,7 +256,7 @@ bool Database::open()
     if (!db.open())
         return fail(db.lastError().text());
 
-    if (!execute(QStringLiteral("PRAGMA foreign_keys = ON")) || !migrate()) {
+    if (!execute(QStringLiteral("PRAGMA foreign_keys = ON")) || !migrate() || !ensureCurrentSession()) {
         db.close();
         return false;
     }
@@ -183,17 +310,22 @@ bool Database::migrate()
 bool Database::beginTransaction()
 {
     QSqlDatabase db = connection(m_connectionName);
-    return db.transaction() || fail(db.lastError().text());
+    if (!db.transaction())
+        return fail(db.lastError().text());
+    m_inTransaction = true;
+    return true;
 }
 
 bool Database::commitTransaction()
 {
     QSqlDatabase db = connection(m_connectionName);
+    m_inTransaction = false;
     return db.commit() || fail(db.lastError().text());
 }
 
 void Database::rollbackTransaction()
 {
+    m_inTransaction = false;
     connection(m_connectionName).rollback();
 }
 
@@ -235,6 +367,16 @@ bool Database::fail(const QString &message) const
     m_lastError = message;
     qWarning("Database: %s", qPrintable(message));
     return false;
+}
+
+int Database::count(const QString &sql) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(sql) || !query.next()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.value(0).toInt();
 }
 
 QList<MenuItemData> Database::menuItems() const
@@ -316,13 +458,15 @@ bool Database::removeMenuItem(qint64 id)
     return true;
 }
 
-QList<CheckEntryData> Database::checkEntries() const
+QList<CheckEntryData> Database::checkEntries(qint64 checkId) const
 {
     QList<CheckEntryData> entries;
     QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(QStringLiteral(
-            "SELECT id, count, menu_item_id, category, name, price, volume_ml, alcohol "
-            "FROM check_entry ORDER BY position"))) {
+    query.prepare(QStringLiteral(
+        "SELECT id, count, menu_item_id, category, name, price, volume_ml, alcohol "
+        "FROM check_entry WHERE check_id = ? ORDER BY position"));
+    query.addBindValue(checkId);
+    if (!query.exec()) {
         fail(query.lastError().text());
         return entries;
     }
@@ -337,19 +481,21 @@ QList<CheckEntryData> Database::checkEntries() const
     return entries;
 }
 
-qint64 Database::insertCheckEntry(const CheckEntryData &entry)
+qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
 {
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
-        "INSERT INTO check_entry (menu_item_id, category, name, price, volume_ml, alcohol, count, position) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM check_entry))"));
-    query.addBindValue(entry.item.id < 0 ? QVariant(QMetaType::fromType<qint64>()) : QVariant(entry.item.id));
+        "INSERT INTO check_entry (check_id, menu_item_id, category, name, price, volume_ml, alcohol, count, position) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM check_entry WHERE check_id = ?))"));
+    query.addBindValue(checkId);
+    query.addBindValue(idToSql(entry.item.id));
     query.addBindValue(static_cast<int>(entry.item.category));
     query.addBindValue(entry.item.name);
     query.addBindValue(toSql(entry.item.price));
     query.addBindValue(toSql(entry.item.volumeMl));
     query.addBindValue(toSql(entry.item.alcohol));
     query.addBindValue(entry.count);
+    query.addBindValue(checkId);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -384,7 +530,318 @@ bool Database::removeCheckEntry(qint64 id)
     return true;
 }
 
-bool Database::clearCheck()
+bool Database::clearCheck(qint64 checkId)
 {
-    return execute(QStringLiteral("DELETE FROM check_entry"));
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("DELETE FROM check_entry WHERE check_id = ?"));
+    query.addBindValue(checkId);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    return true;
+}
+
+qint64 Database::insertGuest(const Guest &guest)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("INSERT INTO guest (name, age, gender, weight_kg) VALUES (?, ?, ?, ?)"));
+    query.addBindValue(guest.name);
+    query.addBindValue(toSql(guest.age));
+    query.addBindValue(static_cast<int>(guest.gender));
+    query.addBindValue(toSql(guest.weightKg));
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.lastInsertId().toLongLong();
+}
+
+std::optional<Guest> Database::guest(qint64 id) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT %1 FROM guest WHERE id = ?").arg(guestColumns));
+    query.addBindValue(id);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return readGuest(query);
+}
+
+std::optional<Guest> Database::firstGuest() const
+{
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(QStringLiteral("SELECT %1 FROM guest ORDER BY id LIMIT 1").arg(guestColumns))) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return readGuest(query);
+}
+
+bool Database::updateGuest(const Guest &guest)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("UPDATE guest SET name = ?, age = ?, gender = ?, weight_kg = ? WHERE id = ?"));
+    query.addBindValue(guest.name);
+    query.addBindValue(toSql(guest.age));
+    query.addBindValue(static_cast<int>(guest.gender));
+    query.addBindValue(toSql(guest.weightKg));
+    query.addBindValue(guest.id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Guest %1 does not exist").arg(guest.id));
+    return true;
+}
+
+qint64 Database::insertSession(const Session &session)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "INSERT INTO session (name, date, address, state, guest_id, started_at, closed_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)"));
+    query.addBindValue(toSql(session.name));
+    query.addBindValue(toSql(session.date));
+    query.addBindValue(toSql(session.address));
+    query.addBindValue(static_cast<int>(session.state));
+    query.addBindValue(session.guestId);
+    query.addBindValue(toSql(session.startedAt));
+    query.addBindValue(toSql(session.closedAt));
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.lastInsertId().toLongLong();
+}
+
+std::optional<Session> Database::session(qint64 id) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT %1 FROM session WHERE id = ?").arg(sessionColumns));
+    query.addBindValue(id);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return readSession(query);
+}
+
+QList<Session> Database::sessions() const
+{
+    QList<Session> result;
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(QStringLiteral("SELECT %1 FROM session ORDER BY id").arg(sessionColumns))) {
+        fail(query.lastError().text());
+        return result;
+    }
+    while (query.next())
+        result.append(readSession(query));
+    return result;
+}
+
+bool Database::updateSession(const Session &session)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "UPDATE session SET name = ?, date = ?, address = ?, state = ?, guest_id = ?, started_at = ?, closed_at = ? "
+        "WHERE id = ?"));
+    query.addBindValue(toSql(session.name));
+    query.addBindValue(toSql(session.date));
+    query.addBindValue(toSql(session.address));
+    query.addBindValue(static_cast<int>(session.state));
+    query.addBindValue(session.guestId);
+    query.addBindValue(toSql(session.startedAt));
+    query.addBindValue(toSql(session.closedAt));
+    query.addBindValue(session.id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Session %1 does not exist").arg(session.id));
+    return true;
+}
+
+bool Database::removeSession(qint64 id)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("DELETE FROM session WHERE id = ?"));
+    query.addBindValue(id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Session %1 does not exist").arg(id));
+    return true;
+}
+
+std::optional<Session> Database::currentSession() const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT %1 FROM session WHERE state <> ? ORDER BY id DESC LIMIT 1").arg(sessionColumns));
+    query.addBindValue(static_cast<int>(SessionState::Closed));
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return readSession(query);
+}
+
+bool Database::ensureCurrentSession()
+{
+    const int openSessions = count(QStringLiteral("SELECT COUNT(*) FROM session WHERE state <> %1")
+                                       .arg(static_cast<int>(SessionState::Closed)));
+    if (openSessions < 0)
+        return false;
+    if (openSessions > 0)
+        return true;
+
+    // Entries without a check come from Phase 1; they exist only before the first session was ever created
+    const int sessionCount = count(QStringLiteral("SELECT COUNT(*) FROM session"));
+    const int oldEntries = sessionCount == 0 ? count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id IS NULL")) : 0;
+    if (sessionCount < 0 || oldEntries < 0)
+        return false;
+
+    const bool ownTransaction = !m_inTransaction;
+    if (ownTransaction && !beginTransaction())
+        return false;
+    const bool ok = [&] {
+        qint64 guestId = -1;
+        if (const std::optional<Guest> first = firstGuest()) {
+            guestId = first->id;
+        } else {
+            const QString language = AppSettings::resolveLanguage(
+                QLocale::system().name(), setting(AppSettings::languageKey()).value_or(QStringLiteral("system")));
+            Guest guest;
+            guest.name = Guest::defaultName(language);
+            guestId = insertGuest(guest);
+            if (guestId < 0)
+                return false;
+        }
+
+        Session session;
+        session.guestId = guestId;
+        GuestCheck check;
+        check.guestId = guestId;
+        if (oldEntries > 0) {
+            session.start(CheckType::Standard, QDateTime::currentDateTime());
+            check.type = CheckType::Standard;
+        }
+        session.id = insertSession(session);
+        if (session.id < 0)
+            return false;
+        check.sessionId = session.id;
+        check.id = insertGuestCheck(check);
+        if (check.id < 0)
+            return false;
+
+        if (oldEntries > 0) {
+            QSqlQuery query(connection(m_connectionName));
+            query.prepare(QStringLiteral("UPDATE check_entry SET check_id = ? WHERE check_id IS NULL"));
+            query.addBindValue(check.id);
+            if (!query.exec())
+                return fail(query.lastError().text());
+        }
+        return true;
+    }();
+    if (!ownTransaction)
+        return ok;
+    if (!ok) {
+        rollbackTransaction();
+        return false;
+    }
+    return commitTransaction();
+}
+
+qint64 Database::insertGuestCheck(const GuestCheck &check)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "INSERT INTO guest_check (session_id, guest_id, type, beer_count, menu_item_id, category, name, price, "
+        "volume_ml, alcohol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+    query.addBindValue(check.sessionId);
+    query.addBindValue(check.guestId);
+    query.addBindValue(static_cast<int>(check.type));
+    query.addBindValue(check.beerCount);
+    bindBeer(query, check);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.lastInsertId().toLongLong();
+}
+
+std::optional<GuestCheck> Database::guestCheck(qint64 id) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT %1 FROM guest_check WHERE id = ?").arg(checkColumns));
+    query.addBindValue(id);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return readGuestCheck(query);
+}
+
+std::optional<GuestCheck> Database::guestCheckOf(qint64 sessionId, qint64 guestId) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT %1 FROM guest_check WHERE session_id = ? AND guest_id = ? ORDER BY id LIMIT 1")
+                      .arg(checkColumns));
+    query.addBindValue(sessionId);
+    query.addBindValue(guestId);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return readGuestCheck(query);
+}
+
+std::optional<GuestCheck> Database::currentCheck() const
+{
+    const std::optional<Session> current = currentSession();
+    return current ? guestCheckOf(current->id, current->guestId) : std::nullopt;
+}
+
+bool Database::updateGuestCheck(const GuestCheck &check)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "UPDATE guest_check SET type = ?, beer_count = ?, menu_item_id = ?, category = ?, name = ?, price = ?, "
+        "volume_ml = ?, alcohol = ? WHERE id = ?"));
+    query.addBindValue(static_cast<int>(check.type));
+    query.addBindValue(check.beerCount);
+    bindBeer(query, check);
+    query.addBindValue(check.id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Check %1 does not exist").arg(check.id));
+    return true;
+}
+
+std::optional<MenuItemData> Database::lastBeer(qint64 guestId) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "SELECT menu_item_id FROM guest_check WHERE guest_id = ? AND type = ? AND name IS NOT NULL "
+        "ORDER BY id DESC LIMIT 1"));
+    query.addBindValue(guestId);
+    query.addBindValue(static_cast<int>(CheckType::Beer));
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    // The reference is cleared when the item is deleted
+    if (!query.next() || query.value(0).isNull())
+        return std::nullopt;
+    return menuItem(query.value(0).toLongLong());
 }

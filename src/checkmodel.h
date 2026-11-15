@@ -11,7 +11,8 @@
 
 class Database;
 
-// The rows of the check, in the order they were added. Every change is written to the database at once.
+// The entries of one check (the check of the current session), in the order they were added. Every change is written
+// to the database at once.
 class CheckModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -46,6 +47,9 @@ public:
     Q_INVOKABLE bool remove(int row);
     Q_INVOKABLE bool clear();
 
+    // The check whose entries the model shows (-1 = none); the current check at start
+    qint64 checkId() const { return m_checkId; }
+    void setCheckId(qint64 checkId);
     // Reloads everything from the database
     void reload();
 
@@ -60,5 +64,6 @@ private:
     bool setCounter(int row, int count);
 
     Database *m_database;
+    qint64 m_checkId = -1;
     QList<CheckEntryData> m_entries;
 };

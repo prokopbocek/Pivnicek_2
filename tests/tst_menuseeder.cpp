@@ -13,6 +13,12 @@
 
 namespace {
 
+qint64 currentCheckId(const Database &db)
+{
+    const std::optional<GuestCheck> check = db.currentCheck();
+    return check ? check->id : -1;
+}
+
 const QString connectionName = QStringLiteral("tst_menuseeder_fixture");
 
 MenuItemData findItem(const QList<MenuItemData> &items, const QString &name)
@@ -196,8 +202,8 @@ private slots:
         QVERIFY(Database::latestSchemaVersion() >= 2);
         // The migration 1 -> 2 keeps the old data
         QCOMPARE(db.menuItems().size(), 1);
-        QCOMPARE(db.checkEntries().size(), 1);
-        QCOMPARE(db.checkEntries().first().count, 3);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).size(), 1);
+        QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 3);
 
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
         QCOMPARE(db.menuItems().size(), 1);

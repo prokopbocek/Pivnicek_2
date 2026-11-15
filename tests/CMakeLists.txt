@@ -20,6 +20,7 @@ pivnicek_add_test(tst_checkmodel)
 pivnicek_add_test(tst_menuseeder)
 pivnicek_add_test(tst_settings)
 pivnicek_add_test(tst_aboutinfo)
+pivnicek_add_test(tst_session)
 
 # Checks the .ts files (it reads the sources, so it does not need the data layer)
 add_executable(tst_translations tst_translations.cpp)

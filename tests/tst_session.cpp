@@ -1,0 +1,634 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#include "checkmodel.h"
+#include "database.h"
+
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QTemporaryDir>
+#include <QtTest>
+
+namespace {
+
+const QString connectionName = QStringLiteral("tst_session_fixture");
+
+const QDateTime evening(QDate(2026, 11, 15), QTime(20, 30));
+
+// Creates a database of schema version 2 (milestones 11-13), as the previous release wrote it: one item, a setting
+// and, when requested, a check with entries (which have no check_id yet).
+void createVersion2Database(const QString &path, bool withEntries)
+{
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+        db.setDatabaseName(path);
+        QVERIFY(db.open());
+        QSqlQuery query(db);
+        QStringList statements = {
+            QStringLiteral("CREATE TABLE menu_item (id INTEGER PRIMARY KEY AUTOINCREMENT, category INTEGER NOT NULL, "
+                           "name TEXT NOT NULL, price REAL, volume_ml INTEGER, alcohol REAL)"),
+            QStringLiteral("CREATE TABLE check_entry (id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                           "menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL, category INTEGER NOT NULL, "
+                           "name TEXT NOT NULL, price REAL, volume_ml INTEGER, alcohol REAL, "
+                           "count INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL)"),
+            QStringLiteral("CREATE INDEX check_entry_position ON check_entry(position)"),
+            QStringLiteral("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+            QStringLiteral("INSERT INTO setting (key, value) VALUES ('theme', 'dark')"),
+            QStringLiteral("INSERT INTO menu_item (category, name, price, volume_ml, alcohol) "
+                           "VALUES (0, 'Kozel', 40, 500, 4.0)"),
+        };
+        if (withEntries) {
+            statements << QStringLiteral("INSERT INTO check_entry (menu_item_id, category, name, price, volume_ml, "
+                                         "alcohol, count, position) VALUES (1, 0, 'Kozel', 40, 500, 4.0, 3, 1)")
+                       << QStringLiteral("INSERT INTO check_entry (menu_item_id, category, name, price, volume_ml, "
+                                         "alcohol, count, position) VALUES (NULL, 2, 'Guláš', NULL, NULL, NULL, 0, 2)");
+        }
+        statements << QStringLiteral("PRAGMA user_version = 2");
+        for (const QString &statement : statements)
+            QVERIFY2(query.exec(statement), qPrintable(query.lastError().text()));
+        db.close();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+}
+
+MenuItemData beerItem(const QString &name)
+{
+    MenuItemData item = MenuItemData::defaults();
+    item.name = name;
+    return item;
+}
+
+// Starts the current session with a beer check of the given beer
+void startBeerCheck(Database &db, const MenuItemData &beer, int count)
+{
+    std::optional<Session> session = db.currentSession();
+    QVERIFY(session);
+    QVERIFY(session->start(CheckType::Beer, evening));
+    QVERIFY(db.updateSession(*session));
+    std::optional<GuestCheck> check = db.guestCheckOf(session->id, session->guestId);
+    QVERIFY(check);
+    check->type = CheckType::Beer;
+    check->beer = beer;
+    check->beerCount = count;
+    QVERIFY(db.updateGuestCheck(*check));
+}
+
+// Closes the current session and creates the next one
+void closeCurrentSession(Database &db)
+{
+    std::optional<Session> session = db.currentSession();
+    QVERIFY(session);
+    QVERIFY(session->close(evening.addSecs(3600)));
+    QVERIFY(db.updateSession(*session));
+    QVERIFY(db.ensureCurrentSession());
+}
+
+} // namespace
+
+class TstSession : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init() { QVERIFY(m_dir.isValid()); m_path = m_dir.filePath(QStringLiteral("test.db")); }
+    void cleanup() { QFile::remove(m_path); }
+
+    // ---- the state machine ----
+
+    void newSessionHasNoDateAndNoName()
+    {
+        const Session session;
+        QCOMPARE(session.state, SessionState::New);
+        QVERIFY(!session.date.isValid());
+        QVERIFY(session.name.isEmpty());
+        QVERIFY(!session.startedAt.isValid());
+    }
+
+    void startingGivesDateDefaultNameAndState()
+    {
+        Session session;
+        QVERIFY(session.start(CheckType::Standard, evening));
+        QCOMPARE(session.state, SessionState::Active);
+        QCOMPARE(session.date, QDate(2026, 11, 15));
+        QCOMPARE(session.name, QStringLiteral("2026-11-15"));
+        QCOMPARE(session.startedAt, evening);
+        QVERIFY(!session.closedAt.isValid());
+    }
+
+    void startingKeepsAnExistingName()
+    {
+        Session session;
+        session.name = QStringLiteral("Birthday");
+        QVERIFY(session.start(CheckType::Beer, evening));
+        QCOMPARE(session.name, QStringLiteral("Birthday"));
+    }
+
+    void startingNeedsACheckType()
+    {
+        Session session;
+        QVERIFY(!session.start(CheckType::Unknown, evening));
+        QVERIFY(!session.start(CheckType::Standard, QDateTime()));
+        QCOMPARE(session.state, SessionState::New);
+        QVERIFY(!session.date.isValid());
+    }
+
+    void forbiddenTransitions()
+    {
+        Session session;
+        QVERIFY(!session.close(evening)); // a new session has nothing to close
+        QCOMPARE(session.state, SessionState::New);
+
+        QVERIFY(session.start(CheckType::Standard, evening));
+        QVERIFY(!session.start(CheckType::Beer, evening.addDays(1))); // already started
+        QCOMPARE(session.date, QDate(2026, 11, 15));
+
+        QVERIFY(session.close(evening.addSecs(60)));
+        QCOMPARE(session.state, SessionState::Closed);
+        QCOMPARE(session.closedAt, evening.addSecs(60));
+        QVERIFY(!session.close(evening.addSecs(120))); // closed sessions stay closed
+        QVERIFY(!session.start(CheckType::Standard, evening));
+        QCOMPARE(session.closedAt, evening.addSecs(60));
+    }
+
+    void unknownStoredNumbersFallBack()
+    {
+        QCOMPARE(Session::stateFromInt(7), SessionState::New);
+        QCOMPARE(GuestCheck::typeFromInt(7), CheckType::Unknown);
+        QCOMPARE(Guest::genderFromInt(7), Guest::Gender::NotSpecified);
+        QCOMPARE(Guest::genderFromInt(2), Guest::Gender::Female);
+    }
+
+    // ---- a fresh database ----
+
+    void freshDatabaseHasOneGuestAndOneNewSession()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
+        QVERIFY(Database::latestSchemaVersion() >= 3);
+
+        const std::optional<Guest> guest = db.firstGuest();
+        QVERIFY(guest);
+        QVERIFY(guest->name == Guest::defaultName(QStringLiteral("cs")) || guest->name == Guest::defaultName(QStringLiteral("en")));
+        QVERIFY(!guest->age);
+        QVERIFY(!guest->weightKg);
+        QCOMPARE(guest->gender, Guest::Gender::NotSpecified);
+
+        QCOMPARE(db.sessions().size(), 1);
+        const std::optional<Session> session = db.currentSession();
+        QVERIFY(session);
+        QCOMPARE(session->state, SessionState::New);
+        QCOMPARE(session->guestId, guest->id);
+        QVERIFY(!session->date.isValid());
+
+        const std::optional<GuestCheck> check = db.currentCheck();
+        QVERIFY(check);
+        QCOMPARE(check->sessionId, session->id);
+        QCOMPARE(check->guestId, guest->id);
+        QCOMPARE(check->type, CheckType::Unknown);
+        QVERIFY(!check->beer);
+        QCOMPARE(check->beerCount, 0);
+        QVERIFY(db.checkEntries(check->id).isEmpty());
+    }
+
+    void defaultGuestNameFollowsTheLanguage()
+    {
+        QCOMPARE(Guest::defaultName(QStringLiteral("cs")), QStringLiteral("Host"));
+        QCOMPARE(Guest::defaultName(QStringLiteral("en")), QStringLiteral("Guest"));
+        QCOMPARE(Guest::defaultName(QString()), QStringLiteral("Guest"));
+    }
+
+    void openingAgainDoesNotCreateAnotherSession()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(db.ensureCurrentSession());
+        QCOMPARE(db.sessions().size(), 1);
+        QVERIFY(db.firstGuest());
+    }
+
+    void sessionAndStandardCheckSurviveReopen()
+    {
+        qint64 checkId = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            std::optional<Session> session = db.currentSession();
+            QVERIFY(session->start(CheckType::Standard, evening));
+            session->address = QStringLiteral("U Fleků");
+            QVERIFY(db.updateSession(*session));
+            GuestCheck check = *db.currentCheck();
+            check.type = CheckType::Standard;
+            QVERIFY(db.updateGuestCheck(check));
+            checkId = check.id;
+            CheckEntryData entry;
+            entry.item = *db.menuItem(itemId);
+            entry.count = 4;
+            QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        QCOMPARE(db.sessions().size(), 1);
+        const std::optional<Session> session = db.currentSession();
+        QVERIFY(session);
+        QCOMPARE(session->state, SessionState::Active);
+        QCOMPARE(session->name, QStringLiteral("2026-11-15"));
+        QCOMPARE(session->date, QDate(2026, 11, 15));
+        QCOMPARE(session->address, QStringLiteral("U Fleků"));
+        QCOMPARE(session->startedAt, evening);
+        QCOMPARE(db.currentCheck()->id, checkId);
+        QCOMPARE(db.currentCheck()->type, CheckType::Standard);
+        QCOMPARE(db.checkEntries(checkId).size(), 1);
+        QCOMPARE(db.checkEntries(checkId).first().count, 4);
+    }
+
+    // ---- sessions one after another ----
+
+    void closingASessionCreatesANewOne()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 first = db.currentSession()->id;
+        const qint64 firstCheck = db.currentCheck()->id;
+        startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 2);
+        if (QTest::currentTestFailed())
+            return;
+        closeCurrentSession(db);
+        if (QTest::currentTestFailed())
+            return;
+
+        QCOMPARE(db.sessions().size(), 2);
+        const std::optional<Session> closed = db.session(first);
+        QVERIFY(closed);
+        QCOMPARE(closed->state, SessionState::Closed);
+        QCOMPARE(closed->closedAt, evening.addSecs(3600));
+
+        const std::optional<Session> current = db.currentSession();
+        QVERIFY(current);
+        QVERIFY(current->id != first);
+        QCOMPARE(current->state, SessionState::New);
+        QCOMPARE(current->guestId, closed->guestId); // the same implicit guest
+        QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
+        QVERIFY(db.currentCheck()->id != firstCheck);
+        // nothing is lost: the closed session keeps its check
+        QCOMPARE(db.guestCheck(firstCheck)->beerCount, 2);
+        QCOMPARE(db.guestCheck(firstCheck)->beer->name, QStringLiteral("Kozel"));
+    }
+
+    void onlyOneSessionIsEverOpen()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        for (int i = 0; i < 3; ++i) {
+            startBeerCheck(db, beerItem(QStringLiteral("Kozel")), i);
+            if (QTest::currentTestFailed())
+                return;
+            closeCurrentSession(db);
+            if (QTest::currentTestFailed())
+                return;
+        }
+        const QList<Session> sessions = db.sessions();
+        QCOMPARE(sessions.size(), 4);
+        int open = 0;
+        for (const Session &session : sessions)
+            open += session.state != SessionState::Closed;
+        QCOMPARE(open, 1);
+        QCOMPARE(db.currentSession()->id, sessions.last().id);
+    }
+
+    void closingAndCreatingIsAtomicInsideATransaction()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 1);
+        if (QTest::currentTestFailed())
+            return;
+        QVERIFY(db.beginTransaction());
+        Session session = *db.currentSession();
+        QVERIFY(session.close(evening));
+        QVERIFY(db.updateSession(session));
+        QVERIFY(db.ensureCurrentSession()); // joins the open transaction
+        db.rollbackTransaction();
+
+        QCOMPARE(db.sessions().size(), 1);
+        QCOMPARE(db.currentSession()->state, SessionState::Active);
+    }
+
+    // ---- the guest ----
+
+    void guestRoundTrip()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        Guest guest = *db.firstGuest();
+        guest.name = QStringLiteral("Prokop");
+        guest.age = 42;
+        guest.gender = Guest::Gender::Male;
+        guest.weightKg = 81.5;
+        QVERIFY(db.updateGuest(guest));
+
+        const std::optional<Guest> loaded = db.guest(guest.id);
+        QVERIFY(loaded);
+        QCOMPARE(loaded->name, QStringLiteral("Prokop"));
+        QCOMPARE(loaded->age, std::optional<int>(42));
+        QCOMPARE(loaded->gender, Guest::Gender::Male);
+        QCOMPARE(loaded->weightKg, std::optional<double>(81.5));
+
+        guest.age.reset();
+        guest.weightKg.reset();
+        QVERIFY(db.updateGuest(guest));
+        QVERIFY(!db.guest(guest.id)->age);
+        QVERIFY(!db.guest(guest.id)->weightKg);
+    }
+
+    // ---- deleting ----
+
+    void deletingASessionDeletesItsCheckAndEntriesOnly()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 sessionId = db.currentSession()->id;
+        const qint64 checkId = db.currentCheck()->id;
+        CheckEntryData entry;
+        entry.item = *db.menuItem(itemId);
+        QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
+        QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
+        {
+            Session session = *db.currentSession();
+            QVERIFY(session.start(CheckType::Standard, evening));
+            QVERIFY(db.updateSession(session));
+        }
+        closeCurrentSession(db);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(db.sessions().size(), 2);
+        const qint64 otherCheck = db.currentCheck()->id;
+        QVERIFY(db.insertCheckEntry(otherCheck, entry) > 0);
+
+        QVERIFY(db.removeSession(sessionId));
+        QVERIFY(!db.session(sessionId));
+        QVERIFY(!db.guestCheck(checkId));
+        QVERIFY(db.checkEntries(checkId).isEmpty());
+        QCOMPARE(db.sessions().size(), 1);
+        QCOMPARE(db.checkEntries(otherCheck).size(), 1); // another check is untouched
+        QCOMPARE(db.menuItems().size(), 1);               // so are the configured items
+        QVERIFY(db.firstGuest());                          // and the guest
+    }
+
+    void removingAMissingSessionFails()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
+        QVERIFY(!db.removeSession(12345));
+        QCOMPARE(db.sessions().size(), 1);
+    }
+
+    void deletingAMenuItemKeepsTheSnapshots()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        CheckEntryData entry;
+        entry.item = *db.menuItem(itemId);
+        QVERIFY(db.insertCheckEntry(db.currentCheck()->id, entry) > 0);
+        startBeerCheck(db, *db.menuItem(itemId), 5);
+        if (QTest::currentTestFailed())
+            return;
+
+        QVERIFY(db.removeMenuItem(itemId));
+        const GuestCheck check = *db.currentCheck();
+        QVERIFY(check.beer);
+        QCOMPARE(check.beer->id, -1);
+        QCOMPARE(check.beer->name, QStringLiteral("Kozel"));
+        QCOMPARE(*check.beer->volumeMl, 500);
+        QCOMPARE(db.checkEntries(check.id).first().item.id, -1);
+        QCOMPARE(db.checkEntries(check.id).first().item.name, QStringLiteral("Kozel"));
+    }
+
+    // ---- the beer check and "the last beer of the guest" ----
+
+    void beerCheckRoundTrip()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        MenuItemData beer = *db.menuItem(itemId);
+        beer.price = 39.5;
+        startBeerCheck(db, beer, 12);
+        if (QTest::currentTestFailed())
+            return;
+
+        Database again(m_path);
+        QVERIFY(again.open());
+        const std::optional<GuestCheck> check = again.currentCheck();
+        QVERIFY(check);
+        QCOMPARE(check->type, CheckType::Beer);
+        QCOMPARE(check->beerCount, 12);
+        QVERIFY(check->beer);
+        QCOMPARE(check->beer->id, itemId);
+        QCOMPARE(check->beer->category, ItemCategory::Beer);
+        QCOMPARE(check->beer->name, QStringLiteral("Kozel"));
+        QCOMPARE(*check->beer->price, 39.5);
+        QCOMPARE(*check->beer->volumeMl, 500);
+        QCOMPARE(*check->beer->alcohol, 4.7);
+    }
+
+    void lastBeerIsNothingForANewGuest()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(!db.lastBeer(db.firstGuest()->id));
+    }
+
+    void lastBeerIsTheBeerOfTheLatestBeerCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 guestId = db.firstGuest()->id;
+        const qint64 kozel = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 plzen = db.insertMenuItem(beerItem(QStringLiteral("Plzeň")));
+
+        startBeerCheck(db, *db.menuItem(kozel), 3);
+        if (QTest::currentTestFailed())
+            return;
+        closeCurrentSession(db);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(db.lastBeer(guestId)->id, kozel);
+
+        startBeerCheck(db, *db.menuItem(plzen), 1);
+        if (QTest::currentTestFailed())
+            return;
+        closeCurrentSession(db);
+        if (QTest::currentTestFailed())
+            return;
+        QCOMPARE(db.lastBeer(guestId)->id, plzen);
+        QCOMPARE(db.lastBeer(guestId)->name, QStringLiteral("Plzeň"));
+
+        // a standard check or a new session does not change it
+        Session session = *db.currentSession();
+        QVERIFY(session.start(CheckType::Standard, evening));
+        QVERIFY(db.updateSession(session));
+        GuestCheck check = *db.currentCheck();
+        check.type = CheckType::Standard;
+        QVERIFY(db.updateGuestCheck(check));
+        QCOMPARE(db.lastBeer(guestId)->id, plzen);
+    }
+
+    void lastBeerIsNothingWhenItsItemWasDeleted()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 guestId = db.firstGuest()->id;
+        const qint64 kozel = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 plzen = db.insertMenuItem(beerItem(QStringLiteral("Plzeň")));
+        startBeerCheck(db, *db.menuItem(kozel), 3);
+        if (QTest::currentTestFailed())
+            return;
+        closeCurrentSession(db);
+        if (QTest::currentTestFailed())
+            return;
+        startBeerCheck(db, *db.menuItem(plzen), 1);
+        if (QTest::currentTestFailed())
+            return;
+
+        QVERIFY(db.removeMenuItem(plzen));
+        QVERIFY(!db.lastBeer(guestId)); // not the one before: only the last beer counts
+    }
+
+    void lastBeerIgnoresABeerCheckWithoutABeer()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 guestId = db.firstGuest()->id;
+        // a beer check whose beer was never chosen
+        Session session = *db.currentSession();
+        QVERIFY(session.start(CheckType::Beer, evening));
+        QVERIFY(db.updateSession(session));
+        GuestCheck check = *db.currentCheck();
+        check.type = CheckType::Beer;
+        QVERIFY(db.updateGuestCheck(check));
+        QVERIFY(!db.currentCheck()->beer);
+        QVERIFY(!db.lastBeer(guestId));
+    }
+
+    // ---- the check model follows the check ----
+
+    void checkModelShowsTheEntriesOfTheCurrentCheckOnly()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        CheckModel model(&db);
+        QCOMPARE(model.checkId(), db.currentCheck()->id);
+        QVERIFY(model.addMenuItem(itemId));
+        QCOMPARE(model.rowCount(), 1);
+        const qint64 firstCheck = model.checkId();
+
+        // the old session is closed, a new one is created
+        Session session = *db.currentSession();
+        QVERIFY(session.start(CheckType::Standard, evening));
+        QVERIFY(session.close(evening));
+        QVERIFY(db.updateSession(session));
+        QVERIFY(db.ensureCurrentSession());
+        model.setCheckId(db.currentCheck()->id);
+        QCOMPARE(model.rowCount(), 0);
+        QVERIFY(model.addMenuItem(itemId));
+        QVERIFY(model.addMenuItem(itemId));
+        QCOMPARE(model.rowCount(), 2);
+
+        model.setCheckId(firstCheck);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(db.checkEntries(db.currentCheck()->id).size(), 2);
+    }
+
+    // ---- the upgrade from schema version 2 ----
+
+    void upgradeWithoutEntriesStartsWithANewSession()
+    {
+        createVersion2Database(m_path, false);
+        if (QTest::currentTestFailed())
+            return;
+        Database db(m_path);
+        QVERIFY(db.open());
+        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
+        QCOMPARE(db.sessions().size(), 1);
+        QCOMPARE(db.currentSession()->state, SessionState::New);
+        QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
+        QVERIFY(db.checkEntries(db.currentCheck()->id).isEmpty());
+        // the old data is intact
+        QCOMPARE(db.menuItems().size(), 1);
+        QCOMPARE(db.setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
+    }
+
+    void upgradeWithEntriesMakesThemTheStandardCheckOfAnActiveSession()
+    {
+        createVersion2Database(m_path, true);
+        if (QTest::currentTestFailed())
+            return;
+        const QDate before = QDate::currentDate();
+        Database db(m_path);
+        QVERIFY(db.open());
+        const QDate after = QDate::currentDate();
+        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
+
+        QCOMPARE(db.sessions().size(), 1);
+        const Session session = *db.currentSession();
+        QCOMPARE(session.state, SessionState::Active);
+        QVERIFY(session.date == before || session.date == after);
+        QCOMPARE(session.name, Session::defaultName(session.date)); // named by the date of the upgrade
+        QVERIFY(session.startedAt.isValid());
+
+        const GuestCheck check = *db.currentCheck();
+        QCOMPARE(check.type, CheckType::Standard);
+        QCOMPARE(check.sessionId, session.id);
+        QCOMPARE(check.guestId, db.firstGuest()->id);
+        const QList<CheckEntryData> entries = db.checkEntries(check.id);
+        QCOMPARE(entries.size(), 2);
+        QCOMPARE(entries.at(0).item.name, QStringLiteral("Kozel"));
+        QCOMPARE(entries.at(0).count, 3);
+        QCOMPARE(entries.at(0).item.id, qint64(1));
+        QCOMPARE(entries.at(1).item.name, QStringLiteral("Guláš"));
+        QCOMPARE(entries.at(1).count, 0);
+        QCOMPARE(db.menuItems().size(), 1);
+        QCOMPARE(db.setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
+
+        // a second start does not change anything
+        Database again(m_path);
+        QVERIFY(again.open());
+        QCOMPARE(again.sessions().size(), 1);
+        QCOMPARE(again.currentSession()->id, session.id);
+        QCOMPARE(again.checkEntries(check.id).size(), 2);
+    }
+
+    void checkModelWorksAfterTheUpgrade()
+    {
+        createVersion2Database(m_path, true);
+        if (QTest::currentTestFailed())
+            return;
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.data(model.index(0, 0), CheckModel::CountRole).toInt(), 3);
+        QVERIFY(model.increment(0));
+        QVERIFY(model.decrement(1)); // 0 -> the entry is removed
+        QCOMPARE(model.rowCount(), 1);
+    }
+
+private:
+    QTemporaryDir m_dir;
+    QString m_path;
+};
+
+QTEST_GUILESS_MAIN(TstSession)
+#include "tst_session.moc"

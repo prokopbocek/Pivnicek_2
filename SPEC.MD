@@ -18,7 +18,7 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, see section 5; **9–13 done**, the rest planned): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–20, see section 5; **9–14 done**, the rest planned): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
@@ -571,16 +571,16 @@ Pivnicek_2/
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting [12]; switches it at run time
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ haptics.{h,cpp}        # haptic feedback (QML singleton Haptics, Android only)
-│  ├─ database.{h,cpp}       # connection, schema, migrations (v2 now; v3 [14])
+│  ├─ database.{h,cpp}       # connection, schema, migrations (v3), guests, sessions, checks, entries
 │  ├─ item.{h,cpp}           # ItemCategory, item / entry data, validation
 │  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
 │  ├─ menuseeder.{h,cpp}     # [11, done] the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # [12, done] theme and language settings, persisted
 │  ├─ aboutinfo.{h,cpp}      # [13, done] versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
-│  ├─ guest.{h,cpp}          # [14] guest (configuration entity)
-│  ├─ session.{h,cpp}        # [14] session, its state machine, the current session
-│  ├─ guestcheck.{h,cpp}     # [14] check of a guest: type, entries, beer data
+│  ├─ guest.{h,cpp}          # [14, done] guest (configuration entity)
+│  ├─ session.{h,cpp}        # [14, done] session, its state machine, the current session
+│  ├─ guestcheck.{h,cpp}     # [14, done] check of a guest: type, entries, beer data
 │  ├─ sessionmodel.{h,cpp}   # [17] closed sessions
 │  ├─ swiperecogniser.{h,cpp}# [18] recogniser of the swipe down (pure logic, unit-tested)
 │  └─ beermarks.{h,cpp}      # [18] which of the 5 shapes a mark has (deterministic), size of a mark
@@ -603,7 +603,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14], tst_swiperecogniser [18]
+                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_swiperecogniser [18]
 ```
 
 ## 5. Milestones
@@ -852,7 +852,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–13 are done.** Milestones 14–20 are planned. Every milestone follows the rules of the
+**Milestones 0–14 are done.** Milestones 15–20 are planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -866,7 +866,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 11 | Pre-configured menu *(done)* | S | Q2, Q3 | – |
 | 12 | Main menu and settings screen (theme, language) *(done)* | M | Q1, Q8 | 10 |
 | 13 | About screen *(done)* | M | Q18 | 9, 12 |
-| 14 | Data model: guests, sessions, checks | L | Q17 | 11 |
+| 14 | Data model: guests, sessions, checks *(done)* | L | Q17 | 11 |
 | 15 | Session life cycle on the check screen | M | Q9, Q10, Q11 | 10, 14 |
 | 16 | Guest dialog | S | Q14 | 12, 14 |
 | 17 | Sessions screen (closed sessions) | M | Q13 | 15 |
@@ -1078,7 +1078,7 @@ landscape, dark theme, the very long texts scroll smoothly, links open the brows
 
 *Checkpoint: after milestone 13 a release (milestone 20) of "Phase 1.1" is possible.*
 
-### Milestone 14 – Data model: guests, sessions, checks
+### Milestone 14 – Data model: guests, sessions, checks *(done)*
 
 Goal: the persistent model of 2.4 / 3.7 and the upgrade of existing data, **without changing the visible behaviour**
 yet.
@@ -1100,6 +1100,12 @@ was deleted.
 
 **Acceptance:** the application behaves exactly as after milestone 13 (the standard check works on the new tables);
 data of an upgraded installation is intact.
+
+*Implementation notes (done):*
+- **Files:** new `src/guest.{h,cpp}` (`Guest`, gender enum, `defaultName(language)`: "Host" / "Guest"), `src/session.{h,cpp}` (`Session` with `SessionState` and the state machine `start()` / `close()`, forbidden transitions return false), `src/guestcheck.{h,cpp}` (`GuestCheck`, `CheckType`; a beer check keeps the beer as a snapshot and `beerCount`), `tests/tst_session.cpp` (28 cases); changed `database.{h,cpp}` (migration 2 → 3, CRUD of guests / sessions / checks, `currentSession()`, `currentCheck()`, `lastBeer(guestId)`), `checkmodel.{h,cpp}`. No `QML_ELEMENT` types.
+- **Schema v3:** tables `guest`, `session`, `guest_check` and `check_entry.check_id` (cascade) as in 3.10; `guest_check.menu_item_id` has `ON DELETE SET NULL`, so a deleted item keeps its snapshot and `lastBeer` returns nothing. The data upgrade is C++, not SQL: `Database::ensureCurrentSession()` (called by `open()`; joins an open transaction, so milestone 15 can close and create in one) creates the implicit guest and, when no session is open, a *New* session with one *Unknown* check; entries without a check (Phase 1) become the standard check of an *Active* session named by the date of the upgrade (Q17). The guest name is created once, in the resolved language.
+- **API change:** `checkEntries`, `insertCheckEntry` and `clearCheck` of `Database` take the check id; `CheckModel` shows the entries of one check (the current one at start, `setCheckId()` switches, which milestone 15 uses). The visible behaviour is unchanged, "Clear Check" included. `tst_database`, `tst_checkmodel`, `tst_menuseeder` were adapted to the new signatures; `CMakeLists.txt` and `tests/CMakeLists.txt` list the new files and `tst_session`.
+- **Verified:** all 11 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator an upgrade install (v2 database with 2 entries) became an active standard-check session `2026-11-15` with both entries intact, a v2 database without entries gave a *New* session, and `+` writes to the new tables.
 
 ### Milestone 15 – Session life cycle on the check screen
 
