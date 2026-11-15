@@ -124,6 +124,74 @@
     </message>
 </context>
 <context>
+    <name>GuestDialog</name>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="26"/>
+        <source>Guest</source>
+        <translation>Guest</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="73"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="81"/>
+        <source>Enter a name.</source>
+        <translation>Enter a name.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="87"/>
+        <source>Age (years)</source>
+        <translation>Age (years)</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="96"/>
+        <source>Enter the age as a whole number from 1 to 120, or leave it empty.</source>
+        <translation>Enter the age as a whole number from 1 to 120, or leave it empty.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="104"/>
+        <source>Gender</source>
+        <translation>Gender</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="108"/>
+        <source>Gender: not specified</source>
+        <translation>Gender: not specified</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="109"/>
+        <source>Gender: male</source>
+        <translation>Gender: male</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="110"/>
+        <source>Gender: female</source>
+        <translation>Gender: female</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="111"/>
+        <source>Gender: other</source>
+        <translation>Gender: other</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="118"/>
+        <source>Weight (kg)</source>
+        <translation>Weight (kg)</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="127"/>
+        <source>Enter the weight in kg from 1 to 500, or leave it empty.</source>
+        <translation>Enter the weight in kg from 1 to 500, or leave it empty.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="131"/>
+        <source>Save</source>
+        <translation>Save</translation>
+    </message>
+</context>
+<context>
     <name>ItemConfigurationDialog</name>
     <message>
         <location filename="../qml/ItemConfigurationDialog.qml" line="34"/>
@@ -236,58 +304,63 @@ Entries already on the check stay there.</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
-        <location filename="../qml/Main.qml" line="230"/>
-        <location filename="../qml/Main.qml" line="261"/>
+        <location filename="../qml/Main.qml" line="252"/>
+        <location filename="../qml/Main.qml" line="283"/>
         <source>New session</source>
         <translation>New session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="88"/>
+        <location filename="../qml/Main.qml" line="95"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="112"/>
+        <location filename="../qml/Main.qml" line="119"/>
         <source>Main menu</source>
         <translation>Main menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="123"/>
+        <location filename="../qml/Main.qml" line="130"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="128"/>
+        <location filename="../qml/Main.qml" line="135"/>
+        <source>Guest</source>
+        <translation>Guest</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="140"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="133"/>
+        <location filename="../qml/Main.qml" line="145"/>
         <source>About</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="262"/>
+        <location filename="../qml/Main.qml" line="284"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Close the current session and start a new one? A closed session cannot be re-opened.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="263"/>
+        <location filename="../qml/Main.qml" line="285"/>
         <source>Close session</source>
         <translation>Close session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="251"/>
+        <location filename="../qml/Main.qml" line="273"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="252"/>
+        <location filename="../qml/Main.qml" line="274"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="253"/>
+        <location filename="../qml/Main.qml" line="275"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
@@ -318,12 +391,12 @@ Entries already on the check stay there.</translation>
 <context>
     <name>NewSessionView</name>
     <message>
-        <location filename="../qml/NewSessionView.qml" line="25"/>
+        <location filename="../qml/NewSessionView.qml" line="24"/>
         <source>Beer check</source>
         <translation>Beer check</translation>
     </message>
     <message>
-        <location filename="../qml/NewSessionView.qml" line="32"/>
+        <location filename="../qml/NewSessionView.qml" line="31"/>
         <source>Standard check</source>
         <translation>Standard check</translation>
     </message>

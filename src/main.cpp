@@ -9,6 +9,7 @@
 #include "appsettings.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "guesteditor.h"
 #include "localization.h"
 #include "menuitemmodel.h"
 #include "menuseeder.h"
@@ -59,6 +60,7 @@ int main(int argc, char *argv[])
     MenuItemModel menuItems(&database);
     CheckModel check(&database);
     SessionController session(&database, &check);
+    GuestEditor guestEditor(&database);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
           menuItems.rowCount(), check.rowCount());
@@ -74,6 +76,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("menuItemModel"), QVariant::fromValue(&menuItems)},
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
         {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
+        {QStringLiteral("guestEditor"), QVariant::fromValue(&guestEditor)},
     });
     engine.loadFromModule("Pivnicek", "Main");
 

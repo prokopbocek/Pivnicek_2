@@ -18,7 +18,7 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, see section 5; **9–14 done**, the rest planned): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–20, see section 5; **9–16 done**, the rest planned): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
@@ -579,6 +579,7 @@ Pivnicek_2/
 │  ├─ appsettings.{h,cpp}    # [12, done] theme and language settings, persisted
 │  ├─ aboutinfo.{h,cpp}      # [13, done] versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
 │  ├─ guest.{h,cpp}          # [14, done] guest (configuration entity)
+│  ├─ guesteditor.{h,cpp}    # [16, done] reads, validates and saves the guest for the guest dialog
 │  ├─ session.{h,cpp}        # [14, done] session, its state machine, the current session
 │  ├─ guestcheck.{h,cpp}     # [14, done] check of a guest: type, entries, beer data
 │  ├─ sessionmodel.{h,cpp}   # [17] closed sessions
@@ -595,7 +596,7 @@ Pivnicek_2/
 │  ├─ SettingsScreen.qml     # [12]
 │  ├─ AboutScreen.qml        # [13, done]
 │  ├─ NewSessionView.qml     # [15] two big icons: beer check / standard check
-│  ├─ GuestDialog.qml        # [16]
+│  ├─ GuestDialog.qml        # [16, done]
 │  ├─ SessionsScreen.qml, SessionDialog.qml    # [17]
 │  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml   # [18]
 ├─ resources/icons/          # SVG icons (+ settings, info, guest, sessions, standard check [12-17])
@@ -603,7 +604,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_swiperecogniser [18]
+                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18]
 ```
 
 ## 5. Milestones
@@ -852,7 +853,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–14 are done.** Milestones 15–20 are planned. Every milestone follows the rules of the
+**Milestones 0–16 are done.** Milestones 17–20 are planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -868,7 +869,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 13 | About screen *(done)* | M | Q18 | 9, 12 |
 | 14 | Data model: guests, sessions, checks *(done)* | L | Q17 | 11 |
 | 15 | Session life cycle on the check screen *(done)* | M | Q9, Q10, Q11 | 10, 14 |
-| 16 | Guest dialog | S | Q14 | 12, 14 |
+| 16 | Guest dialog *(done)* | S | Q14 | 12, 14 |
 | 17 | Sessions screen (closed sessions) | M | Q13 | 15 |
 | 18 | Beer check | L | Q12, Q15 | 15, 16 |
 | 19 | Phase 2 polish and verification | M | – | 18 |
@@ -1130,7 +1131,7 @@ state survives a restart and a process kill in every state; the title in Czech /
 - **Decisions:** the beer check icon is shown but disabled (`NewSessionView.beerCheckAvailable`, to be switched on in milestone 18, which also adds the beer choice to the controller). Q11 stays as decided: the name is changed by tapping the title, which needs the session dialog of milestone 17, so milestone 15 has no rename yet.
 - **Verified:** all 11 desktop tests pass (`tst_session` has 5 new cases: new state, start, the full cycle three times with nothing lost, state after a restart in the New and Active state, failed transitions); Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator (Czech) an upgraded active session closed through the confirmation into the new session screen, the standard check started with the date as the title, and both states survived a process kill. *Not tried:* English, landscape, dark theme, the beer icon on a real phone. `qmllint` reports nothing for the new files (old files still have their earlier warnings).
 
-### Milestone 16 – Guest dialog
+### Milestone 16 – Guest dialog *(done)*
 
 - **`GuestDialog`** (3.9) opened from the main menu entry "Guest"; fields name, age, gender, weight with validation
   (rules of 3.9 / question Q14), decimal comma and point accepted, saved to the guest of the current session.
@@ -1141,6 +1142,11 @@ state survives a restart and a process kill in every state; the title in Czech /
 the implicit default name. Emulator: edit, restart, language change.
 
 **Acceptance:** guest data can be edited and survives a restart; invalid values are rejected with a message.
+
+*Implementation notes (done):*
+- **Files:** new `src/guesteditor.{h,cpp}` (`QML_ELEMENT` `GuestEditor`, uncreatable, created in `main.cpp` and handed to `Main.qml` as the required property `guestEditor`; `guest()`, `validate()` / `save()` with the `InvalidField` flags, `parse()` reusing `ItemData::toOptionalInt` / `toOptionalDouble`), `qml/GuestDialog.qml`, `resources/icons/guest.svg`, `tests/tst_guest.cpp`; changed `Main.qml` (main menu entry "Guest" / "Host" with the person icon, `openGuest()`; Save pops back to the check screen), `Icons.qml`, both `.ts` files.
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** `guesteditor.{h,cpp}` in `PIVNICEK_CORE_SOURCES`, `GuestDialog.qml` in `QML_FILES`, icon `guest`; `tst_guest` registered. Rules as in 3.9: only the name is required, age 1–120, weight 1–500 kg (comma or point), gender 0–3; the guest saved is the one of the current session.
+- **Verified:** all 12 desktop tests pass (`tst_guest`: 35 cases incl. persistence across reopen and across a closed session); Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for `GuestDialog.qml`. On the emulator (Czech) the menu entry opens the dialog, age 150 shows the localized error, valid values save, and they are still there after the process was killed and restarted. *Not tried:* English, landscape, dark theme.
 
 ### Milestone 17 – Sessions screen (closed sessions)
 

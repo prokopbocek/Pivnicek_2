@@ -24,6 +24,7 @@ ApplicationWindow {
     required property MenuItemModel menuItemModel
     required property CheckModel checkModel
     required property SessionController sessionController
+    required property GuestEditor guestEditor
 
 
     // The Android back button is delivered to the focused item. After a page with the focus is closed (or a
@@ -43,6 +44,12 @@ ApplicationWindow {
     function openSettings() {
         if (stack.depth === 1)
             stack.push(settingsScreen)
+    }
+
+    // Opens the guest dialog (from the check screen)
+    function openGuest() {
+        if (stack.depth === 1)
+            stack.push(guestDialog)
     }
 
     // Opens the About screen (from the check screen)
@@ -125,6 +132,11 @@ ApplicationWindow {
                         onTriggered: root.openMenuConfiguration()
                     }
                     MenuItem {
+                        text: qsTr("Guest")
+                        icon.source: Icons.guest
+                        onTriggered: root.openGuest()
+                    }
+                    MenuItem {
                         text: qsTr("Settings")
                         icon.source: Icons.settings
                         onTriggered: root.openSettings()
@@ -199,6 +211,16 @@ ApplicationWindow {
 
         SettingsScreen {
             appSettings: root.appSettings
+        }
+    }
+
+    // Save returns to the check screen
+    Component {
+        id: guestDialog
+
+        GuestDialog {
+            guestEditor: root.guestEditor
+            onFinished: stack.pop()
         }
     }
 
