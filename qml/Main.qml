@@ -18,6 +18,7 @@ ApplicationWindow {
     readonly property string appName: qsTr("Pivníček 2.0")
 
     // Created in C++ (main.cpp)
+    required property AppSettings appSettings
     required property MenuItemModel menuItemModel
     required property CheckModel checkModel
 
@@ -35,6 +36,12 @@ ApplicationWindow {
             stack.push(menuConfigurationScreen)
     }
 
+    // Opens the settings screen (from the check screen)
+    function openSettings() {
+        if (stack.depth === 1)
+            stack.push(settingsScreen)
+    }
+
     // Opens the item configuration dialog of the item with the given id, or of a new item for -1
     function openItemConfiguration(itemId) {
         stack.push(itemConfigurationDialog, {itemId: itemId})
@@ -48,15 +55,15 @@ ApplicationWindow {
             stack.pop()
     }
 
-    // Light / dark follows the system setting
-    Material.theme: Material.System
+    // Light / dark: the choice of the settings screen, otherwise the system (Style.dark follows both)
+    Material.theme: Style.dark ? Material.Dark : Material.Light
     Material.primary: Material.Amber
     Material.accent: Material.Amber
 
     // Shows the application name on the check and the title of the page on the other screens
     header: ToolBar {
         // Dark amber in dark mode, so it matches the light system status bar icons
-        Material.primary: Qt.styleHints.colorScheme === Qt.Dark ? Style.darkToolBar : Material.Amber
+        Material.primary: Style.dark ? Style.darkToolBar : Material.Amber
 
         RowLayout {
             anchors.fill: parent
@@ -107,6 +114,11 @@ ApplicationWindow {
                         icon.source: Icons.edit
                         onTriggered: root.openMenuConfiguration()
                     }
+                    MenuItem {
+                        text: qsTr("Settings")
+                        icon.source: Icons.settings
+                        onTriggered: root.openSettings()
+                    }
                 }
             }
         }
@@ -153,6 +165,14 @@ ApplicationWindow {
             onAddRequested: root.openItemConfiguration(-1)
             onEditRequested: itemId => root.openItemConfiguration(itemId)
             onGoToCheckRequested: stack.pop(null)
+        }
+    }
+
+    Component {
+        id: settingsScreen
+
+        SettingsScreen {
+            appSettings: root.appSettings
         }
     }
 

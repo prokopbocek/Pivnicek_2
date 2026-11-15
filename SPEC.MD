@@ -18,7 +18,7 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, see section 5; **9–11 done**, the rest planned): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–20, see section 5; **9–12 done**, the rest planned): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
@@ -111,7 +111,7 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   **Czech if the system language is Czech, English otherwise.** The user can override it in the settings screen
   (3.5), and the choice is remembered. The default `QLocale` follows the chosen language, so numbers are formatted
   accordingly. *(Phase 1, milestones 0–8, implemented "English if the system language is English, Czech
-  otherwise"; milestone 12 changes this, see question Q1 in section 6.)*
+  otherwise"; milestone 12 changed this, see question Q1 in section 6.)*
 - A milestone is not "done" if it adds UI text that is missing from either `.ts` file.
 - The application name is **"Pivníček 2.0"** in both languages. The `.ts` files must contain correct Czech
   diacritics (UTF-8 everywhere).
@@ -576,7 +576,7 @@ Pivnicek_2/
 │  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
 │  ├─ menuseeder.{h,cpp}     # [11, done] the pre-configured menu, created once
-│  ├─ appsettings.{h,cpp}    # [12] theme and language settings, persisted
+│  ├─ appsettings.{h,cpp}    # [12, done] theme and language settings, persisted
 │  ├─ guest.{h,cpp}          # [14] guest (configuration entity)
 │  ├─ session.{h,cpp}        # [14] session, its state machine, the current session
 │  ├─ guestcheck.{h,cpp}     # [14] check of a guest: type, entries, beer data
@@ -602,7 +602,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11, done], tst_settings [12], tst_session [14], tst_swiperecogniser [18]
+                             # tst_menuseeder [11, done], tst_settings [12, done], tst_session [14], tst_swiperecogniser [18]
 ```
 
 ## 5. Milestones
@@ -851,7 +851,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–11 are done.** Milestones 12–20 are planned. Every milestone follows the rules of the
+**Milestones 0–12 are done.** Milestones 13–20 are planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -863,7 +863,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 9  | Licence compliance groundwork (package contents, licence texts, audit) *(done)* | M | Q18 (terms) | – |
 | 10 | Terminology and the changed behaviour of the check screen *(done)* | M | Q4, Q5, Q6, Q7 | – |
 | 11 | Pre-configured menu *(done)* | S | Q2, Q3 | – |
-| 12 | Main menu and settings screen (theme, language) | M | Q1, Q8 | 10 |
+| 12 | Main menu and settings screen (theme, language) *(done)* | M | Q1, Q8 | 10 |
 | 13 | About screen | M | Q18 | 9, 12 |
 | 14 | Data model: guests, sessions, checks | L | Q17 | 11 |
 | 15 | Session life cycle on the check screen | M | Q9, Q10, Q11 | 10, 14 |
@@ -1013,7 +1013,7 @@ install does not change the existing menu.
   Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator an upgrade install kept its 1 item (log: "1 configured
   item(s)"), and a clean install showed the 12 items (English names) in the Menu screen.
 
-### Milestone 12 – Main menu and settings screen
+### Milestone 12 – Main menu and settings screen *(done)*
 
 - **`AppSettings`** (stored in `setting`): `theme` (system / light / dark) and `language` (system / cs / en).
 - **Language rule (3.5, 2.1):** `resolveLanguage(systemLanguage, setting)` is a pure function: *setting cs / en wins;
@@ -1030,6 +1030,28 @@ theme change at once and are remembered after a restart; with the system set to 
 
 **Acceptance:** Czech system → Czech; English or other system → English; overrides win and persist; theme override
 works in light and dark.
+
+*Implementation notes (done):*
+- **Files:** new `src/appsettings.{h,cpp}` (`QML_ELEMENT` `AppSettings`, uncreatable, created in `main.cpp` and handed to
+  `Main.qml` as the required property `appSettings`; properties `theme` "system" / "light" / "dark" and `language`
+  "system" / "cs" / "en", stored in the `setting` table; static `resolveLanguage(systemLanguage, setting)`),
+  `qml/SettingsScreen.qml`, `resources/icons/settings.svg` (own gear icon), `tests/tst_settings.cpp`; changed
+  `localization.{h,cpp}` (`setSettings()`; `apply()` uses `resolveLanguage` and runs again when the setting changes),
+  `main.cpp` (opens the database first, then settings → language, theme, seeder), `Main.qml` (main menu entry
+  "Settings", `Material.theme` from `Style.dark`), `Icons.qml`.
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** `appsettings.{h,cpp}` in `PIVNICEK_CORE_SOURCES`, `SettingsScreen.qml` and
+  the `settings` icon added, `tst_settings` registered; `.ts` files updated (Czech: Nastavení, Motiv, Jazyk, Podle systému,
+  Světlý, Tmavý); `tst_translations` allows "Čeština" and "English" to be the same in both languages.
+- **Rules:** Czech only when the system language is Czech (`cs`, `cs_CZ`), English for everything else (also an empty
+  system language); "cs" / "en" override it; an unknown stored value means *system*. The default `QLocale` follows the
+  language (Czech, the system English locale, or `en_US` on a non-English system). The theme is an override of the
+  system colour scheme (`QStyleHints::setColorScheme`, `Unknown` gives it back to the system), so `Qt.styleHints`,
+  `Style.dark`, the Material theme and the app bar follow it and a change of the system theme still works for *system*.
+- **Verified:** 9 desktop tests pass (`tst_settings`: 24 rows of `resolveLanguage`, persistence, unknown values);
+  Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator (English system) Settings opens from the main menu,
+  Dark and Čeština apply at once (the app bar and all texts change), both survive a restart, and *System default* returns
+  to the light / English look. *Not tried on the emulator:* a Czech or German system language (covered by the unit tests
+  of `resolveLanguage`).
 
 ### Milestone 13 – About screen
 

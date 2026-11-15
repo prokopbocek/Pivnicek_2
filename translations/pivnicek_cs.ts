@@ -147,48 +147,53 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <translation>Pivníček 2.0</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="71"/>
+        <location filename="../qml/Main.qml" line="78"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="95"/>
+        <location filename="../qml/Main.qml" line="102"/>
         <source>Main menu</source>
         <translation>Hlavní nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="106"/>
+        <location filename="../qml/Main.qml" line="113"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="178"/>
-        <location filename="../qml/Main.qml" line="209"/>
+        <location filename="../qml/Main.qml" line="118"/>
+        <source>Settings</source>
+        <translation>Nastavení</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="198"/>
+        <location filename="../qml/Main.qml" line="229"/>
         <source>Clear Check</source>
         <translation>Vymazat účet</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="200"/>
+        <location filename="../qml/Main.qml" line="220"/>
         <source>Remove item</source>
         <translation>Odebrat položku</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="201"/>
+        <location filename="../qml/Main.qml" line="221"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Chcete odebrat „%1“ z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="202"/>
+        <location filename="../qml/Main.qml" line="222"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="210"/>
+        <location filename="../qml/Main.qml" line="230"/>
         <source>Remove all items from the check?</source>
         <translation>Odebrat všechny položky z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="211"/>
+        <location filename="../qml/Main.qml" line="231"/>
         <source>Clear</source>
         <translation>Vymazat</translation>
     </message>
@@ -227,6 +232,50 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <location filename="../src/numberformat.cpp" line="51"/>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
+    </message>
+</context>
+<context>
+    <name>SettingsScreen</name>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="17"/>
+        <source>Settings</source>
+        <translation>Nastavení</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="65"/>
+        <source>Theme</source>
+        <translation>Motiv</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="68"/>
+        <location filename="../qml/SettingsScreen.qml" line="90"/>
+        <source>System default</source>
+        <translation>Podle systému</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="74"/>
+        <source>Light</source>
+        <translation>Světlý</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="80"/>
+        <source>Dark</source>
+        <translation>Tmavý</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="87"/>
+        <source>Language</source>
+        <translation>Jazyk</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="97"/>
+        <source>Čeština</source>
+        <translation>Čeština</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="103"/>
+        <source>English</source>
+        <translation>English</translation>
     </message>
 </context>
 </TS>

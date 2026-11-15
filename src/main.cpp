@@ -4,12 +4,30 @@
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
+#include <QStyleHints>
 
+#include "appsettings.h"
 #include "checkmodel.h"
 #include "database.h"
 #include "localization.h"
 #include "menuitemmodel.h"
 #include "menuseeder.h"
+
+namespace {
+
+// Light / dark override of the system colour scheme ("system" gives the choice back to the system). Qt.styleHints,
+// the Material style and Style.dark all follow it.
+void applyTheme(const QString &theme)
+{
+    Qt::ColorScheme scheme = Qt::ColorScheme::Unknown;
+    if (theme == QLatin1String("light"))
+        scheme = Qt::ColorScheme::Light;
+    else if (theme == QLatin1String("dark"))
+        scheme = Qt::ColorScheme::Dark;
+    QGuiApplication::styleHints()->setColorScheme(scheme);
+}
+
+} // namespace
 
 int main(int argc, char *argv[])
 {
@@ -18,15 +36,22 @@ int main(int argc, char *argv[])
     QGuiApplication::setApplicationName(QStringLiteral("Pivnicek2"));
     QGuiApplication::setApplicationDisplayName(QStringLiteral("Pivníček 2.0"));
 
-    Localization localization(app);
-    localization.apply();
-    app.installEventFilter(&localization); // switches the language when the system language changes
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
-    // The database and the models must outlive the QML engine
+    // The database, the settings and the models must outlive the QML engine
     Database database(Database::defaultPath());
     if (!database.open())
         qCritical("Cannot open the database %s: %s", qPrintable(database.path()), qPrintable(database.lastError()));
+
+    // The settings choose the language and the theme (what is not set follows the system)
+    AppSettings settings(&database);
+    Localization localization(app);
+    localization.setSettings(&settings);
+    localization.apply();
+    app.installEventFilter(&localization); // switches the language when the system language changes
+    applyTheme(settings.theme());
+    QObject::connect(&settings, &AppSettings::themeChanged, &settings, [&settings] { applyTheme(settings.theme()); });
+
     // First start only: the pre-configured menu, in the language of the first start. Before the model reads the items.
     if (database.isOpen() && !MenuSeeder::seed(database, localization.language()))
         qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
@@ -43,6 +68,7 @@ int main(int argc, char *argv[])
         &app, [] { QCoreApplication::exit(-1); },
         Qt::QueuedConnection);
     engine.setInitialProperties({
+        {QStringLiteral("appSettings"), QVariant::fromValue(&settings)},
         {QStringLiteral("menuItemModel"), QVariant::fromValue(&menuItems)},
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
     });

@@ -29,6 +29,8 @@ set(PIVNICEK_CORE_SOURCES
     src/checkmodel.cpp
     src/menuseeder.h
     src/menuseeder.cpp
+    src/appsettings.h
+    src/appsettings.cpp
     src/numberformat.h
     src/numberformat.cpp
     src/haptics.h
@@ -43,7 +45,7 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
@@ -69,6 +71,7 @@ qt_add_qml_module(pivnicek
         qml/ItemPickerDialog.qml
         qml/MenuConfigurationScreen.qml
         qml/ItemConfigurationDialog.qml
+        qml/SettingsScreen.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
     SOURCES

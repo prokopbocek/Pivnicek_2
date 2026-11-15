@@ -1,0 +1,155 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#include "appsettings.h"
+#include "database.h"
+
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+class TstSettings : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init() { QVERIFY(m_dir.isValid()); m_path = m_dir.filePath(QStringLiteral("test.db")); }
+    void cleanup() { QFile::remove(m_path); }
+
+    void resolveLanguage_data()
+    {
+        QTest::addColumn<QString>("system");
+        QTest::addColumn<QString>("setting");
+        QTest::addColumn<QString>("expected");
+
+        // The system decides: Czech only for a Czech system
+        QTest::newRow("cs") << "cs" << "system" << "cs";
+        QTest::newRow("cs_CZ") << "cs_CZ" << "system" << "cs";
+        QTest::newRow("cs-CZ") << "cs-CZ" << "system" << "cs";
+        QTest::newRow("CS_cz") << "CS_cz" << "system" << "cs";
+        QTest::newRow("sk") << "sk" << "system" << "en";
+        QTest::newRow("sk_SK") << "sk_SK" << "system" << "en";
+        QTest::newRow("csb") << "csb" << "system" << "en";
+        QTest::newRow("en_US") << "en_US" << "system" << "en";
+        QTest::newRow("en_GB") << "en_GB" << "system" << "en";
+        QTest::newRow("de") << "de" << "system" << "en";
+        QTest::newRow("empty") << "" << "system" << "en";
+        QTest::newRow("C") << "C" << "system" << "en";
+
+        // An explicit choice wins
+        QTest::newRow("cs, force en") << "cs_CZ" << "en" << "en";
+        QTest::newRow("de, force cs") << "de" << "cs" << "cs";
+        QTest::newRow("empty, force cs") << "" << "cs" << "cs";
+        QTest::newRow("en_US, force cs") << "en_US" << "cs" << "cs";
+        QTest::newRow("cs, force cs") << "cs_CZ" << "cs" << "cs";
+
+        // An unknown setting is the system
+        QTest::newRow("cs, unknown") << "cs_CZ" << "fr" << "cs";
+        QTest::newRow("de, unknown") << "de" << "fr" << "en";
+        QTest::newRow("de, empty setting") << "de" << "" << "en";
+    }
+
+    void resolveLanguage()
+    {
+        QFETCH(QString, system);
+        QFETCH(QString, setting);
+        QFETCH(QString, expected);
+        QCOMPARE(AppSettings::resolveLanguage(system, setting), expected);
+    }
+
+    void defaultsAreSystem()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        AppSettings settings(&db);
+        QCOMPARE(settings.theme(), QStringLiteral("system"));
+        QCOMPARE(settings.language(), QStringLiteral("system"));
+    }
+
+    void bothSettingsPersist()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            AppSettings settings(&db);
+            QSignalSpy themeSpy(&settings, &AppSettings::themeChanged);
+            QSignalSpy languageSpy(&settings, &AppSettings::languageChanged);
+            settings.setTheme(QStringLiteral("dark"));
+            settings.setLanguage(QStringLiteral("cs"));
+            QCOMPARE(settings.theme(), QStringLiteral("dark"));
+            QCOMPARE(settings.language(), QStringLiteral("cs"));
+            QCOMPARE(themeSpy.count(), 1);
+            QCOMPARE(languageSpy.count(), 1);
+
+            // The same value again is not a change
+            settings.setTheme(QStringLiteral("dark"));
+            settings.setLanguage(QStringLiteral("cs"));
+            QCOMPARE(themeSpy.count(), 1);
+            QCOMPARE(languageSpy.count(), 1);
+        }
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            AppSettings settings(&db);
+            QCOMPARE(settings.theme(), QStringLiteral("dark"));
+            QCOMPARE(settings.language(), QStringLiteral("cs"));
+
+            // Back to the system: stored, too
+            settings.setTheme(QStringLiteral("system"));
+            settings.setLanguage(QStringLiteral("en"));
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        AppSettings settings(&db);
+        QCOMPARE(settings.theme(), QStringLiteral("system"));
+        QCOMPARE(settings.language(), QStringLiteral("en"));
+        QCOMPARE(db.setting(AppSettings::themeKey()), std::optional<QString>(QStringLiteral("system")));
+    }
+
+    void unknownStoredValuesFallBackToSystem()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(db.setSetting(AppSettings::themeKey(), QStringLiteral("blue")));
+        QVERIFY(db.setSetting(AppSettings::languageKey(), QStringLiteral("fr")));
+        AppSettings settings(&db);
+        QCOMPARE(settings.theme(), QStringLiteral("system"));
+        QCOMPARE(settings.language(), QStringLiteral("system"));
+    }
+
+    void unknownValuesAreNotAccepted()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        AppSettings settings(&db);
+        settings.setTheme(QStringLiteral("light"));
+        settings.setLanguage(QStringLiteral("en"));
+
+        // An unknown value means "system"
+        QSignalSpy themeSpy(&settings, &AppSettings::themeChanged);
+        settings.setTheme(QStringLiteral("blue"));
+        settings.setLanguage(QStringLiteral("fr"));
+        QCOMPARE(settings.theme(), QStringLiteral("system"));
+        QCOMPARE(settings.language(), QStringLiteral("system"));
+        QCOMPARE(themeSpy.count(), 1);
+        QCOMPARE(db.setting(AppSettings::themeKey()), std::optional<QString>(QStringLiteral("system")));
+        QCOMPARE(db.setting(AppSettings::languageKey()), std::optional<QString>(QStringLiteral("system")));
+    }
+
+    void settingsDoNotTouchTheMenuSeededFlag()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(db.setSetting(QStringLiteral("menu_seeded"), QStringLiteral("1")));
+        AppSettings settings(&db);
+        settings.setLanguage(QStringLiteral("cs"));
+        QCOMPARE(db.setting(QStringLiteral("menu_seeded")), std::optional<QString>(QStringLiteral("1")));
+    }
+
+private:
+    QTemporaryDir m_dir;
+    QString m_path;
+};
+
+QTEST_GUILESS_MAIN(TstSettings)
+#include "tst_settings.moc"

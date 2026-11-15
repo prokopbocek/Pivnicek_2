@@ -140,9 +140,10 @@ QSet<QString> textsInSources()
     return found;
 }
 
-// Texts that are the same in Czech and in the source language (names, abbreviations)
-const QSet<QString> sameInCzech = {QStringLiteral("OK"), QStringLiteral("Menu"),
-                                     QStringLiteral("Pivníček 2.0")};
+// Texts that are the same in Czech and in the source language (names, abbreviations); the names of the languages
+// are written in the language itself
+const QSet<QString> sameInCzech = {QStringLiteral("OK"), QStringLiteral("Menu"), QStringLiteral("Pivníček 2.0"),
+                                     QStringLiteral("Čeština"), QStringLiteral("English")};
 
 } // namespace
 

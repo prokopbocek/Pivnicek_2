@@ -1,0 +1,18 @@
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
+  <!-- Settings (gear: a ring with eight teeth). Monochrome, tinted by the control. -->
+  <g fill="none" stroke="#000" stroke-width="3">
+    <circle cx="12" cy="12" r="5.5"/>
+    <g stroke-width="3.4">
+      <line x1="12" y1="4.6" x2="12" y2="1.8"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(45 12 12)"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(90 12 12)"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(135 12 12)"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(180 12 12)"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(225 12 12)"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(270 12 12)"/>
+      <line x1="12" y1="4.6" x2="12" y2="1.8" transform="rotate(315 12 12)"/>
+    </g>
+  </g>
+</svg>

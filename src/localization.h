@@ -6,13 +6,15 @@
 #include <QObject>
 #include <QString>
 
+class AppSettings;
 class QCoreApplication;
 class QQmlEngine;
 class QTranslator;
 
 // Picks the UI language and installs the matching translator.
-// English is used when the system language is English, otherwise Czech (the default language).
-// When Czech is used, the default locale is also set to Czech so numbers are formatted accordingly (4,7 %).
+// The language setting (AppSettings) wins; "system" gives Czech if the system language is Czech, otherwise English
+// (AppSettings::resolveLanguage). The default locale follows the language, so numbers are formatted accordingly
+// (4,7 % in Czech, 4.7% in English). A change of the setting is applied at once.
 //
 // Install it as an event filter of the application: when the system language changes while the application is
 // running (QEvent::LocaleChange), the language is switched on the spot.
@@ -26,7 +28,10 @@ public:
     // The QML engine is retranslated when the language changes at run time
     void setEngine(QQmlEngine *engine);
 
-    // Picks the language from the system language and installs its translator
+    // The language setting; apply() runs again whenever it changes
+    void setSettings(AppSettings *settings);
+
+    // Picks the language from the setting / the system language and installs its translator
     void apply();
 
     // The active UI language: "cs" or "en" (empty before apply())
@@ -38,6 +43,7 @@ protected:
 private:
     QCoreApplication &m_app;
     QQmlEngine *m_engine = nullptr;
+    AppSettings *m_settings = nullptr;
     QTranslator *m_translator = nullptr;
     QString m_language;
     bool m_applying = false;
