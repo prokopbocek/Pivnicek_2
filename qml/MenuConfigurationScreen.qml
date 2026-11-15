@@ -6,7 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The configured items: tap an item to edit it, the "+" button at the end adds a new one
+// The menu configuration screen: tap an item to edit it, the "+" button at the end adds a new one
 Page {
     id: root
 
@@ -14,11 +14,27 @@ Page {
 
     signal addRequested()
     signal editRequested(int itemId)
+    // The "Go to check" button was pressed
+    signal goToCheckRequested()
 
-    title: qsTr("Menu Configuration")
+    // The same word in Czech and in English
+    title: qsTr("Menu")
 
     leftPadding: SafeArea.margins.left
     rightPadding: SafeArea.margins.right
+
+    footer: Pane {
+        leftPadding: 12 + SafeArea.margins.left
+        rightPadding: 12 + SafeArea.margins.right
+        bottomPadding: 12 + SafeArea.margins.bottom
+
+        Button {
+            width: parent.width
+            text: qsTr("Go to check")
+            implicitHeight: Style.touchTarget
+            onClicked: root.goToCheckRequested()
+        }
+    }
 
     ListView {
         id: list
@@ -26,7 +42,6 @@ Page {
         anchors.fill: parent
         clip: true
         model: root.menuItemModel
-        bottomMargin: SafeArea.margins.bottom
 
         ScrollBar.vertical: ScrollBar {}
 

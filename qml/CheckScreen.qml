@@ -5,7 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 
-// The check: a list of rows followed by an empty row with the "+" button
+// The check screen: a list of entries followed by an empty row with the "+" button
 ListView {
     id: root
 
@@ -17,6 +17,9 @@ ListView {
     signal removeRequested(int row, string name)
 
     clip: true
+    // No bounce / overscroll; the screen moves only when the entries do not fit on it
+    boundsBehavior: Flickable.StopAtBounds
+    interactive: contentHeight > height
     model: checkModel
     // Keep the rows out of a display cutout / rounded corner at the sides (landscape)
     leftMargin: SafeArea.margins.left
@@ -33,7 +36,7 @@ ListView {
         }
     }
 
-    delegate: CheckRow {
+    delegate: EntryRow {
         width: ListView.view.width - ListView.view.leftMargin - ListView.view.rightMargin
         onIncrementRequested: root.checkModel.increment(index)
         onDecrementRequested: root.checkModel.decrement(index)

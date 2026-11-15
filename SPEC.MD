@@ -861,7 +861,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | # | Milestone | Size | Needs (questions) | Depends on |
 |---|-----------|------|-------------------|------------|
 | 9  | Licence compliance groundwork (package contents, licence texts, audit) *(done)* | M | Q18 (terms) | – |
-| 10 | Terminology and the changed behaviour of the check screen | M | Q4, Q5, Q6, Q7 | – |
+| 10 | Terminology and the changed behaviour of the check screen *(done)* | M | Q4, Q5, Q6, Q7 | – |
 | 11 | Pre-configured menu | S | Q2, Q3 | – |
 | 12 | Main menu and settings screen (theme, language) | M | Q1, Q8 | 10 |
 | 13 | About screen | M | Q18 | 9, 12 |
@@ -935,7 +935,7 @@ when a forbidden component is added); the application still starts and works.
   requests no permission; all 7 desktop tests pass.
 - Note for running `build.ps1` from a shell that has no `PATHEXT` / `ComSpec` (e.g. some automation tools): Windows
   PowerShell then cannot start native programs and reports an empty exit code; set both variables.
-### Milestone 10 – Terminology and the changed behaviour of the check screen
+### Milestone 10 – Terminology and the changed behaviour of the check screen *(done)*
 
 Goal: the changes listed under *Changes to current behavior* in the Phase 2 document (3.2, 3.3).
 
@@ -959,6 +959,25 @@ Goal: the changes listed under *Changes to current behavior* in the Phase 2 docu
 emulator: all navigation paths, no overscroll with few entries, scrolling still works with many entries.
 
 **Acceptance:** the behaviour of 3.2 and 3.3 verified on the emulator in Czech and English; all earlier tests pass.
+
+*Implementation notes (done):*
+- **Renames** (`git mv`, `CMakeLists.txt` `QML_FILES` and the translation contexts updated): `CheckPage` →
+  `CheckScreen`, `CheckRow` → `EntryRow`, `MenuConfigPage` → `MenuConfigurationScreen`, `ItemEditForm` →
+  `ItemConfigurationDialog`. No new C++ / `QML_ELEMENT` types.
+- **Texts:** the title of the menu configuration screen and the main menu entry are "Menu" (Czech: "Menu"); the
+  accessible name of the hamburger button is now "Main menu" / "Hlavní nabídka"; new text "Go to check" /
+  "Přejít na účet"; the delete message of the item configuration dialog says "Entries already on the check stay
+  there." (`tst_translations` allows "Menu" to be the same in Czech).
+- **Check model:** `CheckModel::addMenuItem` creates an entry with counter 0; `decrement` removes the entry at 0
+  (no confirmation, Q7); the "−" button is always enabled. `tst_checkmodel` rewritten for the new rules
+  (`newEntryStartsWithCounterZero`, `decrementAtZeroRemovesTheEntry`, persistence); all 7 desktop tests pass.
+- **Navigation (`Main.qml`):** `goBack()` is used by the toolbar arrow and the Android back button; a page with
+  `backGoesToCheck` (the item configuration dialog) pops to the check screen, other pages one level; Save / Delete
+  pop one level; "Go to check" (a footer of the menu configuration screen) pops to the check screen.
+  `CheckScreen`: `boundsBehavior: StopAtBounds`, `interactive` only when the content is higher than the view.
+  Verified on the emulator (English): menu → dialog → back → check; Save → menu screen; "Go to check"; new entry
+  at 0; "−" at 0 removes it; no bounce with few entries; 12 entries scroll. Czech texts are guarded by
+  `tst_translations` (not looked at on the emulator).
 
 ### Milestone 11 – Pre-configured menu
 

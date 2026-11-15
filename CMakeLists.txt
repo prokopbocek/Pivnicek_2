@@ -56,8 +56,8 @@ qt_add_qml_module(pivnicek
     VERSION 1.0
     QML_FILES
         qml/Main.qml
-        qml/CheckPage.qml
-        qml/CheckRow.qml
+        qml/CheckScreen.qml
+        qml/EntryRow.qml
         qml/ConfirmDialog.qml
         qml/Icons.qml
         qml/Style.qml
@@ -65,8 +65,8 @@ qt_add_qml_module(pivnicek
         qml/DialogButton.qml
         qml/ItemSummary.qml
         qml/ItemPickerDialog.qml
-        qml/MenuConfigPage.qml
-        qml/ItemEditForm.qml
+        qml/MenuConfigurationScreen.qml
+        qml/ItemConfigurationDialog.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
     SOURCES

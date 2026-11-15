@@ -59,7 +59,7 @@ private slots:
         QCOMPARE(check.property("count").toInt(), 0);
     }
 
-    void addMenuItemAppendsRowWithCounterOne()
+    void newEntryStartsWithCounterZero()
     {
         CheckModel check(m_db);
         QSignalSpy inserted(&check, &QAbstractItemModel::rowsInserted);
@@ -77,7 +77,8 @@ private slots:
         QCOMPARE(check.data(index, CheckModel::PriceRole).toDouble(), 40.0);
         QCOMPARE(check.data(index, CheckModel::VolumeMlRole).toInt(), 500);
         QCOMPARE(check.data(index, CheckModel::AlcoholRole).toDouble(), 4.0);
-        QCOMPARE(check.data(index, CheckModel::CountRole).toInt(), 1);
+        QCOMPARE(check.data(index, CheckModel::CountRole).toInt(), 0);
+        QCOMPARE(m_db->checkEntries().first().count, 0);
         QCOMPARE(check.roleNames().value(CheckModel::CountRole), QByteArray("count"));
     }
 
@@ -97,8 +98,8 @@ private slots:
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Cola"), QStringLiteral("Kozel")}));
         // independent counters
         QVERIFY(check.increment(0));
-        QCOMPARE(counter(check, 0), 2);
-        QCOMPARE(counter(check, 2), 1);
+        QCOMPARE(counter(check, 0), 1);
+        QCOMPARE(counter(check, 2), 0);
     }
 
     void incrementAndDecrement()
@@ -109,27 +110,38 @@ private slots:
 
         QVERIFY(check.increment(0));
         QVERIFY(check.increment(0));
+        QVERIFY(check.increment(0));
         QCOMPARE(counter(check, 0), 3);
-        QCOMPARE(changed.count(), 2);
+        QCOMPARE(changed.count(), 3);
         QCOMPARE(changed.first().at(2).value<QList<int>>(), QList<int>{CheckModel::CountRole});
 
         QVERIFY(check.decrement(0));
         QCOMPARE(counter(check, 0), 2);
+        QCOMPARE(check.rowCount(), 1); // above 0 the entry stays
+        QCOMPARE(m_db->checkEntries().first().count, 2);
     }
 
-    void counterStopsAtZeroAndRowStays()
+    void decrementAtZeroRemovesTheEntry()
     {
         CheckModel check(m_db);
         check.addMenuItem(m_kozel);
+        check.addMenuItem(m_cola);
+        QVERIFY(check.increment(0));
         QVERIFY(check.decrement(0));
         QCOMPARE(counter(check, 0), 0);
-        QSignalSpy changed(&check, &QAbstractItemModel::dataChanged);
-        QVERIFY(!check.decrement(0)); // already 0
-        QCOMPARE(counter(check, 0), 0);
-        QCOMPARE(changed.count(), 0);
-        QCOMPARE(check.rowCount(), 1); // the row is not removed
-        QVERIFY(check.increment(0));
-        QCOMPARE(counter(check, 0), 1);
+        QCOMPARE(check.rowCount(), 2); // 1 -> 0 does not remove the entry
+
+        QSignalSpy removed(&check, &QAbstractItemModel::rowsRemoved);
+        QSignalSpy countChanged(&check, &CheckModel::countChanged);
+        QVERIFY(check.decrement(0)); // at 0 the entry is removed
+        QCOMPARE(removed.count(), 1);
+        QCOMPARE(countChanged.count(), 1);
+        QCOMPARE(names(check), QStringList{QStringLiteral("Cola")});
+        QCOMPARE(m_db->checkEntries().size(), 1);
+
+        QVERIFY(check.decrement(0)); // the last entry too
+        QCOMPARE(check.rowCount(), 0);
+        QVERIFY(!check.decrement(0)); // nothing left
     }
 
     void invalidRowsAreRejected()
@@ -139,6 +151,7 @@ private slots:
         QVERIFY(!check.increment(1));
         QVERIFY(!check.increment(-1));
         QVERIFY(!check.decrement(5));
+        QVERIFY(!check.decrement(-1));
         QVERIFY(!check.remove(1));
         QCOMPARE(check.rowCount(), 1);
     }
@@ -183,8 +196,10 @@ private slots:
             check.addMenuItem(m_kozel);
             check.increment(1);
             check.increment(1);
-            check.decrement(2);
-            check.remove(0);
+            check.increment(1);
+            check.increment(2);
+            check.decrement(2); // 1 -> 0
+            check.decrement(0); // 0 -> removed
         }
         // a completely new database connection and models, as after an application restart
         delete m_menu;
@@ -197,6 +212,7 @@ private slots:
         QCOMPARE(names(check), (QStringList{QStringLiteral("Guláš"), QStringLiteral("Kozel")}));
         QCOMPARE(counter(check, 0), 3);
         QCOMPARE(counter(check, 1), 0);
+        QCOMPARE(check.rowCount(), 2);
     }
 
     void editingMenuItemDoesNotChangeTheCheck()
@@ -225,7 +241,7 @@ private slots:
         QCOMPARE(check.data(check.index(0, 0), CheckModel::MenuItemIdRole).toLongLong(), -1);
         QCOMPARE(check.data(check.index(1, 0), CheckModel::MenuItemIdRole).toLongLong(), m_cola);
         QVERIFY(check.increment(0)); // the row still works
-        QCOMPARE(counter(check, 0), 2);
+        QCOMPARE(counter(check, 0), 1);
     }
 
 private:

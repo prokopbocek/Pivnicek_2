@@ -29,15 +29,23 @@ ApplicationWindow {
             Qt.callLater(() => stack.forceActiveFocus())
     }
 
-    // Opens the Menu Configuration screen (if it is not open yet)
+    // Opens the menu configuration screen (if it is not open yet)
     function openMenuConfiguration() {
         if (stack.depth === 1)
-            stack.push(menuConfigPage)
+            stack.push(menuConfigurationScreen)
     }
 
-    // Opens the form of the item with the given id, or the form of a new item for -1
-    function openItemEditor(itemId) {
-        stack.push(itemEditorPage, {itemId: itemId})
+    // Opens the item configuration dialog of the item with the given id, or of a new item for -1
+    function openItemConfiguration(itemId) {
+        stack.push(itemConfigurationDialog, {itemId: itemId})
+    }
+
+    // Back from a screen: the item configuration dialog goes to the check screen, the others one level up
+    function goBack() {
+        if (stack.depth > 1 && stack.currentItem && stack.currentItem.backGoesToCheck)
+            stack.pop(null)
+        else if (stack.depth > 1)
+            stack.pop()
     }
 
     // Light / dark follows the system setting
@@ -61,7 +69,7 @@ ApplicationWindow {
                 Layout.minimumHeight: Style.touchTarget
                 icon.source: Icons.back
                 Accessible.name: qsTr("Back")
-                onClicked: stack.pop()
+                onClicked: root.goBack()
             }
 
             Label {
@@ -84,7 +92,7 @@ ApplicationWindow {
                 Layout.minimumWidth: Style.touchTarget
                 Layout.minimumHeight: Style.touchTarget
                 icon.source: Icons.menu
-                Accessible.name: qsTr("Menu")
+                Accessible.name: qsTr("Main menu")
                 onClicked: mainMenu.open()
 
                 Menu {
@@ -95,7 +103,7 @@ ApplicationWindow {
                     width: Math.max(implicitWidth, 280)
 
                     MenuItem {
-                        text: qsTr("Menu Configuration")
+                        text: qsTr("Menu")
                         icon.source: Icons.edit
                         onTriggered: root.openMenuConfiguration()
                     }
@@ -115,10 +123,10 @@ ApplicationWindow {
         Keys.onBackPressed: event => {
             event.accepted = depth > 1
             if (event.accepted)
-                pop()
+                root.goBack()
         }
 
-        initialItem: CheckPage {
+        initialItem: CheckScreen {
             checkModel: root.checkModel
             onAddRequested: {
                 if (root.menuItemModel.count > 0) {
@@ -126,7 +134,7 @@ ApplicationWindow {
                 } else {
                     // Nothing to choose from yet: configure the first item
                     root.openMenuConfiguration()
-                    root.openItemEditor(-1)
+                    root.openItemConfiguration(-1)
                 }
             }
             onRemoveRequested: (row, name) => {
@@ -138,19 +146,21 @@ ApplicationWindow {
     }
 
     Component {
-        id: menuConfigPage
+        id: menuConfigurationScreen
 
-        MenuConfigPage {
+        MenuConfigurationScreen {
             menuItemModel: root.menuItemModel
-            onAddRequested: root.openItemEditor(-1)
-            onEditRequested: itemId => root.openItemEditor(itemId)
+            onAddRequested: root.openItemConfiguration(-1)
+            onEditRequested: itemId => root.openItemConfiguration(itemId)
+            onGoToCheckRequested: stack.pop(null)
         }
     }
 
     Component {
-        id: itemEditorPage
+        id: itemConfigurationDialog
 
-        ItemEditForm {
+        // Save and Delete return to the menu configuration screen
+        ItemConfigurationDialog {
             menuItemModel: root.menuItemModel
             onFinished: stack.pop()
         }

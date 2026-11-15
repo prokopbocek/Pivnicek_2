@@ -6,7 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// Form to add a new item (itemId = -1) or to edit / delete an existing one
+// The item configuration dialog: adds a new item (itemId = -1) or edits / deletes an existing one
 Page {
     id: root
 
@@ -16,6 +16,9 @@ Page {
 
     // The item was saved or deleted
     signal finished()
+
+    // Back (the arrow, the Android button) goes to the check screen, not to the menu configuration screen
+    readonly property bool backGoesToCheck: true
 
     readonly property bool isNew: itemId < 0
     property int category: ItemCategory.Beer
@@ -200,7 +203,7 @@ Page {
         id: deleteDialog
 
         title: qsTr("Delete item")
-        message: qsTr("Delete \"%1\" from the menu?\nRows already on the check stay there.").arg(root.savedName)
+        message: qsTr("Delete \"%1\" from the menu?\nEntries already on the check stay there.").arg(root.savedName)
         confirmText: qsTr("Delete")
         onConfirmed: {
             if (root.menuItemModel.removeItem(root.itemId))

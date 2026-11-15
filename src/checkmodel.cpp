@@ -66,7 +66,7 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
 
     CheckEntryData entry;
     entry.item = *item;
-    entry.count = 1;
+    entry.count = 0;
     entry.id = m_database->insertCheckEntry(entry);
     if (entry.id < 0)
         return false;
@@ -88,8 +88,11 @@ bool CheckModel::increment(int row)
 
 bool CheckModel::decrement(int row)
 {
-    if (row < 0 || row >= m_entries.size() || m_entries.at(row).count <= 0)
+    if (row < 0 || row >= m_entries.size())
         return false;
+    // "-" on an entry with counter 0 removes the entry
+    if (m_entries.at(row).count <= 0)
+        return remove(row);
     return setCounter(row, m_entries.at(row).count - 1);
 }
 

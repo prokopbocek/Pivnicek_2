@@ -6,7 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// One row of the check: [-] icon name (volume, alcohol) counter [+]
+// One entry of the check: [-] icon name (volume, alcohol) counter [+]; "-" at counter 0 removes the entry
 ItemDelegate {
     id: root
 
@@ -39,7 +39,6 @@ ItemDelegate {
             Layout.preferredWidth: Style.touchTarget
             Layout.preferredHeight: Style.touchTarget
             icon.source: Icons.minus
-            enabled: root.count > 0
             Accessible.name: qsTr("Decrease")
             onClicked: root.decrementRequested()
         }
