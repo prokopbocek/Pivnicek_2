@@ -1,30 +1,31 @@
-# Pravidla projektu: Qt 6.12.0 (Èisté C++ & QML pro Android)
+# Project Rules: Qt 6.12.0 (Pure C++ & QML for Android)
 
-## Build, kontrola QML a ladìní
-- Build systém: CMake + Ninja (C++20, cílová platforma Android).
-- Kompilace: `cmake --build build --parallel 2>&1 | grep -i -E "error:|warning:|failed"`
-- Kontrola QML syntaxe a typù: `qmllint` (spouštìj po úpravách `.qml` souborù, pokud je v PATH).
-- Ètení logù ze zaøízení: `adb logcat -d -s Qt:V *:F | tail -n 50` (vdy omez poèet øádkù pøes `tail`, nikdy nespouštìj nekoneènı stream `adb logcat` bez `-d`).
-- **Pravidlo pro Bash:** Vdy filtruj vıstupy kompilace a logù. Nikdy nevypisuj úspìšné logy z Ninji nebo Gradle.
+## Build, QML Linting & Debugging
+- Build system: CMake + Ninja (C++20, target platform: Android).
+- Compile: `cmake --build build --parallel 2>&1 | grep -i -E "error:|warning:|failed"`
+- QML static analysis: `qmllint` (run after modifying `.qml` files, if available in PATH).
+- Device logs: `adb logcat -d -s Qt:V *:F | tail -n 50` (always limit output with `tail`; never run a continuous `adb logcat` stream without `-d`).
+- **Bash output rule:** Always filter build and log outputs. Never print verbose success logs from Ninja or Gradle.
 
-## Workflow s milestony (SPEC.md)
-- Pøi práci podle `SPEC.md` implementuj **vdy pouze jeden zadanı milestone**. Nepokraèuj na další bez vıslovného pokynu.
-- Pøed ukonèením práce na milestonu:
-  1. Ovìø kompilaci a èistı prùchod pøes `qmllint`.
-  2. V `SPEC.md` oznaè dokonèenı milestone jako `[x]`.
-  3. Pod dokonèenı milestone pøipiš sekci *Poznámky z realizace:* (max 4 odráky: upravené soubory, zmìny v `CMakeLists.txt` a nové `QML_ELEMENT` typy).
+## Milestone Workflow (SPEC.md)
+- When working from `SPEC.md`, implement **only one specified milestone per session**. Do not proceed to the next milestone without explicit instruction.
+- Before finishing a milestone:
+  1. Verify successful compilation and a clean `qmllint` pass.
+  2. Mark the completed milestone as `[x]` in `SPEC.md`.
+  3. Add an *Implementation Notes:* sub-list under the completed milestone (max 4 bullets: modified files, `CMakeLists.txt` updates, and new `QML_ELEMENT` types).
 
-## Pravidla pro úsporu kontextu a kreditù
-- **Ignoruj vygenerované soubory:** Nikdy neèti ani neprohledávej sloky `build/`, `.gradle/`, `.qtcreator/` ani vygenerované soubory (`moc_*.cpp`, `qrc_*.cpp`, `*.qmltypes`).
-- **Subagenti pro prùzkum:** Pro mapování vazeb mezi C++ modely/controllery a QML nebo hledání napøíè více ne 3 soubory vdy deleguj prùzkum na subagenta (`Task` / `Explore`).
-- **Cílené ètení:** U vìtších C++ a QML souborù èti pouze relevantní úseky (`offset` a `limit`) nebo vyhledávej pomocí `Grep`.
-- **Zákaz pøepisování celıch souborù:** Vdy pouívej cílené úpravy (`Edit`) místo kompletního pøepisu (`Write`).
+## Context & Credit Optimization Rules
+- **Ignore generated files:** Never read or search inside `build/`, `.gradle/`, `.qtcreator/`, or generated files (`moc_*.cpp`, `qrc_*.cpp`, `*.qmltypes`).
+- **Use subagents for exploration:** Delegate codebase mapping or searches spanning more than 3 files to a subagent (`Task` / `Explore`) to keep the main context clean.
+- **Targeted file reading:** For large C++ and QML files, read only relevant sections (`offset` and `limit`) or search with `Grep`.
+- **No full-file rewrites:** Always prefer targeted modifications (`Edit`) over overwriting entire files (`Write`).
 
-## Architektura a styl kódu (Qt 6.12 C++ & QML)
-- **Èisté oddìlení C++ a QML:** Veškerá byznys logika, síová komunikace, práce se soubory a datové modely (`QAbstractListModel`) patøí vıhradnì do C++. V QML piš pouze deklarativní UI a minimální UI stavy.
-- **Moderní registrace typù:** Vdy pouívej makro `QML_ELEMENT` (pøípadnì `QML_SINGLETON`) v C++ hlavièkách a registraci pøes `qt_add_qml_module` v `CMakeLists.txt`. Nikdy nepouívej zastaralé `qmlRegisterType` ani `setContextProperty`.
-- **Kvalitní QML (kompatibilní s qmlsc/qmlcachegen):**
-  - Na zaèátek kadého `.qml` souboru pøidávej `pragma ComponentBehavior: Bound`.
-  - Vdy uvádìj explicitní typy vlastností (napø. `required property string title`, `property int count: 0`, nikdy netypované `property var`, pokud to není nutné).
-  - Nepouívej ne kvalifikovanı pøístup k vlastnostem rodièù (vdy odkazuj pøes explicitní `id`).
-- **Android specifika v C++:** Pro systémová oprávnìní pouívej vıhradnì `QCoreApplication::requestPermission()`. Respektuj mobilní UI (bezpeèné okraje displeje, škálování DPI, `Flickable` / `ListView` pro posuvnı obsah).
+## Architecture & Coding Style (Qt 6.12 C++ & QML)
+- **Strict C++/QML separation:** Keep all business logic, networking, file I/O, and data models (`QAbstractListModel`) in C++. Use QML strictly for declarative UI and minimal UI states.
+- **Modern type registration:** Always use `QML_ELEMENT` (or `QML_SINGLETON`) in C++ headers combined with `qt_add_qml_module` in `CMakeLists.txt`. Never use deprecated `qmlRegisterType` or `setContextProperty`.
+- **Strict QML (qmlsc / qmlcachegen compatible):**
+  - Add `pragma ComponentBehavior: Bound` at the top of every `.qml` file.
+  - Always declare explicit property types (e.g., `required property string title`, `property int count: 0`; avoid untyped `property var`).
+  - Avoid unqualified access to parent properties (always reference via explicit `id`).
+- **Android specifics in C++:** Use `QCoreApplication::requestPermission()` for runtime permissions. Design UI for mobile screens (safe area margins, DPI scaling, `Flickable` / `ListView` for scrollable content).
+- **Language rules:** Write all code, identifiers, comments, and logs in English. Write user-facing UI strings in QML in Czech, wrapped in `qsTr("...")`.
