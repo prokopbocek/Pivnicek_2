@@ -27,6 +27,8 @@ set(PIVNICEK_CORE_SOURCES
     src/menuitemmodel.cpp
     src/checkmodel.h
     src/checkmodel.cpp
+    src/menuseeder.h
+    src/menuseeder.cpp
     src/numberformat.h
     src/numberformat.cpp
     src/haptics.h

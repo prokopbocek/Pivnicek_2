@@ -9,6 +9,7 @@
 #include "database.h"
 #include "localization.h"
 #include "menuitemmodel.h"
+#include "menuseeder.h"
 
 int main(int argc, char *argv[])
 {
@@ -26,6 +27,9 @@ int main(int argc, char *argv[])
     Database database(Database::defaultPath());
     if (!database.open())
         qCritical("Cannot open the database %s: %s", qPrintable(database.path()), qPrintable(database.lastError()));
+    // First start only: the pre-configured menu, in the language of the first start. Before the model reads the items.
+    if (database.isOpen() && !MenuSeeder::seed(database, localization.language()))
+        qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
     MenuItemModel menuItems(&database);
     CheckModel check(&database);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);

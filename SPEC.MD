@@ -18,7 +18,7 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, see section 5; **9 done**, the rest planned): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–20, see section 5; **9–11 done**, the rest planned): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
@@ -571,11 +571,11 @@ Pivnicek_2/
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting [12]; switches it at run time
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ haptics.{h,cpp}        # haptic feedback (QML singleton Haptics, Android only)
-│  ├─ database.{h,cpp}       # connection, schema, migrations (v1 now; v2 [11], v3 [14])
+│  ├─ database.{h,cpp}       # connection, schema, migrations (v2 now; v3 [14])
 │  ├─ item.{h,cpp}           # ItemCategory, item / entry data, validation
 │  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
-│  ├─ menuseeder.{h,cpp}     # [11] the pre-configured menu, created once
+│  ├─ menuseeder.{h,cpp}     # [11, done] the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # [12] theme and language settings, persisted
 │  ├─ guest.{h,cpp}          # [14] guest (configuration entity)
 │  ├─ session.{h,cpp}        # [14] session, its state machine, the current session
@@ -602,7 +602,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11], tst_settings [12], tst_session [14], tst_swiperecogniser [18]
+                             # tst_menuseeder [11, done], tst_settings [12], tst_session [14], tst_swiperecogniser [18]
 ```
 
 ## 5. Milestones
@@ -851,7 +851,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–9 are done.** Milestones 10–20 are planned. Every milestone follows the rules of the
+**Milestones 0–11 are done.** Milestones 12–20 are planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -862,7 +862,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 |---|-----------|------|-------------------|------------|
 | 9  | Licence compliance groundwork (package contents, licence texts, audit) *(done)* | M | Q18 (terms) | – |
 | 10 | Terminology and the changed behaviour of the check screen *(done)* | M | Q4, Q5, Q6, Q7 | – |
-| 11 | Pre-configured menu | S | Q2, Q3 | – |
+| 11 | Pre-configured menu *(done)* | S | Q2, Q3 | – |
 | 12 | Main menu and settings screen (theme, language) | M | Q1, Q8 | 10 |
 | 13 | About screen | M | Q18 | 9, 12 |
 | 14 | Data model: guests, sessions, checks | L | Q17 | 11 |
@@ -979,7 +979,7 @@ emulator: all navigation paths, no overscroll with few entries, scrolling still 
   at 0; "−" at 0 removes it; no bounce with few entries; 12 entries scroll. Czech texts are guarded by
   `tst_translations` (not looked at on the emulator).
 
-### Milestone 11 – Pre-configured menu
+### Milestone 11 – Pre-configured menu *(done)*
 
 - **Migration to schema version 2:** table `setting (key, value)`.
 - **`MenuSeeder`** inserts the 12 items of 3.1 when the application starts **for the first time**, i.e. when the
@@ -996,6 +996,22 @@ is not seeded; schema migration 1 → 2 keeps the old data.
 
 **Acceptance:** a fresh install shows the 12 items in the menu configuration screen and in the item picker; an upgrade
 install does not change the existing menu.
+
+*Implementation notes (done):*
+- **Files:** new `src/menuseeder.{h,cpp}` (namespace `MenuSeeder`: `items(language)`, `seed(database, language)`; no
+  `QML_ELEMENT` type) and `tests/tst_menuseeder.cpp`; `Database` got migration 1 → 2 (table `setting`),
+  `setting()` / `setSetting()` and `beginTransaction()` / `commitTransaction()` / `rollbackTransaction()`;
+  `Localization::language()` ("cs" / "en") tells `main.cpp` the language of the first start; `main.cpp` seeds before
+  the models are created.
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** `menuseeder.{h,cpp}` added to `PIVNICEK_CORE_SOURCES`; `tst_menuseeder`
+  registered. No new UI text, so the `.ts` files are unchanged (the item names are data, not translated).
+- **Rule:** if the setting `menu_seeded` is not set, the 12 items are inserted in one transaction (only when the menu is
+  empty) and the flag is set; otherwise nothing happens. An upgraded Phase 1 database with items just gets the flag;
+  deleted items (even all of them) do not come back. Czech names when the first start is in Czech, otherwise the English
+  names of 3.1; prices stay empty.
+- **Verified:** all 8 desktop tests pass (`tst_menuseeder`: 9 cases, including a Phase 1 fixture database);
+  Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator an upgrade install kept its 1 item (log: "1 configured
+  item(s)"), and a clean install showed the 12 items (English names) in the Menu screen.
 
 ### Milestone 12 – Main menu and settings screen
 

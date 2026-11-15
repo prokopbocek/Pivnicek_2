@@ -10,7 +10,7 @@
 
 #include <optional>
 
-// SQLite storage of the configured items and the current check.
+// SQLite storage of the configured items, the current check and the settings.
 // Every write is committed immediately. The schema is versioned with PRAGMA user_version.
 class Database
 {
@@ -49,6 +49,15 @@ public:
     bool setCheckEntryCount(qint64 id, int count);
     bool removeCheckEntry(qint64 id);
     bool clearCheck();
+
+    // Key / value settings
+    std::optional<QString> setting(const QString &key) const;
+    bool setSetting(const QString &key, const QString &value);
+
+    // Groups several writes into one atomic change (no nesting)
+    bool beginTransaction();
+    bool commitTransaction();
+    void rollbackTransaction();
 
 private:
     bool migrate();

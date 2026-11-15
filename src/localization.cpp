@@ -30,6 +30,7 @@ void Localization::apply()
 
     const bool english = QLocale::system().language() == QLocale::English;
     const QString language = english ? QStringLiteral("en") : QStringLiteral("cs");
+    m_language = language;
 
     // English: the formats of the system; anything else: Czech
     QLocale::setDefault(english ? QLocale::system() : QLocale(QLocale::Czech, QLocale::CzechRepublic));

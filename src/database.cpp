@@ -44,6 +44,10 @@ const QList<QStringList> &migrations()
                 ")"),
             QStringLiteral("CREATE INDEX check_entry_position ON check_entry(position)"),
         },
+        // 1 -> 2: key / value settings ('menu_seeded' now; 'theme' and 'language' later)
+        {
+            QStringLiteral("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+        },
     };
     return steps;
 }
@@ -173,6 +177,48 @@ bool Database::migrate()
         if (!db.commit())
             return fail(db.lastError().text());
     }
+    return true;
+}
+
+bool Database::beginTransaction()
+{
+    QSqlDatabase db = connection(m_connectionName);
+    return db.transaction() || fail(db.lastError().text());
+}
+
+bool Database::commitTransaction()
+{
+    QSqlDatabase db = connection(m_connectionName);
+    return db.commit() || fail(db.lastError().text());
+}
+
+void Database::rollbackTransaction()
+{
+    connection(m_connectionName).rollback();
+}
+
+std::optional<QString> Database::setting(const QString &key) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT value FROM setting WHERE key = ?"));
+    query.addBindValue(key);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return std::nullopt;
+    }
+    if (!query.next())
+        return std::nullopt;
+    return query.value(0).toString();
+}
+
+bool Database::setSetting(const QString &key, const QString &value)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)"));
+    query.addBindValue(key);
+    query.addBindValue(value);
+    if (!query.exec())
+        return fail(query.lastError().text());
     return true;
 }
 

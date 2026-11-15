@@ -4,6 +4,7 @@
 #pragma once
 
 #include <QObject>
+#include <QString>
 
 class QCoreApplication;
 class QQmlEngine;
@@ -28,6 +29,9 @@ public:
     // Picks the language from the system language and installs its translator
     void apply();
 
+    // The active UI language: "cs" or "en" (empty before apply())
+    QString language() const { return m_language; }
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 
@@ -35,5 +39,6 @@ private:
     QCoreApplication &m_app;
     QQmlEngine *m_engine = nullptr;
     QTranslator *m_translator = nullptr;
+    QString m_language;
     bool m_applying = false;
 };
