@@ -2,6 +2,94 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="en" sourcelanguage="en">
 <context>
+    <name>AboutScreen</name>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="16"/>
+        <source>About</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="143"/>
+        <source>Pivníček 2.0</source>
+        <translation>Pivníček 2.0</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="150"/>
+        <source>Version %1</source>
+        <translation>Version %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="154"/>
+        <source>Copyright © 2026 Prokop Bocek</source>
+        <translation>Copyright © 2026 Prokop Bocek</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="160"/>
+        <source>Freeware terms</source>
+        <translation>Freeware terms</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="168"/>
+        <source>Your data</source>
+        <translation>Your data</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="171"/>
+        <source>Everything you enter is stored only on this phone. The application does not use the network and sends nothing anywhere.</source>
+        <translation>Everything you enter is stored only on this phone. The application does not use the network and sends nothing anywhere.</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="176"/>
+        <source>Built with Qt</source>
+        <translation>Built with Qt</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="179"/>
+        <source>This application is built with Qt %1. Qt is used under the GNU Lesser General Public License version 3 (LGPLv3), unmodified and linked dynamically, so you can replace the Qt libraries with another version of Qt. Qt is free software; its source code can be downloaded from the addresses below.</source>
+        <translation>This application is built with Qt %1. Qt is used under the GNU Lesser General Public License version 3 (LGPLv3), unmodified and linked dynamically, so you can replace the Qt libraries with another version of Qt. Qt is free software; its source code can be downloaded from the addresses below.</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="182"/>
+        <source>Source code of Qt %1 (complete archive)</source>
+        <translation>Source code of Qt %1 (complete archive)</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="186"/>
+        <source>Source code of Qt %1 (individual modules)</source>
+        <translation>Source code of Qt %1 (individual modules)</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="190"/>
+        <source>Qt download page</source>
+        <translation>Qt download page</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="196"/>
+        <source>Licences</source>
+        <translation>Licences</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="199"/>
+        <source>The LGPL is an additional permission on top of the GPL, so the full texts of both are included. The legal texts are shown in their official English wording.</source>
+        <translation>The LGPL is an additional permission on top of the GPL, so the full texts of both are included. The legal texts are shown in their official English wording.</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="202"/>
+        <source>GNU LGPL version 3 – full text</source>
+        <translation>GNU LGPL version 3 – full text</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="206"/>
+        <source>GNU GPL version 3 – full text</source>
+        <translation>GNU GPL version 3 – full text</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="210"/>
+        <source>Third-party notices</source>
+        <translation>Third-party notices</translation>
+    </message>
+</context>
+<context>
     <name>AddButton</name>
     <message>
         <location filename="../qml/AddButton.qml" line="17"/>
@@ -147,53 +235,58 @@ Entries already on the check stay there.</translation>
         <translation>Pivníček 2.0</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="78"/>
+        <location filename="../qml/Main.qml" line="84"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="102"/>
+        <location filename="../qml/Main.qml" line="108"/>
         <source>Main menu</source>
         <translation>Main menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="113"/>
+        <location filename="../qml/Main.qml" line="119"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="118"/>
+        <location filename="../qml/Main.qml" line="124"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="198"/>
-        <location filename="../qml/Main.qml" line="229"/>
+        <location filename="../qml/Main.qml" line="129"/>
+        <source>About</source>
+        <translation>About</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="215"/>
+        <location filename="../qml/Main.qml" line="246"/>
         <source>Clear Check</source>
         <translation>Clear Check</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="220"/>
+        <location filename="../qml/Main.qml" line="237"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="221"/>
+        <location filename="../qml/Main.qml" line="238"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="222"/>
+        <location filename="../qml/Main.qml" line="239"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="230"/>
+        <location filename="../qml/Main.qml" line="247"/>
         <source>Remove all items from the check?</source>
         <translation>Remove all items from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="231"/>
+        <location filename="../qml/Main.qml" line="248"/>
         <source>Clear</source>
         <translation>Clear</translation>
     </message>
@@ -247,33 +340,33 @@ Entries already on the check stay there.</translation>
         <translation>Theme</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="68"/>
-        <location filename="../qml/SettingsScreen.qml" line="90"/>
+        <location filename="../qml/SettingsScreen.qml" line="73"/>
+        <location filename="../qml/SettingsScreen.qml" line="100"/>
         <source>System default</source>
         <translation>System default</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="74"/>
+        <location filename="../qml/SettingsScreen.qml" line="79"/>
         <source>Light</source>
         <translation>Light</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="80"/>
+        <location filename="../qml/SettingsScreen.qml" line="85"/>
         <source>Dark</source>
         <translation>Dark</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="87"/>
+        <location filename="../qml/SettingsScreen.qml" line="93"/>
         <source>Language</source>
         <translation>Language</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="97"/>
+        <location filename="../qml/SettingsScreen.qml" line="107"/>
         <source>Čeština</source>
         <translation>Čeština</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="103"/>
+        <location filename="../qml/SettingsScreen.qml" line="113"/>
         <source>English</source>
         <translation>English</translation>
     </message>

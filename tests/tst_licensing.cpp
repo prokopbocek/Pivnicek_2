@@ -12,7 +12,7 @@
 //  - every Qt component in a CMakeLists.txt (find_package, Qt6::<name>) is on it,
 //  - no QML import and no C++ include uses a denied module,
 //  - the checks themselves reject the GPL-only modules (so that they cannot silently stop working),
-//  - the licence texts of LICENSES/ exist and are not empty.
+//  - the licence texts of LICENSES/ exist and are not empty, and are compiled into the application (About screen).
 
 namespace {
 
@@ -145,6 +145,8 @@ private slots:
     void cppIncludesAreAllowed();
     void licenseTextsExist_data();
     void licenseTextsExist();
+    void licenseTextsAreBundled_data();
+    void licenseTextsAreBundled();
     void lgplTextHasItsTitle();
     void gplTextHasItsTitle();
 };
@@ -264,6 +266,26 @@ void TestLicensing::licenseTextsExist()
     QFETCH(QString, file);
     const QString text = readText(projectDir().filePath(QStringLiteral("LICENSES/") + file));
     QVERIFY2(text.trimmed().size() > 500, qPrintable(file + QStringLiteral(" is missing or (nearly) empty")));
+}
+
+void TestLicensing::licenseTextsAreBundled_data()
+{
+    QTest::addColumn<QString>("file");
+    for (const char *name : { "LGPL-3.0.txt", "GPL-3.0.txt", "FREEWARE.txt", "THIRD_PARTY_NOTICES.txt" })
+        QTest::newRow(name) << QString::fromLatin1(name);
+}
+
+// The About screen shows the texts from the resources of the application, so they cannot be missing from the package
+void TestLicensing::licenseTextsAreBundled()
+{
+    QFETCH(QString, file);
+    const QString cmake = readText(projectDir().filePath(QStringLiteral("CMakeLists.txt")));
+    const qsizetype list = cmake.indexOf(QStringLiteral("set(PIVNICEK_LICENSE_FILES"));
+    QVERIFY2(list >= 0, "CMakeLists.txt does not bundle the licence texts (PIVNICEK_LICENSE_FILES)");
+    const QString files = cmake.mid(list, cmake.indexOf(QLatin1Char(')'), list) - list);
+    QVERIFY2(files.contains(file), qPrintable(file + QStringLiteral(" is not compiled into the application")));
+    QVERIFY2(cmake.contains(QStringLiteral("${PIVNICEK_LICENSE_RESOURCES}")),
+             "the licence texts are not added to the resources of the QML module");
 }
 
 void TestLicensing::lgplTextHasItsTitle()

@@ -18,7 +18,7 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, see section 5; **9–12 done**, the rest planned): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–20, see section 5; **9–13 done**, the rest planned): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
@@ -562,7 +562,7 @@ Pivnicek_2/
 ├─ install-x86_64.ps1 / run-x86_64.ps1                   # emulator scripts (see 1.4)
 ├─ SPEC.MD, COPYRIGHT
 ├─ Pivnicek_phase_2.txt      # the author's Phase 2 requirements (merged into this document; kept as the source)
-├─ LICENSES/                 # [9, done] FREEWARE.txt, LGPL-3.0.txt, GPL-3.0.txt, THIRD_PARTY_NOTICES.txt
+├─ LICENSES/                 # [9, done; bundled into the application by 13] FREEWARE.txt, LGPL-3.0.txt, GPL-3.0.txt, THIRD_PARTY_NOTICES.txt
 ├─ tools/                    # [9, done] check-apk-libraries.ps1, generate-notices.ps1, qt-module-allowlist.txt
 ├─ tmp/ , bin/               # build trees / results, not in git
 ├─ android/                  # AndroidManifest.xml (splash theme, [9] permissions removed), res/ (icon, splash)
@@ -577,6 +577,7 @@ Pivnicek_2/
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
 │  ├─ menuseeder.{h,cpp}     # [11, done] the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # [12, done] theme and language settings, persisted
+│  ├─ aboutinfo.{h,cpp}      # [13, done] versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
 │  ├─ guest.{h,cpp}          # [14] guest (configuration entity)
 │  ├─ session.{h,cpp}        # [14] session, its state machine, the current session
 │  ├─ guestcheck.{h,cpp}     # [14] check of a guest: type, entries, beer data
@@ -592,7 +593,7 @@ Pivnicek_2/
 │  ├─ ItemPickerDialog.qml, ItemSummary.qml, ConfirmDialog.qml, DialogButton.qml, AddButton.qml
 │  ├─ Icons.qml, Style.qml
 │  ├─ SettingsScreen.qml     # [12]
-│  ├─ AboutScreen.qml        # [13]
+│  ├─ AboutScreen.qml        # [13, done]
 │  ├─ NewSessionView.qml     # [15] two big icons: beer check / standard check
 │  ├─ GuestDialog.qml        # [16]
 │  ├─ SessionsScreen.qml, SessionDialog.qml    # [17]
@@ -602,7 +603,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11, done], tst_settings [12, done], tst_session [14], tst_swiperecogniser [18]
+                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14], tst_swiperecogniser [18]
 ```
 
 ## 5. Milestones
@@ -851,7 +852,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–12 are done.** Milestones 13–20 are planned. Every milestone follows the rules of the
+**Milestones 0–13 are done.** Milestones 14–20 are planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -864,7 +865,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 10 | Terminology and the changed behaviour of the check screen *(done)* | M | Q4, Q5, Q6, Q7 | – |
 | 11 | Pre-configured menu *(done)* | S | Q2, Q3 | – |
 | 12 | Main menu and settings screen (theme, language) *(done)* | M | Q1, Q8 | 10 |
-| 13 | About screen | M | Q18 | 9, 12 |
+| 13 | About screen *(done)* | M | Q18 | 9, 12 |
 | 14 | Data model: guests, sessions, checks | L | Q17 | 11 |
 | 15 | Session life cycle on the check screen | M | Q9, Q10, Q11 | 10, 14 |
 | 16 | Guest dialog | S | Q14 | 12, 14 |
@@ -1053,7 +1054,7 @@ works in light and dark.
   to the light / English look. *Not tried on the emulator:* a Czech or German system language (covered by the unit tests
   of `resolveLanguage`).
 
-### Milestone 13 – About screen
+### Milestone 13 – About screen *(done)*
 
 - **`AboutScreen`** (3.6): name, version, copyright, freeware terms (Czech / English), data note, "Built with Qt"
   with the addresses of 2.5.1 rule 5 (tappable: `Qt.openUrlExternally`, which needs no permission), expandable full
@@ -1068,6 +1069,12 @@ works in light and dark.
 landscape, dark theme, the very long texts scroll smoothly, links open the browser, Czech and English.
 
 **Acceptance:** everything of rule 4 in 2.5.1 is on the screen; the full licence texts can be read to the end.
+
+*Implementation notes (done):*
+- **Files:** new `src/aboutinfo.{h,cpp}` (`QML_ELEMENT` / `QML_SINGLETON` `AboutInfo`: `appVersion`, `qtVersion` = `qVersion()`, the three Qt addresses built from the Qt version, `documentBlocks(Document)`, `freewareTerms()`; it joins the lines of the LGPL / GPL paragraphs, which the official texts wrap at 80 columns, and cuts every text into pieces of about 3000 characters, one QML label each, so that the long texts stay fast), `qml/AboutScreen.qml` (expandable sections created only when opened; the addresses open with `Qt.openUrlExternally`, no permission), `resources/icons/{info,expand,collapse}.svg`, `tests/tst_aboutinfo.cpp`; changed `Main.qml` (main menu entry "About" with the info icon, `openAbout()`), `Icons.qml`, `tst_licensing.cpp`, both `.ts` files.
+- **`CMakeLists.txt`:** the four files of `LICENSES/` are resources of the QML module (`qrc:/qt/qml/Pivnicek/licenses/<file>`, list `PIVNICEK_LICENSE_FILES`); `PIVNICEK_VERSION` is defined from the project version for the application and the tests; `aboutinfo.{h,cpp}` in `PIVNICEK_CORE_SOURCES`; `tst_aboutinfo` registered in `tests/CMakeLists.txt`. The *DRAFT* line was removed from `LICENSES/FREEWARE.txt` (the terms are confirmed, Q18); the About screen reads the Czech or English part of that file, so the terms exist only once. `lupdate` prints harmless "unterminated character" warnings for the `.txt` resources.
+- **Tests:** `tst_aboutinfo` (10 desktop tests in all pass): the Qt version equals the kit, the application version equals `project(... VERSION)`, the addresses name the version, all three texts are not empty, the LGPL / GPL start with their titles, the paragraphs are joined, the notices keep their lists, the freeware terms in both languages and by locale; `tst_licensing.licenseTextsAreBundled` checks that `CMakeLists.txt` bundles all four files. `all_qmllint` reports nothing for `AboutScreen.qml`.
+- **Verified on the emulator (Debug, `x86_64`; `arm64-v8a` also builds):** every item of rule 4 in 2.5.1 is on the screen in English and Czech; the LGPL was read to its end, the GPL and the notices open and scroll; a Qt address opens the browser. *Not tried:* landscape and dark theme of this screen, and a real phone.
 
 *Checkpoint: after milestone 13 a release (milestone 20) of "Phase 1.1" is possible.*
 

@@ -8,6 +8,9 @@ project(Pivnicek VERSION 2.0.0 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# The version shown in the About screen (src/aboutinfo.cpp) is the project version; the unit tests get it as well
+add_compile_definitions(PIVNICEK_VERSION="${PROJECT_VERSION}")
+
 find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 Sql LinguistTools)
 
 # Source strings (qsTr / tr) are English; Czech and English translation files are kept in translations/.
@@ -35,6 +38,8 @@ set(PIVNICEK_CORE_SOURCES
     src/numberformat.cpp
     src/haptics.h
     src/haptics.cpp
+    src/aboutinfo.h
+    src/aboutinfo.cpp
 )
 list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 
@@ -45,12 +50,22 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
     set_source_files_properties(${icon_file} PROPERTIES QT_RESOURCE_ALIAS icons/${icon}.svg)
     list(APPEND PIVNICEK_ICON_FILES ${icon_file})
+endforeach()
+
+# The legal texts of LICENSES/ are compiled into the application (qrc:/qt/qml/Pivnicek/licenses/<file>), so that they
+# cannot be missing from the package; the About screen shows them (SPEC.MD 3.6, src/aboutinfo.cpp).
+set(PIVNICEK_LICENSE_FILES LGPL-3.0.txt GPL-3.0.txt FREEWARE.txt THIRD_PARTY_NOTICES.txt)
+set(PIVNICEK_LICENSE_RESOURCES "")
+foreach(license_file IN LISTS PIVNICEK_LICENSE_FILES)
+    set(license_path LICENSES/${license_file})
+    set_source_files_properties(${license_path} PROPERTIES QT_RESOURCE_ALIAS licenses/${license_file})
+    list(APPEND PIVNICEK_LICENSE_RESOURCES ${license_path})
 endforeach()
 
 set_source_files_properties(qml/Icons.qml qml/Style.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
@@ -72,8 +87,10 @@ qt_add_qml_module(pivnicek
         qml/MenuConfigurationScreen.qml
         qml/ItemConfigurationDialog.qml
         qml/SettingsScreen.qml
+        qml/AboutScreen.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
+        ${PIVNICEK_LICENSE_RESOURCES}
     SOURCES
         ${PIVNICEK_CORE_SOURCES}
 )

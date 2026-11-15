@@ -1,8 +1,6 @@
 Copyright (c) 2026 Prokop Bocek. All rights reserved.
 This file was created by Prokop Bocek.
 
-DRAFT: the wording is to be confirmed by the author (SPEC.MD, question Q18).
-
 ================================================================================
 Pivníček 2.0 - Freeware terms (English)
 ================================================================================

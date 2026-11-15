@@ -42,6 +42,12 @@ ApplicationWindow {
             stack.push(settingsScreen)
     }
 
+    // Opens the About screen (from the check screen)
+    function openAbout() {
+        if (stack.depth === 1)
+            stack.push(aboutScreen)
+    }
+
     // Opens the item configuration dialog of the item with the given id, or of a new item for -1
     function openItemConfiguration(itemId) {
         stack.push(itemConfigurationDialog, {itemId: itemId})
@@ -119,6 +125,11 @@ ApplicationWindow {
                         icon.source: Icons.settings
                         onTriggered: root.openSettings()
                     }
+                    MenuItem {
+                        text: qsTr("About")
+                        icon.source: Icons.info
+                        onTriggered: root.openAbout()
+                    }
                 }
             }
         }
@@ -174,6 +185,12 @@ ApplicationWindow {
         SettingsScreen {
             appSettings: root.appSettings
         }
+    }
+
+    Component {
+        id: aboutScreen
+
+        AboutScreen {}
     }
 
     Component {
