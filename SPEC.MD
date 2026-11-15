@@ -274,8 +274,8 @@ These were found while turning the free licence into rules; they are included in
 5. **Licence texts** must be bundled in full (LGPL-3.0 and GPL-3.0), and the repository gets a `LICENSES/`
    folder (own freeware terms, LGPL-3.0, GPL-3.0, third-party notices). The own files keep the "created by
    Prokop Bocek" header (2.2); `COPYRIGHT` points to `LICENSES/`.
-6. **The freeware terms need to be written** (a draft is proposed in 3.6; the author has to confirm the text and
-   decide on a contact address).
+6. **The freeware terms** are the text of 3.6, confirmed by the author (question Q18, 2026-11-15); no contact
+   address.
 7. **If the author later wants a closed-source or statically linked build, or a GPL-only Qt module**, a commercial
    Qt licence is required; the rules above are what the free licence permits.
 8. **`libc++_shared.so`** (LLVM) is bundled: its notice is part of the third-party notices (rule 7).
@@ -309,7 +309,7 @@ the volume and alcohol fields (and their values are not stored).
 ordinary items: they can be edited and deleted, and they are created **only once** (deleting them does not bring them
 back).
 
-| Category | Name (as specified, Czech) | Volume | Alcohol | English name (proposal, question Q3) |
+| Category | Name (as specified, Czech) | Volume | Alcohol | English name (decided, question Q3) |
 |----------|-----------------------------|--------|---------|---------------------------------------|
 | beer  | Pilsner Urquell Velký | 500 ml | 4,7 % | Pilsner Urquell Large |
 | beer  | Pilsner Urquell Malý  | 300 ml | 4,7 % | Pilsner Urquell Small |
@@ -375,7 +375,7 @@ appears when its milestone is implemented):
 | **Guest** / Host        | person | guest dialog (3.9) | 16 |
 | **Sessions** / Posezení | list / history | list of closed sessions (3.9) | 17 |
 
-*(The Czech word for "session" is a proposal; question Q9.)* The accessible name of the hamburger button is
+*(The Czech word for "session" was confirmed by the author; question Q9.)* The accessible name of the hamburger button is
 "Main menu" / "Hlavní nabídka".
 
 ### 3.5 Settings screen [new]
@@ -405,7 +405,7 @@ The legal texts (items 2, 5, 6) are bundled in the application (resource files b
 shown in their official English wording; the freeware terms are available in Czech and English. The headings and
 buttons are localized as usual.
 
-*Draft of the freeware terms (to be confirmed by the author, question Q18).*
+*The freeware terms (confirmed by the author, question Q18).*
 English: "Pivníček 2.0 is freeware. You may use it free of charge and copy it unchanged. It is provided "as is",
 without warranty of any kind, and the author is not liable for any damage arising from its use. © 2026 Prokop
 Bocek; all rights to the application's own code and artwork remain with the author. This application uses Qt under
@@ -465,10 +465,10 @@ marks.
    - a **line appears on the screen where the finger was swiped** (the stroke of the finger, as visual feedback);
    - the **beer counter increases by one** and **another line (a mark) appears** in the tally area.
    A swipe in another direction, or too short, does nothing. The screen does not scroll in this mode.
-   Recognition (proposal, question Q12): the finger moves downwards by at least about 1.5 cm, the direction is within
+   Recognition (decided, question Q12): the finger moves downwards by at least about 1.5 cm, the direction is within
    ±30° of vertical, the swipe starts in the tally / counter area (not on a button), and it counts when the finger is
    lifted.
-5. **Undo, overflow, accessibility** are not specified yet (question Q12). Proposal: a long press on the counter
+5. **Undo, overflow, accessibility** are decided in question Q12: a long press on the counter
    removes the last mark (with a confirmation); marks are laid out in rows and, when the area is full, the rows
    become more compact; a visible "+" button next to the counter is the alternative to the gesture (needed for
    TalkBack and for people who cannot swipe).
@@ -480,7 +480,7 @@ marks.
 
 **Guest dialog** (main menu → *Guest*): edits the name, age, gender and weight of the guest.
 
-| Field | Rule (proposal, question Q14) |
+| Field | Rule (decided, question Q14) |
 |-------|-------------------------------|
 | Name   | text, default "Guest" / "Host" |
 | Age    | whole number of years, 1–120, **may be empty** |
@@ -889,7 +889,7 @@ automatically (2.5).
   `WRITE_EXTERNAL_STORAGE`) with `tools:node="remove"`; check that the merged manifest of the package has none and
   that the application still works.
 - **`LICENSES/`:** `LGPL-3.0.txt` and `GPL-3.0.txt` (the official texts from `https://www.gnu.org/licenses/`),
-  `FREEWARE.txt` (Czech and English terms; the draft of 3.6 until the author confirms it), and
+  `FREEWARE.txt` (Czech and English terms of 3.6, confirmed by the author), and
   `THIRD_PARTY_NOTICES.txt` produced by `tools/generate-notices.ps1` from the Qt SBOM files of the used modules
   (qtbase, qtdeclarative, qtsvg) plus the LLVM libc++ notice. `COPYRIGHT` mentions the folder.
 - **Audit tools:** `tools/qt-module-allowlist.txt` (the list of rule 1 in machine-readable form);
@@ -913,7 +913,7 @@ when a forbidden component is added); the application still starts and works.
   `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which is declared by a library of the Android toolkit
   and is on the allow-list of the audit.
 - **`LICENSES/`:** `LGPL-3.0.txt` and `GPL-3.0.txt` are the unchanged official texts from `gnu.org`;
-  `FREEWARE.txt` holds the draft terms of 3.6 in English and Czech (**to be confirmed by the author, Q18**);
+  `FREEWARE.txt` holds the terms of 3.6 in English and Czech (**confirmed by the author, Q18**);
   `THIRD_PARTY_NOTICES.txt` was generated by `tools/generate-notices.ps1` (51 components, 26 licence texts, 100 KB,
   from the SBOM files of qtbase, qtdeclarative and qtsvg, plus the LLVM libc++ notice). Run the script again when the
   Qt version or the list of the Qt modules changes. The licence texts it downloads are cached in
@@ -1150,12 +1150,13 @@ specification (section 3) is verified on it.
 7. **No totals** (sum of price, total alcohol) are shown; the price is stored so that this can be added later.
    *(still valid)*
 
-### 6.2 Open questions
+### 6.2 Resolved questions
 
-Each question has a **proposal** that is used if the author does not decide otherwise, and the milestone that needs
-the answer. They come from places where the Phase 2 document is ambiguous or silent.
+**The author has accepted the proposals for all of Q1–Q18 (2026-11-15); they are now decisions.** Each question
+lists the decision and the milestone that needs it. They came from places where the Phase 2 document is ambiguous
+or silent.
 
-| # | Question | Proposal (default) | Needed by |
+| # | Question | Decision (confirmed by the author) | Needed by |
 |---|----------|--------------------|-----------|
 | Q1 | The new language rule ("Czech on a Czech system, English otherwise") **reverses** the original requirement "Czech is the default for every language". Is that intended? | Yes: Czech only on a Czech system, English for everything else. | 12 |
 | Q2 | The document spells the beer "Plisner". The brand is "Pilsner". | Use "Pilsner". | 11 |
