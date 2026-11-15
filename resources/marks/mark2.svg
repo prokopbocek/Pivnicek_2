@@ -1,0 +1,6 @@
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="20" height="100" viewBox="0 0 20 100">
+  <!-- Tally mark 2 of 5: a pen-drawn bar, not quite straight (slightly curved, tilted, uneven thickness). Ink colour. -->
+  <path fill="#1F2A44" d="M12.8 2.5C14.6 3.6 14.3 6.5 13.4 12C11.8 34 8.4 64 7.4 93C7.3 96.8 4.6 97.6 3.8 94.6C3.6 91 6.2 62 8.2 36C9.4 22 10.6 6.5 12.8 2.5Z"/>
+</svg>

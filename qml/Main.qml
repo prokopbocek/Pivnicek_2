@@ -22,6 +22,7 @@ ApplicationWindow {
     // Created in C++ (main.cpp)
     required property AppSettings appSettings
     required property MenuItemModel menuItemModel
+    required property BeerModel beerModel
     required property CheckModel checkModel
     required property SessionController sessionController
     required property GuestEditor guestEditor
@@ -68,6 +69,16 @@ ApplicationWindow {
     function openAbout() {
         if (stack.depth === 1)
             stack.push(aboutScreen)
+    }
+
+    // Starts the choice of the beer of a beer check; with no beer in the menu the first one has to be configured
+    function chooseBeer() {
+        if (root.beerModel.count > 0) {
+            beerSelection.show()
+        } else {
+            root.openMenuConfiguration()
+            root.openItemConfiguration(-1)
+        }
     }
 
     // Opens the item configuration dialog of the item with the given id, or of a new item for -1
@@ -186,7 +197,7 @@ ApplicationWindow {
             // The check of an active session, or the choice of the check type while the session is new
             CheckScreen {
                 anchors.fill: parent
-                visible: root.sessionController.started
+                visible: root.sessionController.started && !root.sessionController.beerCheck
                 checkModel: root.checkModel
                 onAddRequested: {
                     if (root.menuItemModel.count > 0) {
@@ -204,9 +215,16 @@ ApplicationWindow {
                 }
             }
 
+            BeerCheckView {
+                anchors.fill: parent
+                visible: root.sessionController.started && root.sessionController.beerCheck
+                sessionController: root.sessionController
+            }
+
             NewSessionView {
                 anchors.fill: parent
                 visible: !root.sessionController.started
+                onBeerCheckChosen: root.chooseBeer()
                 onStandardCheckChosen: root.sessionController.startStandardCheck()
             }
         }
@@ -296,6 +314,13 @@ ApplicationWindow {
 
         menuItemModel: root.menuItemModel
         onPicked: itemId => root.checkModel.addMenuItem(itemId)
+    }
+
+    BeerSelectionDialog {
+        id: beerSelection
+
+        beerModel: root.beerModel
+        onBeerChosen: itemId => root.sessionController.startBeerCheck(itemId)
     }
 
     // Asked after a long press on a row of the check

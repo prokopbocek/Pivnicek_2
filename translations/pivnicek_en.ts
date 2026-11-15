@@ -98,6 +98,55 @@
     </message>
 </context>
 <context>
+    <name>BeerCheckView</name>
+    <message numerus="yes">
+        <location filename="../qml/BeerCheckView.qml" line="66"/>
+        <source>%n beer(s)</source>
+        <translation>
+            <numerusform>%n beer</numerusform>
+            <numerusform>%n beers</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerCheckView.qml" line="86"/>
+        <source>Add a beer</source>
+        <translation>Add a beer</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerCheckView.qml" line="167"/>
+        <source>Remove last beer</source>
+        <translation>Remove last beer</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerCheckView.qml" line="168"/>
+        <source>Do you want to take the last beer back from the counter?</source>
+        <translation>Do you want to take the last beer back from the counter?</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerCheckView.qml" line="169"/>
+        <source>Remove</source>
+        <translation>Remove</translation>
+    </message>
+</context>
+<context>
+    <name>BeerSelectionDialog</name>
+    <message>
+        <location filename="../qml/BeerSelectionDialog.qml" line="31"/>
+        <source>Choose a beer</source>
+        <translation>Choose a beer</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerSelectionDialog.qml" line="77"/>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerSelectionDialog.qml" line="81"/>
+        <source>Start</source>
+        <translation>Start</translation>
+    </message>
+</context>
+<context>
     <name>ConfirmDialog</name>
     <message>
         <location filename="../qml/ConfirmDialog.qml" line="12"/>
@@ -327,68 +376,68 @@ Entries already on the check stay there.</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
-        <location filename="../qml/Main.qml" line="288"/>
-        <location filename="../qml/Main.qml" line="319"/>
+        <location filename="../qml/Main.qml" line="306"/>
+        <location filename="../qml/Main.qml" line="344"/>
         <source>New session</source>
         <translation>New session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="107"/>
+        <location filename="../qml/Main.qml" line="118"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="131"/>
+        <location filename="../qml/Main.qml" line="142"/>
         <source>Main menu</source>
         <translation>Main menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="142"/>
+        <location filename="../qml/Main.qml" line="153"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="147"/>
+        <location filename="../qml/Main.qml" line="158"/>
         <source>Guest</source>
         <translation>Guest</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="152"/>
+        <location filename="../qml/Main.qml" line="163"/>
         <source>Sessions</source>
         <translation>Sessions</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="157"/>
+        <location filename="../qml/Main.qml" line="168"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="162"/>
+        <location filename="../qml/Main.qml" line="173"/>
         <source>About</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="320"/>
+        <location filename="../qml/Main.qml" line="345"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Close the current session and start a new one? A closed session cannot be re-opened.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="321"/>
+        <location filename="../qml/Main.qml" line="346"/>
         <source>Close session</source>
         <translation>Close session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="309"/>
+        <location filename="../qml/Main.qml" line="334"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="310"/>
+        <location filename="../qml/Main.qml" line="335"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="311"/>
+        <location filename="../qml/Main.qml" line="336"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
@@ -419,12 +468,12 @@ Entries already on the check stay there.</translation>
 <context>
     <name>NewSessionView</name>
     <message>
-        <location filename="../qml/NewSessionView.qml" line="24"/>
+        <location filename="../qml/NewSessionView.qml" line="21"/>
         <source>Beer check</source>
         <translation>Beer check</translation>
     </message>
     <message>
-        <location filename="../qml/NewSessionView.qml" line="31"/>
+        <location filename="../qml/NewSessionView.qml" line="27"/>
         <source>Standard check</source>
         <translation>Standard check</translation>
     </message>

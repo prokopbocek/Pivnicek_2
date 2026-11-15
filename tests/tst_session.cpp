@@ -1,8 +1,10 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
+#include "beermodel.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "menuitemmodel.h"
 #include "sessioncontroller.h"
 
 #include <QSignalSpy>
@@ -748,6 +750,182 @@ private slots:
         QCOMPARE(after.id, before.id);
         QCOMPARE(after.startedAt, before.startedAt);
         QCOMPARE(db.sessions().size(), 1);
+    }
+
+    // ---- the beer check (SessionController, BeerModel) ----
+
+    void startingABeerCheckStoresTheBeerAsASnapshot()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(!controller.isBeerCheck());
+        QVERIFY(!controller.startBeerCheck(12345)); // no such item
+        QVERIFY(!controller.isStarted());
+
+        MenuItemData food;
+        food.category = ItemCategory::Food;
+        food.name = QStringLiteral("Guláš");
+        const qint64 foodId = db.insertMenuItem(food);
+        QVERIFY(!controller.startBeerCheck(foodId)); // only a beer can be chosen
+        QVERIFY(!controller.isStarted());
+
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QSignalSpy changed(&controller, &SessionController::changed);
+        QVERIFY(controller.startBeerCheck(beerId));
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(controller.isStarted());
+        QVERIFY(controller.isBeerCheck());
+        QCOMPARE(controller.beerName(), QStringLiteral("Kozel"));
+        QCOMPARE(controller.beerVolumeMl().toInt(), 500);
+        QCOMPARE(controller.beerAlcohol().toDouble(), 4.7);
+        QCOMPARE(controller.beerCount(), 0);
+        QCOMPARE(controller.checkId(), db.currentCheck()->id);
+        QCOMPARE(db.currentSession()->state, SessionState::Active);
+        QCOMPARE(db.currentCheck()->type, CheckType::Beer);
+        QCOMPARE(db.currentCheck()->beer->name, QStringLiteral("Kozel"));
+        QCOMPARE(db.currentCheck()->beer->id, beerId);
+
+        QVERIFY(!controller.startBeerCheck(beerId)); // it cannot be started twice
+        QVERIFY(!controller.startStandardCheck());
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void aStandardCheckIsNotABeerCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(!controller.isBeerCheck());
+        QVERIFY(!controller.addBeer());
+        QVERIFY(!controller.removeLastBeer());
+        QCOMPARE(controller.beerCount(), 0);
+    }
+
+    void theCounterIsStoredAtOnceAndNeverGoesBelowZero()
+    {
+        qint64 checkId = -1;
+        qint64 beerId = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(!controller.addBeer()); // the new state has no beer check
+            QVERIFY(controller.startBeerCheck(beerId));
+            QVERIFY(!controller.removeLastBeer()); // nothing to take back
+            for (int i = 0; i < 7; ++i)
+                QVERIFY(controller.addBeer());
+            QCOMPARE(controller.beerCount(), 7);
+            QCOMPARE(db.currentCheck()->beerCount, 7); // stored, not only remembered
+            QVERIFY(controller.removeLastBeer());
+            QCOMPARE(controller.beerCount(), 6);
+            QCOMPARE(db.currentCheck()->beerCount, 6);
+            checkId = controller.checkId();
+        }
+        // killed and started again: the same check with the same counter
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.isBeerCheck());
+        QCOMPARE(controller.checkId(), checkId);
+        QCOMPARE(controller.beerCount(), 6);
+        QCOMPARE(controller.beerName(), QStringLiteral("Kozel"));
+    }
+
+    void aClosedBeerCheckKeepsItsCounterAndTheNextSessionIsNew()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.addBeer());
+        const qint64 closedCheckId = controller.checkId();
+        QVERIFY(controller.newSession());
+
+        QVERIFY(!controller.isBeerCheck());
+        QVERIFY(!controller.addBeer());
+        QCOMPARE(controller.beerCount(), 0);
+        QVERIFY(controller.checkId() != closedCheckId);
+        QCOMPARE(db.guestCheck(closedCheckId)->beerCount, 2);
+        QCOMPARE(db.guestCheck(closedCheckId)->type, CheckType::Beer);
+    }
+
+    void theBeerSelectionListsTheBeersOnly()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        BeerModel beers(&db, &items);
+        QCOMPARE(beers.rowCount(), 0);
+        QCOMPARE(beers.defaultItemId(), qint64(-1));
+
+        QVERIFY(items.addItem(ItemCategory::Drink, QStringLiteral("Cola"), QVariant(), 330, 0) > 0);
+        QCOMPARE(beers.rowCount(), 0); // a drink is not a beer
+        QCOMPARE(beers.defaultItemId(), qint64(-1));
+
+        const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        const qint64 budvar = items.addItem(ItemCategory::Beer, QStringLiteral("Budvar"), QVariant(), 500, 4.0);
+        QCOMPARE(beers.rowCount(), 2);
+        QCOMPARE(beers.indexOfId(budvar), 0); // by name
+        QCOMPARE(beers.indexOfId(kozel), 1);
+        QCOMPARE(beers.indexOfId(99999), -1);
+        QCOMPARE(beers.data(beers.index(0, 0), MenuItemModel::NameRole).toString(), QStringLiteral("Budvar"));
+        QCOMPARE(beers.defaultItemId(), budvar); // never used: the first beer of the menu
+
+        QVERIFY(items.removeItem(budvar));
+        QCOMPARE(beers.rowCount(), 1);
+        QCOMPARE(beers.defaultItemId(), kozel);
+    }
+
+    void theDefaultBeerIsTheLastBeerOfTheGuest()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        BeerModel beers(&db, &items);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 budvar = items.addItem(ItemCategory::Beer, QStringLiteral("Budvar"), QVariant(), 500, 4.0);
+        const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        QCOMPARE(beers.defaultItemId(), budvar);
+
+        // a standard check does not count
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(controller.newSession());
+        QCOMPARE(beers.defaultItemId(), budvar);
+
+        QVERIFY(controller.startBeerCheck(kozel));
+        QVERIFY(controller.newSession());
+        QCOMPARE(beers.defaultItemId(), kozel); // the last beer of a beer check
+
+        // when that item is deleted the first beer of the menu is offered again
+        QVERIFY(items.removeItem(kozel));
+        QCOMPARE(beers.defaultItemId(), budvar);
+    }
+
+    void aDeletedBeerDoesNotChangeTheRunningBeerCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        QVERIFY(controller.startBeerCheck(kozel));
+        QVERIFY(controller.addBeer());
+        QVERIFY(items.removeItem(kozel));
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerName(), QStringLiteral("Kozel"));
+        QCOMPARE(controller.beerCount(), 2);
     }
 
 private:

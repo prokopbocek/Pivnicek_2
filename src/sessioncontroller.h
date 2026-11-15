@@ -8,6 +8,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QVariant>
 #include <QtQmlIntegration/qqmlintegration.h>
 
 #include <optional>
@@ -27,6 +28,15 @@ class SessionController : public QObject
     Q_PROPERTY(bool started READ isStarted NOTIFY changed FINAL)
     // The name of the session; empty in the New state
     Q_PROPERTY(QString name READ name NOTIFY changed FINAL)
+    // The id of the current check (the tally marks of a beer check are a function of it)
+    Q_PROPERTY(qint64 checkId READ checkId NOTIFY changed FINAL)
+    // True while the active session has a beer check (3.8); false for a standard check and in the New state
+    Q_PROPERTY(bool beerCheck READ isBeerCheck NOTIFY changed FINAL)
+    // The beer of the beer check (a snapshot of the item) and the number of beers counted so far
+    Q_PROPERTY(QString beerName READ beerName NOTIFY changed FINAL)
+    Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
+    Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
+    Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
 
 public:
     // The model shows the check of the current session (it is switched when the session changes)
@@ -35,8 +45,22 @@ public:
     bool isStarted() const { return m_session && m_session->state == SessionState::Active; }
     QString name() const { return m_session ? m_session->name : QString(); }
 
+    qint64 checkId() const { return m_check ? m_check->id : -1; }
+    bool isBeerCheck() const { return isStarted() && m_check && m_check->type == CheckType::Beer; }
+    QString beerName() const { return m_check && m_check->beer ? m_check->beer->name : QString(); }
+    QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
+    QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
+    int beerCount() const { return m_check ? m_check->beerCount : 0; }
+
     // New -> Active with a standard check. Returns false (nothing changes) in any other state.
     Q_INVOKABLE bool startStandardCheck();
+    // New -> Active with a beer check of the beer with the given item id (a snapshot of the item is stored, the
+    // counter is 0). Returns false (nothing changes) in any other state, or when there is no such beer.
+    Q_INVOKABLE bool startBeerCheck(qint64 menuItemId);
+    // Counts one more beer of the beer check and stores the counter at once. False when there is no beer check.
+    Q_INVOKABLE bool addBeer();
+    // Takes the last counted beer back (the undo of 3.8 rule 5). False when there is no beer check or the counter is 0.
+    Q_INVOKABLE bool removeLastBeer();
     // Active -> Closed and a fresh New session. Returns false (nothing changes) in the New state.
     Q_INVOKABLE bool newSession();
 
@@ -46,6 +70,10 @@ signals:
     void sessionClosed();
 
 private:
+    // New -> Active with the check type (and the beer of a beer check)
+    bool start(CheckType type, const std::optional<MenuItemData> &beer);
+    // Stores the new value of the beer counter
+    bool setBeerCount(int count);
     // Reads the current session and its check from the database and gives the check to the model
     void load();
 

@@ -8,6 +8,8 @@
 
 #include <QDateTime>
 
+#include <limits>
+
 SessionController::SessionController(Database *database, CheckModel *checkModel, QObject *parent)
     : QObject(parent)
     , m_database(database)
@@ -18,14 +20,43 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
 
 bool SessionController::startStandardCheck()
 {
+    return start(CheckType::Standard, std::nullopt);
+}
+
+bool SessionController::startBeerCheck(qint64 menuItemId)
+{
+    std::optional<MenuItemData> beer = m_database->menuItem(menuItemId);
+    if (!beer || beer->category != ItemCategory::Beer)
+        return false;
+    return start(CheckType::Beer, beer);
+}
+
+bool SessionController::addBeer()
+{
+    if (!isBeerCheck() || m_check->beerCount == std::numeric_limits<int>::max())
+        return false;
+    return setBeerCount(m_check->beerCount + 1);
+}
+
+bool SessionController::removeLastBeer()
+{
+    if (!isBeerCheck() || m_check->beerCount <= 0)
+        return false;
+    return setBeerCount(m_check->beerCount - 1);
+}
+
+bool SessionController::start(CheckType type, const std::optional<MenuItemData> &beer)
+{
     if (!m_session || !m_check)
         return false;
 
     Session session = *m_session;
     GuestCheck check = *m_check;
-    if (!session.start(CheckType::Standard, QDateTime::currentDateTime()))
+    if (!session.start(type, QDateTime::currentDateTime()))
         return false;
-    check.type = CheckType::Standard;
+    check.type = type;
+    check.beer = beer;
+    check.beerCount = 0;
 
     if (!m_database->beginTransaction())
         return false;
@@ -39,6 +70,17 @@ bool SessionController::startStandardCheck()
 
     m_session = session;
     m_check = check;
+    emit changed();
+    return true;
+}
+
+bool SessionController::setBeerCount(int count)
+{
+    if (!m_database->setBeerCount(m_check->id, count)) {
+        qWarning("Cannot store the beer counter: %s", qPrintable(m_database->lastError()));
+        return false;
+    }
+    m_check->beerCount = count;
     emit changed();
     return true;
 }

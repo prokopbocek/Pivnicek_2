@@ -87,6 +87,8 @@ public:
     std::optional<GuestCheck> currentCheck() const;
     // Writes the type, the beer and the beer counter
     bool updateGuestCheck(const GuestCheck &check);
+    // Writes only the beer counter of a beer check (every counted beer is stored at once)
+    bool setBeerCount(qint64 checkId, int count);
     // The configured item of the last beer check of the guest (the one with the highest id that has a beer), or
     // nothing when the guest never had one or that item was deleted.
     std::optional<MenuItemData> lastBeer(qint64 guestId) const;

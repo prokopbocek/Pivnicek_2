@@ -9,9 +9,6 @@ import QtQuick
 Item {
     id: root
 
-    // The beer check needs the beer selection (milestone 18); until then its icon is shown but cannot be chosen
-    property bool beerCheckAvailable: false
-
     signal beerCheckChosen()
     signal standardCheckChosen()
 
@@ -23,7 +20,6 @@ Item {
         CheckTypeButton {
             text: qsTr("Beer check")
             icon.source: Icons.beer
-            enabled: root.beerCheckAvailable
             onClicked: root.beerCheckChosen()
         }
 

@@ -582,9 +582,10 @@ Pivnicek_2/
 │  ├─ guesteditor.{h,cpp}    # [16, done] reads, validates and saves the guest for the guest dialog
 │  ├─ session.{h,cpp}        # [14, done] session, its state machine, the current session
 │  ├─ guestcheck.{h,cpp}     # [14, done] check of a guest: type, entries, beer data
-│  ├─ sessionmodel.{h,cpp}   # [17] closed sessions
-│  ├─ swiperecogniser.{h,cpp}# [18] recogniser of the swipe down (pure logic, unit-tested)
-│  └─ beermarks.{h,cpp}      # [18] which of the 5 shapes a mark has (deterministic), size of a mark
+│  ├─ sessionmodel.{h,cpp}   # [17, done] closed sessions
+│  ├─ swiperecogniser.{h,cpp}# [18, done] recogniser of the swipe down (pure logic, unit-tested)
+│  ├─ beermodel.{h,cpp}      # [18, done] the beers of the menu (filter of MenuItemModel), the default beer
+│  └─ beermarks.{h,cpp}      # [18, done] which of the 5 shapes a mark has (deterministic), size of a mark
 ├─ qml/
 │  ├─ Main.qml               # window, application bar, main menu, navigation
 │  ├─ CheckScreen.qml        # (was CheckPage) new session view / standard check / beer check
@@ -598,13 +599,13 @@ Pivnicek_2/
 │  ├─ NewSessionView.qml     # [15] two big icons: beer check / standard check
 │  ├─ GuestDialog.qml        # [16, done]
 │  ├─ SessionsScreen.qml, SessionDialog.qml    # [17]
-│  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml   # [18]
+│  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml   # [18, done]
 ├─ resources/icons/          # SVG icons (+ settings, info, guest, sessions, standard check [12-17])
-├─ resources/marks/          # [18] mark1.svg … mark5.svg: the five hand-drawn tally marks
+├─ resources/marks/          # [18, done] mark1.svg … mark5.svg: the five hand-drawn tally marks
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18]
+                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18, done], tst_beermarks [18, done]
 ```
 
 ## 5. Milestones
@@ -1167,7 +1168,7 @@ Emulator: close several sessions, edit, delete, restart.
 - **Decisions:** the summary text is made in QML (so it follows a language change): a beer check "12 × name" (or "%n beer(s)" when no beer was chosen), a standard check "%n entry(ies)" = the number of entries (rows), Czech "1 položka / 2 položky / 5 položek"; the session dialog also shows the check read-only (Q13). The date is passed to C++ as `yyyy-mm-dd` text; the name must not be empty, the address may be. Editing the date re-sorts the list.
 - **Verified:** all 13 desktop tests pass; `qmllint` reports nothing for the three new files; Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator (Czech) a session was closed and appeared in the list, the dialog showed its entries, the calendar changed the date (the row moved down), the address appeared in the row, the deletion with confirmation survived a process kill. *Not tried:* English, dark theme, landscape, a beer check (it exists only after milestone 18; covered by the unit tests), 200 sessions on a device.
 
-### Milestone 18 – Beer check
+### Milestone 18 – Beer check *(done)*
 
 The largest milestone; developed in four steps, each tested before the next one.
 
@@ -1190,6 +1191,12 @@ picture is identical after a restart; 100+ marks stay readable and fast.
 
 **Acceptance:** 3.8 verified on the emulator (and, in milestone 20, on a phone: whether 2 cm and the gesture
 "feel" right has to be judged on a real device).
+
+*Implementation notes (done):*
+- **Files:** new `src/swiperecogniser.{h,cpp}`, `src/beermarks.{h,cpp}`, `src/beermodel.{h,cpp}` (the beers of the menu + the default beer), `qml/BeerSelectionDialog.qml`, `qml/BeerCheckView.qml`, `qml/TallyMarks.qml`, `resources/marks/mark1..5.svg`, `tests/tst_swiperecogniser.cpp`, `tests/tst_beermarks.cpp`; changed `sessioncontroller.{h,cpp}` (`startBeerCheck()`, `addBeer()`, `removeLastBeer()`, beer properties), `database.{h,cpp}` (`setBeerCount()`), `haptics.{h,cpp}` (`tick()`), `Main.qml`, `NewSessionView.qml` (the beer icon is enabled), `main.cpp`, both `.ts` files, `tst_session.cpp` (7 new cases).
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** the three C++ pairs in `PIVNICEK_CORE_SOURCES`, the three QML files in `QML_FILES`, the marks as resources (`qrc:/qt/qml/Pivnicek/marks/mark<n>.svg`); `tst_swiperecogniser` and `tst_beermarks` registered. New `QML_ELEMENT` types: `SwipeRecogniser` (creatable), `BeerMarks` (singleton), `BeerModel` (uncreatable, created in `main.cpp` and handed to `Main.qml` as `beerModel`).
+- **Decisions:** the beer selection is a radio list with *Cancel* / *Start* (the default is preselected); the swipe must also end within 2 s (`SwipeRecogniser::maxDurationMs`); the finger stroke is drawn as a straight line from the start to the current point and fades out after a counted swipe; the tally sheet is "paper" (the same in both themes) with every other row shifted by half a mark, and rows come closer (down to 12 % of the mark length) when the sheet is full. **Deviation from the formula of 3.8:** `Screen.pixelDensity` of Qt 6.12 is already per device-independent pixel (emulator: 420 dpi, ratio 2.625, value 6.29), so the 2 cm are `20 mm × Screen.pixelDensity` without dividing by the device pixel ratio (`BeerMarks::markLength`); the recogniser's centimetre is `pixelDensity × 10`.
+- **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for the new files (`Main.qml` has only its earlier warnings). On the emulator (Czech): the beer icon opens the selection with the first beer preselected, `adb shell input swipe` down gestures count (up, sideways and short swipes do not), the picture and the counter are identical after a process kill, the long press on the counter asks and takes the last beer back, 106 marks are drawn without delay (but they merge into streaks, the counter stays the readable value), and the closed beer session shows "105 × Pilsner Urquell Small" in the Sessions list. *Not tried:* English, dark theme, landscape, TalkBack, the haptic tick and the feel of 2 cm / the gesture on a real phone (milestone 20), a swipe interrupted by a process kill.
 
 ### Milestone 19 – Phase 2 polish and verification
 

@@ -7,6 +7,7 @@
 #include <QStyleHints>
 
 #include "appsettings.h"
+#include "beermodel.h"
 #include "checkmodel.h"
 #include "database.h"
 #include "guesteditor.h"
@@ -59,6 +60,7 @@ int main(int argc, char *argv[])
     if (database.isOpen() && !MenuSeeder::seed(database, localization.language()))
         qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
     MenuItemModel menuItems(&database);
+    BeerModel beers(&database, &menuItems);
     CheckModel check(&database);
     SessionController session(&database, &check);
     GuestEditor guestEditor(&database);
@@ -77,6 +79,7 @@ int main(int argc, char *argv[])
     engine.setInitialProperties({
         {QStringLiteral("appSettings"), QVariant::fromValue(&settings)},
         {QStringLiteral("menuItemModel"), QVariant::fromValue(&menuItems)},
+        {QStringLiteral("beerModel"), QVariant::fromValue(&beers)},
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
         {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
         {QStringLiteral("guestEditor"), QVariant::fromValue(&guestEditor)},

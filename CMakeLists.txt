@@ -52,6 +52,12 @@ set(PIVNICEK_CORE_SOURCES
     src/haptics.cpp
     src/aboutinfo.h
     src/aboutinfo.cpp
+    src/beermodel.h
+    src/beermodel.cpp
+    src/beermarks.h
+    src/beermarks.cpp
+    src/swiperecogniser.h
+    src/swiperecogniser.cpp
 )
 list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 
@@ -68,6 +74,14 @@ foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
     set_source_files_properties(${icon_file} PROPERTIES QT_RESOURCE_ALIAS icons/${icon}.svg)
     list(APPEND PIVNICEK_ICON_FILES ${icon_file})
+endforeach()
+
+# The five hand-drawn tally marks: qrc:/qt/qml/Pivnicek/marks/mark<n>.svg (see qml/TallyMarks.qml, src/beermarks.h)
+set(PIVNICEK_MARK_FILES "")
+foreach(n RANGE 1 5)
+    set(mark_file resources/marks/mark${n}.svg)
+    set_source_files_properties(${mark_file} PROPERTIES QT_RESOURCE_ALIAS marks/mark${n}.svg)
+    list(APPEND PIVNICEK_MARK_FILES ${mark_file})
 endforeach()
 
 # The legal texts of LICENSES/ are compiled into the application (qrc:/qt/qml/Pivnicek/licenses/<file>), so that they
@@ -106,8 +120,12 @@ qt_add_qml_module(pivnicek
         qml/SessionsScreen.qml
         qml/SessionDialog.qml
         qml/DatePickerDialog.qml
+        qml/BeerSelectionDialog.qml
+        qml/BeerCheckView.qml
+        qml/TallyMarks.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
+        ${PIVNICEK_MARK_FILES}
         ${PIVNICEK_LICENSE_RESOURCES}
     SOURCES
         ${PIVNICEK_CORE_SOURCES}

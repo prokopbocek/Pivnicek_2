@@ -839,6 +839,20 @@ bool Database::updateGuestCheck(const GuestCheck &check)
     return true;
 }
 
+bool Database::setBeerCount(qint64 checkId, int count)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("UPDATE guest_check SET beer_count = ? WHERE id = ? AND type = ?"));
+    query.addBindValue(count);
+    query.addBindValue(checkId);
+    query.addBindValue(static_cast<int>(CheckType::Beer));
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Check %1 is not a beer check").arg(checkId));
+    return true;
+}
+
 std::optional<MenuItemData> Database::lastBeer(qint64 guestId) const
 {
     QSqlQuery query(connection(m_connectionName));

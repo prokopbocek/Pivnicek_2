@@ -19,4 +19,6 @@ public:
 
     // The feedback of a long press (View.performHapticFeedback(LONG_PRESS))
     Q_INVOKABLE void longPress() const;
+    // A short tick when a beer is counted (View.performHapticFeedback(CLOCK_TICK))
+    Q_INVOKABLE void tick() const;
 };
