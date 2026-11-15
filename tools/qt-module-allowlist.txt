@@ -1,0 +1,79 @@
+# Copyright (c) 2026 Prokop Bocek. All rights reserved.
+# This file was created by Prokop Bocek.
+#
+# Allow-list of Qt parts for the free (LGPLv3) Qt licence. See SPEC.MD, section 2.5.
+# It is read by tools/check-apk-libraries.ps1 (the audit of the built package) and by the unit test tst_licensing.
+#
+# Line types (one entry per line, '#' starts a comment, patterns use '*' as a wildcard and ignore case):
+#   component <name>      a Qt module that may appear in find_package(Qt6 ... COMPONENTS ...) in a CMakeLists.txt
+#   library <pattern>     a native library that may be packaged: the file name without the "lib" prefix, without
+#                         the ABI suffix (_arm64-v8a, _x86_64 ...) and without ".so"
+#   permission <pattern>  an Android permission that the package may request
+#   deny <pattern>        never allowed anywhere (CMake components, QML imports, C++ includes, packaged libraries);
+#                         a deny entry always wins over an allow entry
+#
+# How an entry gets here: the module's headers carry "SPDX-License-Identifier: ... LGPL-3.0-only ...". A module
+# whose headers say only "LicenseRef-Qt-Commercial OR GPL-3.0-only" must be on the deny list.
+
+# --- CMake components (LGPLv3; LinguistTools and Test are build / test tools and are not packaged) ---
+component Core
+component Gui
+component Network
+component OpenGL
+component Qml
+component Quick
+component QuickControls2
+component Sql
+component Svg
+component LinguistTools
+component Test
+
+# --- Native libraries that may be inside the package ---
+library Qt6Core
+library Qt6Gui
+library Qt6Network
+library Qt6OpenGL
+library Qt6Qml
+library Qt6QmlCore
+library Qt6QmlMeta
+library Qt6QmlModels
+library Qt6QmlWorkerScript
+library Qt6Quick
+library Qt6QuickControls2*
+library Qt6QuickEffects
+library Qt6QuickLayouts
+library Qt6QuickShapes
+library Qt6QuickTemplates2
+library Qt6Sql
+library Qt6Svg
+# Qt plugins (LGPLv3 parts of qtbase / qtsvg)
+library plugins_platforms_qtforandroid
+library plugins_platforms_qoffscreen
+library plugins_imageformats_*
+library plugins_iconengines_qsvgicon
+library plugins_sqldrivers_qsqlite
+library plugins_networkinformation_*
+library plugins_tls_*
+# QML plugins of the allowed modules (QtQuick3D_, QtQuick_Timeline... are not matched and are denied below)
+library qml_QtQml_*
+library qml_QtQuick_*
+# The C++ runtime (LLVM libc++, Apache-2.0 WITH LLVM-exception: see LICENSES/THIRD_PARTY_NOTICES.txt) and our own code
+library c++_shared
+library pivnicek
+
+# --- Android permissions (the application needs none; this one is declared by a library of the Android toolkit) ---
+permission *.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+
+# --- Forbidden: GPL-only (or commercial-only) in the installed Qt 6.12.0, or development tools ---
+deny *Quick3D*
+deny *Charts*
+deny *DataVisualization*
+deny *VirtualKeyboard*
+deny *Quick*Timeline*
+deny *NetworkAuth*
+deny *QmlLint*
+deny *QmlCompiler*
+deny *Qmltc*
+deny *Designer*
+# The QML debugging / profiling plugins (one of them needs the GPL-only Quick3D utilities): never in a package
+deny *qmldbg*

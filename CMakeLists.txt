@@ -89,6 +89,14 @@ target_include_directories(pivnicek PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src) # t
 target_link_libraries(pivnicek PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 
 if(ANDROID)
+    # Licence: androiddeployqt bundles Qt's QML debugging plugins (qmltooling), also in Release builds, and one of
+    # them (qmldbg_quick3dprofiler) pulls in libQt6Quick3DUtils, which is GPL-3.0-only (no LGPL option). The free
+    # Qt licence forbids shipping it (SPEC.MD 2.5), so Release packages exclude them. Debug packages still contain
+    # them (QML debugging in Qt Creator) and must never be distributed.
+    if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
+        qt_import_plugins(pivnicek EXCLUDE_BY_TYPE qmltooling)
+    endif()
+
     set_target_properties(pivnicek PROPERTIES
         # AndroidManifest.xml (splash theme) and res/ (launcher icon, splash colours)
         QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"

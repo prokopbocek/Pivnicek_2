@@ -4,13 +4,19 @@
 
      Based on Qt's default manifest template (src/android/templates/AndroidManifest.xml); the placeholders are
      filled in by androiddeployqt from the properties in CMakeLists.txt.
-     Differences from the template: android:roundIcon and android:theme (the splash screen, see res/values*). -->
+     Differences from the template: android:roundIcon and android:theme (the splash screen, see res/values*), and
+     the removal of the permissions that Qt's modules add but this application does not need (it uses no network
+     and no external storage; see SPEC.MD 2.5.3). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     package="org.qtproject.example"
     android:installLocation="auto"
     android:versionCode="-- %%INSERT_VERSION_CODE%% --"
     android:versionName="-- %%INSERT_VERSION_NAME%% --">
     <!-- %%INSERT_PERMISSIONS -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
     <!-- %%INSERT_FEATURES -->
     <supports-screens
         android:anyDensity="true"
