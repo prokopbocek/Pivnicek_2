@@ -42,6 +42,8 @@ public:
 
 signals:
     void changed();
+    // A session was closed (it is now the first one of the list of closed sessions)
+    void sessionClosed();
 
 private:
     // Reads the current session and its check from the database and gives the check to the model

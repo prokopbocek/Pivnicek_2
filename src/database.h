@@ -47,6 +47,8 @@ public:
 
     // The entries of a (standard) check, in row order
     QList<CheckEntryData> checkEntries(qint64 checkId) const;
+    // The number of entries (rows) of a check, -1 on failure
+    int checkEntryCount(qint64 checkId) const;
     // Appends an entry at the end of the check. Returns the new id, or -1 on failure
     qint64 insertCheckEntry(qint64 checkId, const CheckEntryData &entry);
     bool setCheckEntryCount(qint64 id, int count);
@@ -63,6 +65,8 @@ public:
     qint64 insertSession(const Session &session);
     std::optional<Session> session(qint64 id) const;
     QList<Session> sessions() const;
+    // The closed sessions, newest first (by date, then by id)
+    QList<Session> closedSessions() const;
     bool updateSession(const Session &session);
     // Deletes the session with its checks and their entries (cascade)
     bool removeSession(qint64 id);

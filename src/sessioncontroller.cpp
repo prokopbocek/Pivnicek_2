@@ -64,6 +64,7 @@ bool SessionController::newSession()
         return false;
 
     load();
+    emit sessionClosed();
     return true;
 }
 

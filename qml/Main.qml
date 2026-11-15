@@ -25,6 +25,7 @@ ApplicationWindow {
     required property CheckModel checkModel
     required property SessionController sessionController
     required property GuestEditor guestEditor
+    required property SessionModel sessionModel
 
 
     // The Android back button is delivered to the focused item. After a page with the focus is closed (or a
@@ -50,6 +51,17 @@ ApplicationWindow {
     function openGuest() {
         if (stack.depth === 1)
             stack.push(guestDialog)
+    }
+
+    // Opens the sessions screen (from the check screen)
+    function openSessions() {
+        if (stack.depth === 1)
+            stack.push(sessionsScreen)
+    }
+
+    // Opens the session dialog of the closed session with the given id (from the sessions screen)
+    function openSession(sessionId) {
+        stack.push(sessionDialog, {sessionId: sessionId})
     }
 
     // Opens the About screen (from the check screen)
@@ -137,6 +149,11 @@ ApplicationWindow {
                         onTriggered: root.openGuest()
                     }
                     MenuItem {
+                        text: qsTr("Sessions")
+                        icon.source: Icons.receipt
+                        onTriggered: root.openSessions()
+                    }
+                    MenuItem {
                         text: qsTr("Settings")
                         icon.source: Icons.settings
                         onTriggered: root.openSettings()
@@ -220,6 +237,25 @@ ApplicationWindow {
 
         GuestDialog {
             guestEditor: root.guestEditor
+            onFinished: stack.pop()
+        }
+    }
+
+    Component {
+        id: sessionsScreen
+
+        SessionsScreen {
+            sessionModel: root.sessionModel
+            onSessionRequested: sessionId => root.openSession(sessionId)
+        }
+    }
+
+    // Save and Delete return to the sessions screen
+    Component {
+        id: sessionDialog
+
+        SessionDialog {
+            sessionModel: root.sessionModel
             onFinished: stack.pop()
         }
     }

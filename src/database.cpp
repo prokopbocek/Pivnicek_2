@@ -481,6 +481,11 @@ QList<CheckEntryData> Database::checkEntries(qint64 checkId) const
     return entries;
 }
 
+int Database::checkEntryCount(qint64 checkId) const
+{
+    return count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1").arg(checkId));
+}
+
 qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
 {
     QSqlQuery query(connection(m_connectionName));
@@ -626,6 +631,22 @@ QList<Session> Database::sessions() const
     QList<Session> result;
     QSqlQuery query(connection(m_connectionName));
     if (!query.exec(QStringLiteral("SELECT %1 FROM session ORDER BY id").arg(sessionColumns))) {
+        fail(query.lastError().text());
+        return result;
+    }
+    while (query.next())
+        result.append(readSession(query));
+    return result;
+}
+
+QList<Session> Database::closedSessions() const
+{
+    QList<Session> result;
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT %1 FROM session WHERE state = ? ORDER BY date DESC, id DESC")
+                      .arg(sessionColumns));
+    query.addBindValue(static_cast<int>(SessionState::Closed));
+    if (!query.exec()) {
         fail(query.lastError().text());
         return result;
     }

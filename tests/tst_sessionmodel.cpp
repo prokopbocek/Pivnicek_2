@@ -1,0 +1,396 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#include "checkmodel.h"
+#include "database.h"
+#include "sessioncontroller.h"
+#include "sessionmodel.h"
+
+#include <QSignalSpy>
+#include <QTemporaryDir>
+#include <QtTest>
+
+namespace {
+
+const QDateTime evening(QDate(2026, 11, 15), QTime(20, 30));
+
+MenuItemData beerItem(const QString &name)
+{
+    MenuItemData item = MenuItemData::defaults();
+    item.name = name;
+    return item;
+}
+
+// Adds a closed session of the implicit guest with a check of the given type and returns the id of the session
+qint64 addClosedSession(Database &db, const QString &name, const QDate &date, CheckType type)
+{
+    Session session;
+    session.guestId = db.firstGuest()->id;
+    session.state = SessionState::New;
+    session.name = name;
+    session.date = date;
+    if (!session.start(type, QDateTime(date, QTime(19, 0))) || !session.close(QDateTime(date, QTime(23, 0))))
+        return -1;
+    session.name = name;
+    session.date = date;
+    session.id = db.insertSession(session);
+
+    GuestCheck check;
+    check.sessionId = session.id;
+    check.guestId = session.guestId;
+    check.type = type;
+    if (db.insertGuestCheck(check) < 0)
+        return -1;
+    return session.id;
+}
+
+CheckEntryData entry(const QString &name, int count)
+{
+    CheckEntryData data;
+    data.item = beerItem(name);
+    data.count = count;
+    return data;
+}
+
+QStringList names(const SessionModel &model)
+{
+    QStringList result;
+    for (int row = 0; row < model.rowCount(); ++row)
+        result << model.data(model.index(row), SessionModel::NameRole).toString();
+    return result;
+}
+
+} // namespace
+
+class TstSessionModel : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init() { QVERIFY(m_dir.isValid()); m_path = m_dir.filePath(QStringLiteral("test.db")); }
+    void cleanup() { QFile::remove(m_path); }
+
+    void emptyAtStart()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        SessionModel model(&db);
+        QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(model.property("count").toInt(), 0);
+    }
+
+    void aNewAndAnActiveSessionAreNotListed()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        SessionModel model(&db);
+        QCOMPARE(model.rowCount(), 0); // the new session
+
+        Session current = *db.currentSession();
+        QVERIFY(current.start(CheckType::Standard, evening));
+        QVERIFY(db.updateSession(current));
+        model.reload();
+        QCOMPARE(model.rowCount(), 0); // the active session
+
+        QVERIFY(addClosedSession(db, QStringLiteral("Closed"), QDate(2026, 11, 1), CheckType::Standard) > 0);
+        model.reload();
+        QCOMPARE(names(model), QStringList{QStringLiteral("Closed")});
+    }
+
+    void newestFirst()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        addClosedSession(db, QStringLiteral("B"), QDate(2026, 3, 10), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("A"), QDate(2026, 1, 5), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("D"), QDate(2026, 11, 2), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("C"), QDate(2026, 3, 10), CheckType::Standard); // same date, created later
+
+        SessionModel model(&db);
+        QCOMPARE(names(model), (QStringList{QStringLiteral("D"), QStringLiteral("C"), QStringLiteral("B"),
+                                            QStringLiteral("A")}));
+    }
+
+    void summaryOfABeerCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
+        GuestCheck check = *db.guestCheckOf(id, db.firstGuest()->id);
+        check.beer = beerItem(QStringLiteral("Pilsner Urquell Velký"));
+        check.beer->volumeMl = 500;
+        check.beer->alcohol = 4.7;
+        check.beerCount = 12;
+        QVERIFY(db.updateGuestCheck(check));
+
+        SessionModel model(&db);
+        QCOMPARE(model.rowCount(), 1);
+        const QModelIndex index = model.index(0);
+        QCOMPARE(model.data(index, SessionModel::BeerCheckRole).toBool(), true);
+        QCOMPARE(model.data(index, SessionModel::CountRole).toInt(), 12);
+        QCOMPARE(model.data(index, SessionModel::BeerNameRole).toString(), QStringLiteral("Pilsner Urquell Velký"));
+        QCOMPARE(model.data(index, SessionModel::BeerVolumeMlRole).toInt(), 500);
+        QCOMPARE(model.data(index, SessionModel::BeerAlcoholRole).toDouble(), 4.7);
+        QVERIFY(model.entries(id).isEmpty());
+    }
+
+    void summaryOfABeerCheckWithoutABeer()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        addClosedSession(db, QStringLiteral("No beer"), QDate(2026, 5, 1), CheckType::Beer);
+
+        SessionModel model(&db);
+        const QModelIndex index = model.index(0);
+        QCOMPARE(model.data(index, SessionModel::BeerNameRole).toString(), QString());
+        QVERIFY(model.data(index, SessionModel::BeerVolumeMlRole).isNull());
+        QCOMPARE(model.data(index, SessionModel::CountRole).toInt(), 0);
+    }
+
+    void aDeletedBeerStaysInTheSummary()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
+        GuestCheck check = *db.guestCheckOf(id, db.firstGuest()->id);
+        check.beer = *db.menuItem(itemId);
+        check.beerCount = 3;
+        QVERIFY(db.updateGuestCheck(check));
+        QVERIFY(db.removeMenuItem(itemId));
+
+        SessionModel model(&db);
+        QCOMPARE(model.data(model.index(0), SessionModel::BeerNameRole).toString(), QStringLiteral("Kozel"));
+        QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 3);
+    }
+
+    void summaryOfAStandardCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 withEntries = addClosedSession(db, QStringLiteral("Entries"), QDate(2026, 5, 2), CheckType::Standard);
+        const qint64 empty = addClosedSession(db, QStringLiteral("Empty"), QDate(2026, 5, 1), CheckType::Standard);
+        const qint64 checkId = db.guestCheckOf(withEntries, db.firstGuest()->id)->id;
+        QVERIFY(db.insertCheckEntry(checkId, entry(QStringLiteral("Kozel"), 4)) > 0);
+        QVERIFY(db.insertCheckEntry(checkId, entry(QStringLiteral("Budvar"), 0)) > 0);
+        QVERIFY(db.insertCheckEntry(checkId, entry(QStringLiteral("Gambrinus"), 1)) > 0);
+
+        SessionModel model(&db);
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.data(model.index(model.indexOfId(withEntries)), SessionModel::BeerCheckRole).toBool(), false);
+        // The number of entries (rows), not the sum of their counters
+        QCOMPARE(model.data(model.index(model.indexOfId(withEntries)), SessionModel::CountRole).toInt(), 3);
+        QCOMPARE(model.data(model.index(model.indexOfId(empty)), SessionModel::CountRole).toInt(), 0);
+
+        const QVariantList entries = model.entries(withEntries);
+        QCOMPARE(entries.size(), 3);
+        QCOMPARE(entries.at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Kozel"));
+        QCOMPARE(entries.at(0).toMap().value(QStringLiteral("count")).toInt(), 4);
+        QCOMPARE(entries.at(1).toMap().value(QStringLiteral("count")).toInt(), 0);
+        QCOMPARE(entries.at(2).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Gambrinus"));
+        QVERIFY(model.entries(empty).isEmpty());
+        QVERIFY(model.entries(12345).isEmpty());
+    }
+
+    void validate_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("date");
+        QTest::addColumn<int>("expected");
+
+        QTest::newRow("valid") << "Friday" << "2026-11-15" << 0;
+        QTest::newRow("surrounding spaces") << "  Friday " << " 2026-11-15 " << 0;
+        QTest::newRow("empty name") << "" << "2026-11-15" << int(SessionModel::NameInvalid);
+        QTest::newRow("blank name") << "   " << "2026-11-15" << int(SessionModel::NameInvalid);
+        QTest::newRow("empty date") << "Friday" << "" << int(SessionModel::DateInvalid);
+        QTest::newRow("date text") << "Friday" << "yesterday" << int(SessionModel::DateInvalid);
+        QTest::newRow("no such day") << "Friday" << "2026-02-30" << int(SessionModel::DateInvalid);
+        QTest::newRow("both wrong") << "" << "x"
+                                    << int(SessionModel::NameInvalid | SessionModel::DateInvalid);
+    }
+
+    void validate()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, date);
+        QFETCH(int, expected);
+
+        Database db(m_path);
+        QVERIFY(db.open());
+        SessionModel model(&db);
+        QCOMPARE(model.validate(name, date), expected);
+    }
+
+    void editIsStored()
+    {
+        qint64 id = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            id = addClosedSession(db, QStringLiteral("Old"), QDate(2026, 5, 1), CheckType::Standard);
+            SessionModel model(&db);
+            QVERIFY(model.updateSession(id, QStringLiteral("  New name "), QStringLiteral("2026-06-02"),
+                                        QStringLiteral(" U Fleků, Praha ")));
+            QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), QStringLiteral("New name"));
+            QCOMPARE(model.data(model.index(0), SessionModel::DateRole).toDate(), QDate(2026, 6, 2));
+            QCOMPARE(model.data(model.index(0), SessionModel::AddressRole).toString(), QStringLiteral("U Fleků, Praha"));
+        }
+        // After a restart
+        Database db(m_path);
+        QVERIFY(db.open());
+        SessionModel model(&db);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), QStringLiteral("New name"));
+        QCOMPARE(model.data(model.index(0), SessionModel::DateRole).toDate(), QDate(2026, 6, 2));
+        QCOMPARE(model.data(model.index(0), SessionModel::AddressRole).toString(), QStringLiteral("U Fleků, Praha"));
+        QCOMPARE(db.session(id)->state, SessionState::Closed); // the state and the check are not touched
+        QVERIFY(db.guestCheckOf(id, db.firstGuest()->id).has_value());
+    }
+
+    void anEmptyAddressIsAllowed()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
+        SessionModel model(&db);
+        QVERIFY(model.updateSession(id, QStringLiteral("S"), QStringLiteral("2026-05-01"), QStringLiteral("Pub")));
+        QVERIFY(model.updateSession(id, QStringLiteral("S"), QStringLiteral("2026-05-01"), QStringLiteral("  ")));
+        QCOMPARE(model.data(model.index(0), SessionModel::AddressRole).toString(), QString());
+        QCOMPARE(db.session(id)->address, QString());
+    }
+
+    void editingTheDateReorders()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 a = addClosedSession(db, QStringLiteral("A"), QDate(2026, 1, 1), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("B"), QDate(2026, 2, 1), CheckType::Standard);
+        SessionModel model(&db);
+        QCOMPARE(names(model), (QStringList{QStringLiteral("B"), QStringLiteral("A")}));
+
+        QVERIFY(model.updateSession(a, QStringLiteral("A"), QStringLiteral("2026-03-01"), QString()));
+        QCOMPARE(names(model), (QStringList{QStringLiteral("A"), QStringLiteral("B")}));
+        QCOMPARE(model.indexOfId(a), 0);
+    }
+
+    void invalidEditsAreRejected()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
+        const qint64 currentId = db.currentSession()->id;
+        SessionModel model(&db);
+
+        QVERIFY(!model.updateSession(id, QStringLiteral(" "), QStringLiteral("2026-05-01"), QString()));
+        QVERIFY(!model.updateSession(id, QStringLiteral("S"), QStringLiteral("2026-13-01"), QString()));
+        QVERIFY(!model.updateSession(12345, QStringLiteral("S"), QStringLiteral("2026-05-01"), QString()));
+        // The session that is not closed cannot be edited here
+        QVERIFY(!model.updateSession(currentId, QStringLiteral("S"), QStringLiteral("2026-05-01"), QString()));
+        QVERIFY(!db.currentSession()->date.isValid());
+        QCOMPARE(db.session(id)->name, QStringLiteral("S"));
+        QCOMPARE(db.session(id)->date, QDate(2026, 5, 1));
+    }
+
+    void deleteRemovesTheDataWithTheSession()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 2), CheckType::Standard);
+        const qint64 gone = addClosedSession(db, QStringLiteral("Gone"), QDate(2026, 5, 1), CheckType::Standard);
+        const qint64 keepCheck = db.guestCheckOf(keep, db.firstGuest()->id)->id;
+        const qint64 goneCheck = db.guestCheckOf(gone, db.firstGuest()->id)->id;
+        QVERIFY(db.insertCheckEntry(keepCheck, entry(QStringLiteral("Kozel"), 1)) > 0);
+        QVERIFY(db.insertCheckEntry(goneCheck, entry(QStringLiteral("Budvar"), 2)) > 0);
+        QVERIFY(db.insertCheckEntry(goneCheck, entry(QStringLiteral("Gambrinus"), 3)) > 0);
+
+        SessionModel model(&db);
+        QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
+        QSignalSpy countChanged(&model, &SessionModel::countChanged);
+        QVERIFY(model.removeSession(gone));
+        QCOMPARE(removed.size(), 1);
+        QCOMPARE(countChanged.size(), 1);
+        QCOMPARE(names(model), QStringList{QStringLiteral("Keep")});
+
+        QVERIFY(!db.session(gone).has_value());
+        QVERIFY(!db.guestCheck(goneCheck).has_value());
+        QVERIFY(db.checkEntries(goneCheck).isEmpty());
+        QCOMPARE(db.checkEntryCount(goneCheck), 0);
+        // The other session, the guest and the current session are untouched
+        QCOMPARE(db.checkEntryCount(keepCheck), 1);
+        QVERIFY(db.firstGuest().has_value());
+        QVERIFY(db.currentSession().has_value());
+
+        QVERIFY(!model.removeSession(gone)); // already gone
+        QVERIFY(!model.removeSession(db.currentSession()->id)); // not a closed session
+        QVERIFY(db.currentSession().has_value());
+    }
+
+    void deleteIsStored()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            const qint64 id = addClosedSession(db, QStringLiteral("Gone"), QDate(2026, 5, 1), CheckType::Standard);
+            SessionModel model(&db);
+            QVERIFY(model.removeSession(id));
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        SessionModel model(&db);
+        QCOMPARE(model.rowCount(), 0);
+    }
+
+    void closingTheCurrentSessionAddsItToTheList()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel check(&db);
+        SessionController controller(&db, &check);
+        SessionModel model(&db);
+        connect(&controller, &SessionController::sessionClosed, &model, &SessionModel::reload);
+        QCOMPARE(model.rowCount(), 0);
+
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(check.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(check.addMenuItem(db.menuItems().first().id));
+        QCOMPARE(model.rowCount(), 0); // started, not closed
+
+        const QString title = controller.name();
+        QSignalSpy reset(&model, &QAbstractItemModel::modelReset);
+        QVERIFY(controller.newSession());
+        QCOMPARE(reset.size(), 1);
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), title);
+        QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 2);
+
+        // A second cycle: the new session is first
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(controller.newSession());
+        QCOMPARE(model.rowCount(), 2);
+        QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 0);
+        QCOMPARE(model.data(model.index(1), SessionModel::CountRole).toInt(), 2);
+    }
+
+    void getReturnsTheRoles()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
+        SessionModel model(&db);
+        const QVariantMap map = model.get(0);
+        QCOMPARE(map.value(QStringLiteral("sessionId")).toLongLong(), id);
+        QCOMPARE(map.value(QStringLiteral("name")).toString(), QStringLiteral("S"));
+        QCOMPARE(map.value(QStringLiteral("sessionDate")).toDate(), QDate(2026, 5, 1));
+        QVERIFY(model.get(5).isEmpty());
+        QVERIFY(model.get(-1).isEmpty());
+        QCOMPARE(model.indexOfId(id), 0);
+        QCOMPARE(model.indexOfId(999), -1);
+    }
+
+private:
+    QTemporaryDir m_dir;
+    QString m_path;
+};
+
+QTEST_GUILESS_MAIN(TstSessionModel)
+#include "tst_sessionmodel.moc"

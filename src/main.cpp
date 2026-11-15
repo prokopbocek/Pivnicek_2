@@ -14,6 +14,7 @@
 #include "menuitemmodel.h"
 #include "menuseeder.h"
 #include "sessioncontroller.h"
+#include "sessionmodel.h"
 
 namespace {
 
@@ -61,6 +62,8 @@ int main(int argc, char *argv[])
     CheckModel check(&database);
     SessionController session(&database, &check);
     GuestEditor guestEditor(&database);
+    SessionModel sessions(&database);
+    QObject::connect(&session, &SessionController::sessionClosed, &sessions, &SessionModel::reload);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
           menuItems.rowCount(), check.rowCount());
@@ -77,6 +80,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
         {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
         {QStringLiteral("guestEditor"), QVariant::fromValue(&guestEditor)},
+        {QStringLiteral("sessionModel"), QVariant::fromValue(&sessions)},
     });
     engine.loadFromModule("Pivnicek", "Main");
 

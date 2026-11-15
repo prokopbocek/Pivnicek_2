@@ -19,8 +19,9 @@ struct Message
 {
     QString context;
     QString source;
-    QString translation;
-    QString type; // "unfinished", "vanished", "obsolete" or empty
+    QString translation; // of a message with plural forms: the forms joined with '|'
+    QStringList forms;   // the plural forms (empty for a message without them)
+    QString type;        // "unfinished", "vanished", "obsolete" or empty
 
     QString key() const { return context + QLatin1Char('|') + source; }
 };
@@ -66,7 +67,20 @@ TranslationFile readTranslations(const QString &language)
             message.source = xml.readElementText();
         } else if (name == u"translation") {
             message.type = xml.attributes().value(u"type").toString();
-            message.translation = xml.readElementText();
+            // The text, or the <numerusform> elements of a message with plural forms
+            QString text;
+            QStringList forms;
+            while (!xml.atEnd()) {
+                xml.readNext();
+                if (xml.isEndElement() && xml.name() == u"translation")
+                    break;
+                if (xml.isStartElement() && xml.name() == u"numerusform")
+                    forms << xml.readElementText();
+                else if (xml.isCharacters())
+                    text += xml.text();
+            }
+            message.forms = forms;
+            message.translation = forms.isEmpty() ? text : forms.join(QLatin1Char('|'));
             result.messages.append(message);
         }
     }
@@ -83,7 +97,7 @@ QSet<QString> keys(const TranslationFile &file)
 
 QStringList placeholders(const QString &text)
 {
-    static const QRegularExpression re(QStringLiteral(R"(%L?\d+)"));
+    static const QRegularExpression re(QStringLiteral(R"(%L?(?:\d+|n))"));
     QStringList found;
     for (const QRegularExpressionMatch &match : re.globalMatch(text))
         found << match.captured();
@@ -117,14 +131,15 @@ QSet<QString> textsInSources()
     QSet<QString> found;
     const QDir root = projectDir();
 
-    static const QRegularExpression qml(QStringLiteral(R"re(\bqsTr\("((?:[^"\\]|\\.)*)"\))re"));
+    // qsTr("text") and qsTr("text", "", count)
+    static const QRegularExpression qml(QStringLiteral(R"re(\bqsTr\("((?:[^"\\]|\\.)*)"(?:\s*,[^)]*)?\))re"));
     for (const QFileInfo &file : QDir(root.filePath(QStringLiteral("qml")))
                                      .entryInfoList({QStringLiteral("*.qml")}, QDir::Files)) {
         for (const QRegularExpressionMatch &match : qml.globalMatch(readFile(file.absoluteFilePath())))
             found.insert(file.completeBaseName() + QLatin1Char('|') + unescape(match.captured(1)));
     }
 
-    static const QRegularExpression cppTr(QStringLiteral(R"re(\btr\("((?:[^"\\]|\\.)*)"\))re"));
+    static const QRegularExpression cppTr(QStringLiteral(R"re(\btr\("((?:[^"\\]|\\.)*)"(?:\s*,[^)]*)?\))re"));
     static const QRegularExpression qobjectClass(
         QStringLiteral(R"(class\s+(\w+)\s*:\s*public\s+\w+\s*\{\s*Q_OBJECT)"));
     for (const QFileInfo &header : QDir(root.filePath(QStringLiteral("src")))
@@ -195,11 +210,42 @@ private slots:
         QFETCH(QString, language);
         for (const Message &message : readTranslations(language).messages) {
             const QByteArray what = (language + QStringLiteral(": ") + message.key()).toUtf8();
-            QVERIFY2(placeholders(message.source) == placeholders(message.translation),
-                     what + ": the placeholders (%1 ...) differ");
-            QVERIFY2(message.source.count(QLatin1Char('\n')) == message.translation.count(QLatin1Char('\n')),
+            // Every plural form has to keep the placeholders as well
+            const QStringList texts = message.forms.isEmpty() ? QStringList{message.translation} : message.forms;
+            for (const QString &text : texts)
+                QVERIFY2(placeholders(message.source) == placeholders(text),
+                         what + ": the placeholders (%1 ...) differ");
+            QVERIFY2(message.source.count(QLatin1Char('\n')) == texts.first().count(QLatin1Char('\n')),
                      what + ": the number of line breaks differs");
         }
+    }
+
+    // Czech has three plural forms (1 pivo, 2 piva, 5 piv), English two (1 beer, 2 beers); none may be empty
+    void pluralFormsAreComplete_data()
+    {
+        QTest::addColumn<QString>("language");
+        QTest::addColumn<int>("forms");
+        QTest::newRow("cs") << QStringLiteral("cs") << 3;
+        QTest::newRow("en") << QStringLiteral("en") << 2;
+    }
+
+    void pluralFormsAreComplete()
+    {
+        QFETCH(QString, language);
+        QFETCH(int, forms);
+        int plurals = 0;
+        for (const Message &message : readTranslations(language).messages) {
+            if (!message.source.contains(QLatin1String("%n")))
+                continue;
+            ++plurals;
+            const QByteArray what = (language + QStringLiteral(": ") + message.key()).toUtf8();
+            QCOMPARE(message.forms.size(), forms);
+            for (const QString &form : message.forms) {
+                QVERIFY2(!form.trimmed().isEmpty(), what + " has an empty plural form");
+                QVERIFY2(form.contains(QLatin1String("%n")), what + ": a plural form without %n");
+            }
+        }
+        QVERIFY2(plurals > 0, "no message with plural forms");
     }
 
     void czechIsReallyTranslated()
@@ -207,6 +253,11 @@ private slots:
         for (const Message &message : readTranslations(QStringLiteral("cs")).messages) {
             if (sameInCzech.contains(message.source))
                 continue;
+            if (!message.forms.isEmpty()) { // each form has to differ from the source
+                for (const QString &form : message.forms)
+                    QVERIFY2(form != message.source, qPrintable(message.key() + QStringLiteral(" is not translated")));
+                continue;
+            }
             QVERIFY2(message.translation != message.source,
                      qPrintable(message.key() + QStringLiteral(" is not translated to Czech")));
         }

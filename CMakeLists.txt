@@ -40,6 +40,8 @@ set(PIVNICEK_CORE_SOURCES
     src/session.cpp
     src/sessioncontroller.h
     src/sessioncontroller.cpp
+    src/sessionmodel.h
+    src/sessionmodel.cpp
     src/menuseeder.h
     src/menuseeder.cpp
     src/appsettings.h
@@ -101,6 +103,9 @@ qt_add_qml_module(pivnicek
         qml/SettingsScreen.qml
         qml/AboutScreen.qml
         qml/GuestDialog.qml
+        qml/SessionsScreen.qml
+        qml/SessionDialog.qml
+        qml/DatePickerDialog.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
         ${PIVNICEK_LICENSE_RESOURCES}

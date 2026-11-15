@@ -1148,7 +1148,7 @@ the implicit default name. Emulator: edit, restart, language change.
 - **`CMakeLists.txt` / `tests/CMakeLists.txt`:** `guesteditor.{h,cpp}` in `PIVNICEK_CORE_SOURCES`, `GuestDialog.qml` in `QML_FILES`, icon `guest`; `tst_guest` registered. Rules as in 3.9: only the name is required, age 1–120, weight 1–500 kg (comma or point), gender 0–3; the guest saved is the one of the current session.
 - **Verified:** all 12 desktop tests pass (`tst_guest`: 35 cases incl. persistence across reopen and across a closed session); Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for `GuestDialog.qml`. On the emulator (Czech) the menu entry opens the dialog, age 150 shows the localized error, valid values save, and they are still there after the process was killed and restarted. *Not tried:* English, landscape, dark theme.
 
-### Milestone 17 – Sessions screen (closed sessions)
+### Milestone 17 – Sessions screen (closed sessions) *(done)*
 
 - **`SessionModel`** of the closed sessions (newest first) with a summary of each; **`SessionsScreen`** (list) and
   **`SessionDialog`** (edit name, date with a date picker, address; delete with a confirmation); main menu entry
@@ -1160,6 +1160,12 @@ the implicit default name. Emulator: edit, restart, language change.
 Emulator: close several sessions, edit, delete, restart.
 
 **Acceptance:** 3.9 verified; deleting a session removes its data.
+
+*Implementation notes (done):*
+- **Files:** new `src/sessionmodel.{h,cpp}` (`QML_ELEMENT` `SessionModel`, uncreatable, created in `main.cpp` and handed to `Main.qml` as the required property `sessionModel`; roles incl. `beerCheck` / `count` / `beerName`, `validate()` / `updateSession()` / `removeSession()` / `entries()`, sorted by date then id, newest first), `qml/SessionsScreen.qml`, `qml/SessionDialog.qml`, `qml/DatePickerDialog.qml` (a `MonthGrid` calendar), `tests/tst_sessionmodel.cpp` (16 cases); changed `database.{h,cpp}` (`closedSessions()`, `checkEntryCount()`), `sessioncontroller.{h,cpp}` (signal `sessionClosed`, which reloads the model), `Main.qml` (menu entry "Sessions" / "Posezení", the two screens), both `.ts` files.
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** `sessionmodel.{h,cpp}` in `PIVNICEK_CORE_SOURCES`, the three QML files in `QML_FILES`; `tst_sessionmodel` registered. `tst_translations` now reads plural forms (`numerus`), accepts `qsTr("%n …", "", n)` and checks that Czech has 3 and English 2 non-empty forms.
+- **Decisions:** the summary text is made in QML (so it follows a language change): a beer check "12 × name" (or "%n beer(s)" when no beer was chosen), a standard check "%n entry(ies)" = the number of entries (rows), Czech "1 položka / 2 položky / 5 položek"; the session dialog also shows the check read-only (Q13). The date is passed to C++ as `yyyy-mm-dd` text; the name must not be empty, the address may be. Editing the date re-sorts the list.
+- **Verified:** all 13 desktop tests pass; `qmllint` reports nothing for the three new files; Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator (Czech) a session was closed and appeared in the list, the dialog showed its entries, the calendar changed the date (the row moved down), the address appeared in the row, the deletion with confirmation survived a process kill. *Not tried:* English, dark theme, landscape, a beer check (it exists only after milestone 18; covered by the unit tests), 200 sessions on a device.
 
 ### Milestone 18 – Beer check
 
