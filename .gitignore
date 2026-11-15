@@ -16,3 +16,6 @@ local.properties
 *.keystore
 *.jks
 Pivnicek_2.code-workspace
+
+# Cache of the licence texts downloaded by tools/generate-notices.ps1
+/tools/.spdx-cache/

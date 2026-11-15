@@ -60,6 +60,9 @@ param(
     [switch]$Aab,
     # Desktop toolsets only: run the unit tests (ctest) after the build
     [switch]$Test,
+    # Android only: audit the built package for the free Qt licence (tools\check-apk-libraries.ps1, SPEC.MD 2.5.2).
+    # A Debug package fails the audit on purpose: Debug packages must never be distributed.
+    [switch]$CheckLicenses,
     # Delete the build tree (tmp/<Configuration>-<Toolset>) before building
     [switch]$Clean,
     # Print the commands instead of running them
@@ -101,6 +104,9 @@ Assert-Path $NinjaExe 'Ninja' 'NinjaExe'
 Assert-Path $qtDir "Qt kit '$Toolset'" 'Toolset/-QtRoot/-QtVersion'
 if ($Test -and $isAndroid) {
     throw "-Test works only with desktop toolsets such as mingw_64 (the unit tests are not built for Android)"
+}
+if ($CheckLicenses -and -not $isAndroid) {
+    throw "-CheckLicenses works only with Android toolsets (it audits the .apk / .aab)"
 }
 
 if ($isAndroid) {
@@ -187,3 +193,11 @@ else {
 
 Get-ChildItem $binDir -Recurse -File | Where-Object { $_.Extension -in '.apk', '.aab', '.exe' } |
     ForEach-Object { Write-Host "  $($_.FullName)" -ForegroundColor Green }
+
+# --- Licence audit of the packages that were just built (SPEC.MD 2.5.2) ---------
+if ($CheckLicenses) {
+    $audited = @(Get-ChildItem $binDir -File | Where-Object { $_.Extension -in '.apk', '.aab' } | ForEach-Object { $_.FullName })
+    $checkScript = Join-Path $SourceDir 'tools\check-apk-libraries.ps1'
+    Write-Host ">> $checkScript $($audited -join ', ')" -ForegroundColor Cyan
+    & $checkScript -Package $audited -AndroidSdk $AndroidSdk
+}

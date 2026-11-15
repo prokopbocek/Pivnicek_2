@@ -18,7 +18,7 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, **planned**, see section 5): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–20, see section 5; **9 done**, the rest planned): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
@@ -562,8 +562,8 @@ Pivnicek_2/
 ├─ install-x86_64.ps1 / run-x86_64.ps1                   # emulator scripts (see 1.4)
 ├─ SPEC.MD, COPYRIGHT
 ├─ Pivnicek_phase_2.txt      # the author's Phase 2 requirements (merged into this document; kept as the source)
-├─ LICENSES/                 # [9] FREEWARE.txt, LGPL-3.0.txt, GPL-3.0.txt, THIRD_PARTY_NOTICES.txt
-├─ tools/                    # [9] check-apk-libraries.ps1, generate-notices.ps1, qt-module-allowlist.txt
+├─ LICENSES/                 # [9, done] FREEWARE.txt, LGPL-3.0.txt, GPL-3.0.txt, THIRD_PARTY_NOTICES.txt
+├─ tools/                    # [9, done] check-apk-libraries.ps1, generate-notices.ps1, qt-module-allowlist.txt
 ├─ tmp/ , bin/               # build trees / results, not in git
 ├─ android/                  # AndroidManifest.xml (splash theme, [9] permissions removed), res/ (icon, splash)
 ├─ src/
@@ -601,7 +601,7 @@ Pivnicek_2/
 ├─ resources/marks/          # [18] mark1.svg … mark5.svg: the five hand-drawn tally marks
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
-                             # tst_menuitemmodel, tst_checkmodel, tst_translations; planned: tst_licensing [9],
+                             # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
                              # tst_menuseeder [11], tst_settings [12], tst_session [14], tst_swiperecogniser [18]
 ```
 
@@ -851,7 +851,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–8 (above) are done.** Milestones 9–20 are planned. Every milestone follows the rules of the
+**Milestones 0–9 are done.** Milestones 10–20 are planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -860,7 +860,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 
 | # | Milestone | Size | Needs (questions) | Depends on |
 |---|-----------|------|-------------------|------------|
-| 9  | Licence compliance groundwork (package contents, licence texts, audit) | M | Q18 (terms) | – |
+| 9  | Licence compliance groundwork (package contents, licence texts, audit) *(done)* | M | Q18 (terms) | – |
 | 10 | Terminology and the changed behaviour of the check screen | M | Q4, Q5, Q6, Q7 | – |
 | 11 | Pre-configured menu | S | Q2, Q3 | – |
 | 12 | Main menu and settings screen (theme, language) | M | Q1, Q8 | 10 |
@@ -878,7 +878,7 @@ all the "Phase 1.1" changes (licence, terminology, pre-configured menu, settings
 (question Q16); milestones 14–19 add the guest / session / beer check functionality.
 Size: S ≈ one session of work, M ≈ two, L ≈ three or more.
 
-### Milestone 9 – Licence compliance groundwork
+### Milestone 9 – Licence compliance groundwork *(done)*
 
 Goal: the package contains only LGPL Qt modules, the licence texts exist as files, and a breach is detected
 automatically (2.5).
@@ -903,6 +903,38 @@ automatically (2.5).
 no GPL-only Qt library and no permission is in a Release package; `tst_licensing` passes (also demonstrated to fail
 when a forbidden component is added); the application still starts and works.
 
+*Implementation notes (done):*
+- **Package contents:** `CMakeLists.txt` calls `qt_import_plugins(pivnicek EXCLUDE_BY_TYPE qmltooling)` unless the
+  build type is Debug. The Release packages have 64 native libraries, no `qmldbg_*` plugin and no
+  `libQt6Quick3DUtils`; the Debug package has 78 and fails the audit with 14 findings (13 `qmldbg` plugins and
+  `libQt6Quick3DUtils`), which is the intended negative test. **Debug packages must never be distributed.**
+- **Permissions:** `android/AndroidManifest.xml` removes `INTERNET`, `ACCESS_NETWORK_STATE` and
+  `WRITE_EXTERNAL_STORAGE` with `tools:node="remove"`. The only permission left in the package is
+  `<package>.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which is declared by a library of the Android toolkit
+  and is on the allow-list of the audit.
+- **`LICENSES/`:** `LGPL-3.0.txt` and `GPL-3.0.txt` are the unchanged official texts from `gnu.org`;
+  `FREEWARE.txt` holds the draft terms of 3.6 in English and Czech (**to be confirmed by the author, Q18**);
+  `THIRD_PARTY_NOTICES.txt` was generated by `tools/generate-notices.ps1` (51 components, 26 licence texts, 100 KB,
+  from the SBOM files of qtbase, qtdeclarative and qtsvg, plus the LLVM libc++ notice). Run the script again when the
+  Qt version or the list of the Qt modules changes. The licence texts it downloads are cached in
+  `tools/.spdx-cache/` (not in git). `COPYRIGHT` mentions the folder.
+- **Audit:** `tools/qt-module-allowlist.txt` has the line types `component`, `library`, `permission` and `deny` (a deny
+  entry always wins); `tools/check-apk-libraries.ps1 -Package <.apk/.aab>` lists the libraries of the package (and, for
+  an `.apk`, its permissions with `aapt2`) and fails on a library or a permission that is not allowed.
+  **`build.ps1 -CheckLicenses`** (Android toolsets) runs it on the packages that were just built:
+  `.\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -CheckLicenses`.
+- **`tests/tst_licensing.cpp`** (part of `ctest`): the Qt components of every `CMakeLists.txt` (`find_package`
+  `COMPONENTS` and `Qt6::<name>` targets, also over several lines) are on the allow-list; no QML `import` and no C++
+  `#include` names a denied module; the check rejects Charts, ChartsQml, Quick3D(+Utils, RuntimeRender),
+  QuickTimeline, NetworkAuth, DataVisualization, VirtualKeyboard, Designer, QmlLint and Multimedia, and a deny
+  entry beats a (wrongly added) allow entry; the four texts of `LICENSES/` exist and are not empty and the LGPL / GPL
+  texts start with their titles. Demonstrated: adding `Charts` to the `find_package` of `CMakeLists.txt` makes the
+  test fail.
+- **Verified:** the Release packages for `arm64-v8a` (APK + AAB) and `x86_64` pass the audit; the Release `x86_64`
+  APK (signed with the debug key for the test) installs and starts on the emulator with the previous data and
+  requests no permission; all 7 desktop tests pass.
+- Note for running `build.ps1` from a shell that has no `PATHEXT` / `ComSpec` (e.g. some automation tools): Windows
+  PowerShell then cannot start native programs and reports an empty exit code; set both variables.
 ### Milestone 10 – Terminology and the changed behaviour of the check screen
 
 Goal: the changes listed under *Changes to current behavior* in the Phase 2 document (3.2, 3.3).

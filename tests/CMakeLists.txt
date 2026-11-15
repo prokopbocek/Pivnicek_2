@@ -22,3 +22,8 @@ pivnicek_add_test(tst_checkmodel)
 add_executable(tst_translations tst_translations.cpp)
 target_link_libraries(tst_translations PRIVATE Qt6::Test)
 add_test(NAME tst_translations COMMAND tst_translations -o -,txt -o ${CMAKE_BINARY_DIR}/tst_translations.log,txt)
+
+# Licence compliance: reads the CMakeLists.txt, QML and C++ files, tools/qt-module-allowlist.txt and LICENSES/
+add_executable(tst_licensing tst_licensing.cpp)
+target_link_libraries(tst_licensing PRIVATE Qt6::Test)
+add_test(NAME tst_licensing COMMAND tst_licensing -o -,txt -o ${CMAKE_BINARY_DIR}/tst_licensing.log,txt)

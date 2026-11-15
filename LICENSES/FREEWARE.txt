@@ -1,0 +1,35 @@
+Copyright (c) 2026 Prokop Bocek. All rights reserved.
+This file was created by Prokop Bocek.
+
+DRAFT: the wording is to be confirmed by the author (SPEC.MD, question Q18).
+
+================================================================================
+Pivníček 2.0 - Freeware terms (English)
+================================================================================
+
+Pivníček 2.0 is freeware. You may use it free of charge and copy it unchanged.
+It is provided "as is", without warranty of any kind, and the author is not
+liable for any damage arising from its use. © 2026 Prokop Bocek; all rights to
+the application's own code and artwork remain with the author.
+
+This application uses Qt under the GNU LGPL version 3: nothing in these terms
+restricts your rights under that licence, including replacing the Qt libraries
+with a modified version and reverse engineering needed to debug such a
+modification.
+
+The data you enter is stored only on your device.
+
+================================================================================
+Pivníček 2.0 - Podmínky používání (česky)
+================================================================================
+
+Pivníček 2.0 je freeware. Můžete ji zdarma používat a v nezměněné podobě
+kopírovat. Je poskytována „tak, jak je“, bez jakékoli záruky a autor
+neodpovídá za škody vzniklé jejím používáním. © 2026 Prokop Bocek; všechna
+práva k vlastnímu kódu a grafice aplikace náleží autorovi.
+
+Aplikace používá Qt podle licence GNU LGPL verze 3: tyto podmínky nijak
+neomezují vaše práva z této licence, včetně nahrazení knihoven Qt upravenou
+verzí a zpětné analýzy nutné k ladění takové úpravy.
+
+Data, která zadáte, jsou uložena pouze ve vašem zařízení.

@@ -21,6 +21,7 @@ component Gui
 component Network
 component OpenGL
 component Qml
+component QmlIntegration
 component Quick
 component QuickControls2
 component Sql
