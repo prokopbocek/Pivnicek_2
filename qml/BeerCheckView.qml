@@ -131,7 +131,26 @@ Item {
         }
     }
 
-    // Passive: the buttons keep their own touches; a swipe that starts on the "+" button is not counted
+    // Takes back the stroke of the finger: the touch is not a swipe (another finger, or the "+" button)
+    function abandonStroke() {
+        recogniser.cancel()
+        fadeOut.stop()
+        stroke.visible = false
+    }
+
+    Connections {
+        target: plusButton
+
+        // A finger on the "+" button while another one draws: the button counts, the swipe does not
+        function onDownChanged() {
+            if (plusButton.down)
+                root.abandonStroke()
+        }
+    }
+
+    // Passive: the buttons keep their own touches; a swipe that starts on the "+" button is not counted.
+    // The first finger draws. The PointHandlers of one parent share the touch points, so this one never gets
+    // a second finger; the handler below gets it.
     PointHandler {
         onActiveChanged: {
             if (active) {
@@ -141,7 +160,7 @@ Item {
                 stroke.from = point.pressPosition
                 stroke.to = point.pressPosition
                 stroke.opacity = 0.75
-                stroke.visible = !root.isOnButton(point.pressPosition)
+                stroke.visible = recogniser.isTracking && !root.isOnButton(point.pressPosition)
             } else {
                 stroke.to = point.position
                 if (recogniser.release(point.position.x, point.position.y, Date.now())) {
@@ -154,9 +173,22 @@ Item {
         }
 
         onPointChanged: {
-            if (active) {
+            if (active && recogniser.isTracking) {
                 recogniser.move(point.position.x, point.position.y, Date.now())
                 stroke.to = point.position
+            }
+        }
+    }
+
+    // Any other finger makes the touch a gesture with more fingers (a pinch, a palm...): no line, no beer, until
+    // all the fingers are lifted
+    PointHandler {
+        onActiveChanged: {
+            if (active) {
+                recogniser.extraFingerPressed()
+                root.abandonStroke()
+            } else {
+                recogniser.extraFingerReleased()
             }
         }
     }

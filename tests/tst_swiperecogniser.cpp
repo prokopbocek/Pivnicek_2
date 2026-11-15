@@ -122,6 +122,49 @@ private slots:
         QVERIFY(touch(200, 300, 200, 300 + 2.0 * pixelsPerCm, 250));
     }
 
+    void aSecondFingerDuringTheSwipeCancelsIt()
+    {
+        m_recogniser->press(200, 300, 1000, false);
+        m_recogniser->move(200, 300 + pixelsPerCm, 1100);
+        m_recogniser->extraFingerPressed();
+        QVERIFY(!m_recogniser->isTracking());
+        m_recogniser->move(200, 300 + 2.0 * pixelsPerCm, 1200);
+        QVERIFY(!m_recogniser->release(200, 300 + 2.0 * pixelsPerCm, 1250));
+    }
+
+    void aSecondFingerLiftedBeforeTheFirstDoesNotRevive()
+    {
+        m_recogniser->press(200, 300, 1000, false);
+        m_recogniser->extraFingerPressed();
+        m_recogniser->extraFingerReleased();
+        m_recogniser->move(200, 300 + 2.0 * pixelsPerCm, 1200);
+        QVERIFY(!m_recogniser->release(200, 300 + 2.0 * pixelsPerCm, 1250));
+    }
+
+    void aTouchStartedWhileAnotherFingerIsDownIsNothing()
+    {
+        m_recogniser->extraFingerPressed();
+        QVERIFY(!touch(200, 300, 200, 300 + 2.0 * pixelsPerCm, 250));
+        QCOMPARE(m_recogniser->extraFingers(), 1);
+    }
+
+    void swipeWorksAgainWhenAllTheFingersAreLifted()
+    {
+        m_recogniser->press(200, 300, 1000, false);
+        m_recogniser->extraFingerPressed();
+        m_recogniser->release(200, 300 + 2.0 * pixelsPerCm, 1250);
+        m_recogniser->extraFingerReleased();
+        QCOMPARE(m_recogniser->extraFingers(), 0);
+        QVERIFY(touch(200, 300, 200, 300 + 2.0 * pixelsPerCm, 250));
+    }
+
+    void releasingAnUnknownExtraFingerIsHarmless()
+    {
+        m_recogniser->extraFingerReleased();
+        QCOMPARE(m_recogniser->extraFingers(), 0);
+        QVERIFY(touch(200, 300, 200, 300 + 2.0 * pixelsPerCm, 250));
+    }
+
     void withoutADensityNothingIsRecognised()
     {
         m_recogniser->setPixelsPerCm(0);

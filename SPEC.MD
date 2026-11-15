@@ -468,6 +468,18 @@ marks.
    Recognition (decided, question Q12): the finger moves downwards by at least about 1.5 cm, the direction is within
    ±30° of vertical, the swipe starts in the tally / counter area (not on a button), and it counts when the finger is
    lifted.
+   **Negative scenarios (gestures that must not draw a line or count a beer):**
+   - **More fingers.** Only a touch with exactly one finger is a swipe. If a second (or third…) finger touches the
+     screen **before or during** the stroke, the stroke is abandoned: the finger's line disappears at once, nothing is
+     counted, and no new stroke is recognised until **all** fingers are lifted (so lifting the extra finger first
+     does not revive the stroke, and a new finger put down while another one is still down does not start one). This
+     covers a pinch, a two-finger swipe and a resting palm.
+   - **A finger on the "+" button** while another finger draws: the button counts one beer (it is its own tap), the
+     stroke is abandoned and does not count a second beer.
+   - **Starting on the "+" button**, a swipe in another direction, a swipe that is too short or too slow, or a
+     touch taken away by the system: nothing is drawn or counted (as before).
+   - **No line is left on the screen** after any of these: the line is shown only while a single finger is
+     tracked.
 5. **Undo, overflow, accessibility** are decided in question Q12: a long press on the counter
    removes the last mark (with a confirmation); marks are laid out in rows and, when the area is full, the rows
    become more compact; a visible "+" button next to the counter is the alternative to the gesture (needed for
@@ -1184,7 +1196,7 @@ The largest milestone; developed in four steps, each tested before the next one.
    constants) and a QML handler that draws the finger's line, adds the mark and increments the counter; haptic tick
    (optional). Open points of question Q12 (undo, overflow, a "+" button for accessibility) are implemented as decided.
 
-**Tests:** `tst_swiperecogniser` – down yes; up, left, right, short, slow-and-diagonal, starting on a button no;
+**Tests:** `tst_swiperecogniser` – down yes; up, left, right, short, slow-and-diagonal, starting on a button no; multi-finger cases (see the fix below);
 `tst_beermarks` – the shape is deterministic, all five shapes occur over many marks, the size is 2 cm at several
 densities; `tst_session` – the beer check persists. Emulator: `adb shell input swipe` down gestures create marks; the
 picture is identical after a restart; 100+ marks stay readable and fast.
@@ -1197,6 +1209,22 @@ picture is identical after a restart; 100+ marks stay readable and fast.
 - **`CMakeLists.txt` / `tests/CMakeLists.txt`:** the three C++ pairs in `PIVNICEK_CORE_SOURCES`, the three QML files in `QML_FILES`, the marks as resources (`qrc:/qt/qml/Pivnicek/marks/mark<n>.svg`); `tst_swiperecogniser` and `tst_beermarks` registered. New `QML_ELEMENT` types: `SwipeRecogniser` (creatable), `BeerMarks` (singleton), `BeerModel` (uncreatable, created in `main.cpp` and handed to `Main.qml` as `beerModel`).
 - **Decisions:** the beer selection is a radio list with *Cancel* / *Start* (the default is preselected); the swipe must also end within 2 s (`SwipeRecogniser::maxDurationMs`); the finger stroke is drawn as a straight line from the start to the current point and fades out after a counted swipe; the tally sheet is "paper" (the same in both themes) with every other row shifted by half a mark, and rows come closer (down to 12 % of the mark length) when the sheet is full. **Deviation from the formula of 3.8:** `Screen.pixelDensity` of Qt 6.12 is already per device-independent pixel (emulator: 420 dpi, ratio 2.625, value 6.29), so the 2 cm are `20 mm × Screen.pixelDensity` without dividing by the device pixel ratio (`BeerMarks::markLength`); the recogniser's centimetre is `pixelDensity × 10`.
 - **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for the new files (`Main.qml` has only its earlier warnings). On the emulator (Czech): the beer icon opens the selection with the first beer preselected, `adb shell input swipe` down gestures count (up, sideways and short swipes do not), the picture and the counter are identical after a process kill, the long press on the counter asks and takes the last beer back, 106 marks are drawn without delay (but they merge into streaks, the counter stays the readable value), and the closed beer session shows "105 × Pilsner Urquell Small" in the Sessions list. *Not tried:* English, dark theme, landscape, TalkBack, the haptic tick and the feel of 2 cm / the gesture on a real phone (milestone 20), a swipe interrupted by a process kill.
+
+*Fix after milestone 18 – negative scenarios of the gesture (multi-finger touches; 3.8 rule 4):*
+- **Problem:** a stroke was drawn (and a beer counted) also when the user made a gesture with several fingers, because the
+  one `PointHandler` of `BeerCheckView` follows only the first finger and knew nothing about the others.
+- **Fix:** `BeerCheckView.qml` has a second `PointHandler`; the `PointHandler`s of one parent share the touch points, so the
+  first handler keeps the first finger and the second one gets any other finger. While it is active it calls
+  `SwipeRecogniser.extraFingerPressed()` / `extraFingerReleased()` (new, with `extraFingers()`): the touch is cancelled
+  and `press()` does not track while an extra finger is down. A `Connections` on the "+" button (`down`) abandons the stroke
+  too. `abandonStroke()` cancels the recogniser and hides the line; `onPointChanged` moves the line only while the
+  recogniser tracks.
+- **Tests:** 5 new cases in `tst_swiperecogniser` (second finger cancels; lifting it first does not revive the swipe; a touch
+  started with another finger down is nothing; a swipe works again when all fingers are lifted; an unknown release is
+  harmless); all 15 desktop tests pass, the Debug APK for `x86_64` builds. **Not verified on a device:** `adb shell input`
+  cannot make a multi-touch gesture, so the QML part (the two handlers) has to be tried by hand with two fingers on the emulator
+  (Ctrl + mouse) or on a phone: a two-finger swipe, a pinch, a second finger added mid-stroke, and a one-finger swipe afterwards
+  must work as specified.
 
 ### Milestone 19 – Phase 2 polish and verification
 

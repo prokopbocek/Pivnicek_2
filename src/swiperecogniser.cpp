@@ -20,7 +20,7 @@ void SwipeRecogniser::setPixelsPerCm(double pixelsPerCm)
 
 void SwipeRecogniser::press(double x, double y, qint64 timestampMs, bool onButton)
 {
-    m_tracking = true;
+    m_tracking = m_extraFingers == 0;
     m_onButton = onButton;
     m_start = m_last = QPointF(x, y);
     m_startMs = m_lastMs = timestampMs;
@@ -59,4 +59,16 @@ bool SwipeRecogniser::release(double x, double y, qint64 timestampMs)
 void SwipeRecogniser::cancel()
 {
     m_tracking = false;
+}
+
+void SwipeRecogniser::extraFingerPressed()
+{
+    ++m_extraFingers;
+    m_tracking = false;
+}
+
+void SwipeRecogniser::extraFingerReleased()
+{
+    if (m_extraFingers > 0)
+        --m_extraFingers;
 }
