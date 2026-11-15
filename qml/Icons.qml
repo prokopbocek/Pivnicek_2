@@ -17,6 +17,7 @@ QtObject {
     readonly property url info: "qrc:/qt/qml/Pivnicek/icons/info.svg"
     readonly property url expand: "qrc:/qt/qml/Pivnicek/icons/expand.svg"
     readonly property url collapse: "qrc:/qt/qml/Pivnicek/icons/collapse.svg"
+    readonly property url receipt: "qrc:/qt/qml/Pivnicek/icons/receipt.svg"
     readonly property url plus: "qrc:/qt/qml/Pivnicek/icons/plus.svg"
     readonly property url minus: "qrc:/qt/qml/Pivnicek/icons/minus.svg"
     readonly property url back: "qrc:/qt/qml/Pivnicek/icons/back.svg"

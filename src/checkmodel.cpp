@@ -121,20 +121,6 @@ bool CheckModel::remove(int row)
     return true;
 }
 
-bool CheckModel::clear()
-{
-    if (!m_database->clearCheck(m_checkId))
-        return false;
-    if (m_entries.isEmpty())
-        return true;
-
-    beginRemoveRows({}, 0, static_cast<int>(m_entries.size()) - 1);
-    m_entries.clear();
-    endRemoveRows();
-    emit countChanged();
-    return true;
-}
-
 void CheckModel::reload()
 {
     beginResetModel();

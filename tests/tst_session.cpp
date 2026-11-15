@@ -3,7 +3,9 @@
 
 #include "checkmodel.h"
 #include "database.h"
+#include "sessioncontroller.h"
 
+#include <QSignalSpy>
 #include <QSqlDatabase>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -623,6 +625,129 @@ private slots:
         QVERIFY(model.increment(0));
         QVERIFY(model.decrement(1)); // 0 -> the entry is removed
         QCOMPARE(model.rowCount(), 1);
+    }
+
+    // ---- the life cycle on the check screen (SessionController) ----
+
+    void controllerStartsInTheNewState()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(!controller.isStarted());
+        QVERIFY(controller.name().isEmpty());
+        QVERIFY(!controller.newSession()); // a new session has nothing to close
+        QCOMPARE(db.sessions().size(), 1);
+        QCOMPARE(db.currentSession()->state, SessionState::New);
+    }
+
+    void startingAStandardCheckGivesTheSessionItsNameAndType()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QSignalSpy changed(&controller, &SessionController::changed);
+
+        const QString before = QDate::currentDate().toString(Qt::ISODate);
+        QVERIFY(controller.startStandardCheck());
+        const QString after = QDate::currentDate().toString(Qt::ISODate);
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(controller.isStarted());
+        QVERIFY(controller.name() == before || controller.name() == after); // the default name is the date
+
+        const std::optional<Session> session = db.currentSession();
+        QVERIFY(session);
+        QCOMPARE(session->state, SessionState::Active);
+        QCOMPARE(session->name, controller.name());
+        QVERIFY(session->date.isValid());
+        QCOMPARE(db.currentCheck()->type, CheckType::Standard);
+        QVERIFY(!controller.startStandardCheck()); // it cannot be started twice
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void fullCycleNewStandardNewSession()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+
+        for (int round = 0; round < 3; ++round) {
+            QVERIFY(!controller.isStarted());
+            QCOMPARE(model.rowCount(), 0); // the new session has an empty check
+            QVERIFY(controller.startStandardCheck());
+
+            const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(model.addMenuItem(itemId));
+            QVERIFY(model.increment(0));
+            QCOMPARE(model.rowCount(), 1);
+
+            const qint64 sessionId = db.currentSession()->id;
+            const qint64 checkId = db.currentCheck()->id;
+            QVERIFY(controller.newSession());
+            QVERIFY(!controller.isStarted());
+            QVERIFY(controller.name().isEmpty());
+            QCOMPARE(model.rowCount(), 0);
+
+            // nothing was lost: the closed session keeps its check and entries
+            const std::optional<Session> closed = db.session(sessionId);
+            QVERIFY(closed);
+            QCOMPARE(closed->state, SessionState::Closed);
+            QVERIFY(closed->closedAt.isValid());
+            QCOMPARE(db.checkEntries(checkId).size(), 1);
+            QCOMPARE(db.checkEntries(checkId).first().count, 1);
+            QCOMPARE(db.currentSession()->state, SessionState::New);
+            QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
+            QCOMPARE(db.sessions().size(), round + 2);
+        }
+    }
+
+    void sessionStateSurvivesARestartInEveryState()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(controller.startStandardCheck());
+        }
+        QString name;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(controller.isStarted()); // Active after a restart
+            name = controller.name();
+            QVERIFY(!name.isEmpty());
+            QVERIFY(controller.newSession());
+        }
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(!controller.isStarted()); // New after a restart
+            QCOMPARE(db.sessions().size(), 2);
+            QCOMPARE(db.sessions().first().name, name); // the closed one is still there
+        }
+    }
+
+    void failedTransitionsChangeNothing()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startStandardCheck());
+        const Session before = *db.currentSession();
+        QVERIFY(!controller.startStandardCheck());
+        const Session after = *db.currentSession();
+        QCOMPARE(after.id, before.id);
+        QCOMPARE(after.startedAt, before.startedAt);
+        QCOMPARE(db.sessions().size(), 1);
     }
 
 private:

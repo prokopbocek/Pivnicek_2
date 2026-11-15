@@ -16,11 +16,14 @@ ApplicationWindow {
 
     // The name is the same in Czech and English, but it is a translated text like all the others
     readonly property string appName: qsTr("Pivníček 2.0")
+    // The title of the check screen: the name of the session once it is started
+    readonly property string checkTitle: sessionController.started ? sessionController.name : qsTr("New session")
 
     // Created in C++ (main.cpp)
     required property AppSettings appSettings
     required property MenuItemModel menuItemModel
     required property CheckModel checkModel
+    required property SessionController sessionController
 
 
     // The Android back button is delivered to the focused item. After a page with the focus is closed (or a
@@ -66,7 +69,8 @@ ApplicationWindow {
     Material.primary: Material.Amber
     Material.accent: Material.Amber
 
-    // Shows the application name on the check and the title of the page on the other screens
+    // Shows the title of the session on the check screen (while the session is new it is "New session") and the title
+    // of the page on the other screens
     header: ToolBar {
         // Dark amber in dark mode, so it matches the light system status bar icons
         Material.primary: Style.dark ? Style.darkToolBar : Material.Amber
@@ -88,7 +92,7 @@ ApplicationWindow {
             Label {
                 // While a page is being pushed the current item can still be the check (it has no title)
                 text: stack.depth > 1 && stack.currentItem && stack.currentItem.title !== undefined
-                      ? stack.currentItem.title : root.appName
+                      ? stack.currentItem.title : root.checkTitle
                 font.pixelSize: 20
                 font.weight: Font.Medium
                 elide: Text.ElideRight
@@ -149,21 +153,32 @@ ApplicationWindow {
                 root.goBack()
         }
 
-        initialItem: CheckScreen {
-            checkModel: root.checkModel
-            onAddRequested: {
-                if (root.menuItemModel.count > 0) {
-                    itemPicker.open()
-                } else {
-                    // Nothing to choose from yet: configure the first item
-                    root.openMenuConfiguration()
-                    root.openItemConfiguration(-1)
+        initialItem: Item {
+            // The check of an active session, or the choice of the check type while the session is new
+            CheckScreen {
+                anchors.fill: parent
+                visible: root.sessionController.started
+                checkModel: root.checkModel
+                onAddRequested: {
+                    if (root.menuItemModel.count > 0) {
+                        itemPicker.open()
+                    } else {
+                        // Nothing to choose from yet: configure the first item
+                        root.openMenuConfiguration()
+                        root.openItemConfiguration(-1)
+                    }
+                }
+                onRemoveRequested: (row, name) => {
+                    removeDialog.row = row
+                    removeDialog.itemName = name
+                    removeDialog.open()
                 }
             }
-            onRemoveRequested: (row, name) => {
-                removeDialog.row = row
-                removeDialog.itemName = name
-                removeDialog.open()
+
+            NewSessionView {
+                anchors.fill: parent
+                visible: !root.sessionController.started
+                onStandardCheckChosen: root.sessionController.startStandardCheck()
             }
         }
     }
@@ -203,19 +218,18 @@ ApplicationWindow {
         }
     }
 
-    // The "Clear Check" button belongs to the check only
+    // The "New session" button belongs to the check of an active session only
     footer: Pane {
-        visible: stack.depth === 1
+        visible: stack.depth === 1 && root.sessionController.started
         leftPadding: 12 + SafeArea.margins.left
         rightPadding: 12 + SafeArea.margins.right
         bottomPadding: 12 + SafeArea.margins.bottom
 
         Button {
             width: parent.width
-            text: qsTr("Clear Check")
+            text: qsTr("New session")
             implicitHeight: Style.touchTarget
-            enabled: root.checkModel.count > 0
-            onClicked: clearDialog.open()
+            onClicked: newSessionDialog.open()
         }
     }
 
@@ -240,12 +254,13 @@ ApplicationWindow {
         onConfirmed: root.checkModel.remove(row)
     }
 
+    // Nothing is deleted: the closed session is kept, but it cannot be re-opened
     ConfirmDialog {
-        id: clearDialog
+        id: newSessionDialog
 
-        title: qsTr("Clear Check")
-        message: qsTr("Remove all items from the check?")
-        confirmText: qsTr("Clear")
-        onConfirmed: root.checkModel.clear()
+        title: qsTr("New session")
+        message: qsTr("Close the current session and start a new one? A closed session cannot be re-opened.")
+        confirmText: qsTr("Close session")
+        onConfirmed: root.sessionController.newSession()
     }
 }

@@ -867,7 +867,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 12 | Main menu and settings screen (theme, language) *(done)* | M | Q1, Q8 | 10 |
 | 13 | About screen *(done)* | M | Q18 | 9, 12 |
 | 14 | Data model: guests, sessions, checks *(done)* | L | Q17 | 11 |
-| 15 | Session life cycle on the check screen | M | Q9, Q10, Q11 | 10, 14 |
+| 15 | Session life cycle on the check screen *(done)* | M | Q9, Q10, Q11 | 10, 14 |
 | 16 | Guest dialog | S | Q14 | 12, 14 |
 | 17 | Sessions screen (closed sessions) | M | Q13 | 15 |
 | 18 | Beer check | L | Q12, Q15 | 15, 16 |
@@ -1107,7 +1107,7 @@ data of an upgraded installation is intact.
 - **API change:** `checkEntries`, `insertCheckEntry` and `clearCheck` of `Database` take the check id; `CheckModel` shows the entries of one check (the current one at start, `setCheckId()` switches, which milestone 15 uses). The visible behaviour is unchanged, "Clear Check" included. `tst_database`, `tst_checkmodel`, `tst_menuseeder` were adapted to the new signatures; `CMakeLists.txt` and `tests/CMakeLists.txt` list the new files and `tst_session`.
 - **Verified:** all 11 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator an upgrade install (v2 database with 2 entries) became an active standard-check session `2026-11-15` with both entries intact, a v2 database without entries gave a *New* session, and `+` writes to the new tables.
 
-### Milestone 15 – Session life cycle on the check screen
+### Milestone 15 – Session life cycle on the check screen *(done)*
 
 - **`NewSessionView`:** in the *new session* state the check screen shows the title "New session" and **two big
   icons** (beer check, standard check) with captions (3.7); a new icon for the standard check is drawn.
@@ -1123,6 +1123,12 @@ data of an upgraded installation is intact.
 state survives a restart and a process kill in every state; the title in Czech / English.
 
 **Acceptance:** 3.7 verified; nothing is lost when a session is closed.
+
+*Implementation notes (done):*
+- **Files:** new `src/sessioncontroller.{h,cpp}` (`QML_ELEMENT` `SessionController`, uncreatable, created in `main.cpp` and handed to `Main.qml` as the required property `sessionController`; properties `started` / `name`, `startStandardCheck()`, `newSession()`; each change is one transaction and switches `CheckModel::setCheckId()` to the check of the new current session), `qml/NewSessionView.qml`, `qml/CheckTypeButton.qml`, `resources/icons/receipt.svg` (own icon of the standard check); changed `Main.qml` (title = session name or "New session", the two views on the check screen, footer "New session" with the confirmation, shown only while the session is active), `Icons.qml`, both `.ts` files, `tst_session.cpp`.
+- **`CMakeLists.txt`:** `sessioncontroller.{h,cpp}` in `PIVNICEK_CORE_SOURCES`, the two new QML files in `QML_FILES`, icon `receipt`. "Clear Check" is gone: `CheckModel::clear()`, `Database::clearCheck()`, their tests and the Clear texts of the `.ts` files were removed.
+- **Decisions:** the beer check icon is shown but disabled (`NewSessionView.beerCheckAvailable`, to be switched on in milestone 18, which also adds the beer choice to the controller). Q11 stays as decided: the name is changed by tapping the title, which needs the session dialog of milestone 17, so milestone 15 has no rename yet.
+- **Verified:** all 11 desktop tests pass (`tst_session` has 5 new cases: new state, start, the full cycle three times with nothing lost, state after a restart in the New and Active state, failed transitions); Debug APKs build for `x86_64` and `arm64-v8a`; on the emulator (Czech) an upgraded active session closed through the confirmation into the new session screen, the standard check started with the date as the title, and both states survived a process kill. *Not tried:* English, landscape, dark theme, the beer icon on a real phone. `qmllint` reports nothing for the new files (old files still have their earlier warnings).
 
 ### Milestone 16 – Guest dialog
 

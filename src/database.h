@@ -51,8 +51,6 @@ public:
     qint64 insertCheckEntry(qint64 checkId, const CheckEntryData &entry);
     bool setCheckEntryCount(qint64 id, int count);
     bool removeCheckEntry(qint64 id);
-    // Removes all entries of the check (the check itself stays)
-    bool clearCheck(qint64 checkId);
 
     // Guests. Returns the new id, or -1 on failure
     qint64 insertGuest(const Guest &guest);

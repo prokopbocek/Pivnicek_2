@@ -36,6 +36,8 @@ set(PIVNICEK_CORE_SOURCES
     src/guestcheck.cpp
     src/session.h
     src/session.cpp
+    src/sessioncontroller.h
+    src/sessioncontroller.cpp
     src/menuseeder.h
     src/menuseeder.cpp
     src/appsettings.h
@@ -56,7 +58,7 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
@@ -82,6 +84,8 @@ qt_add_qml_module(pivnicek
     QML_FILES
         qml/Main.qml
         qml/CheckScreen.qml
+        qml/NewSessionView.qml
+        qml/CheckTypeButton.qml
         qml/EntryRow.qml
         qml/ConfirmDialog.qml
         qml/Icons.qml

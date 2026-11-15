@@ -235,60 +235,61 @@ Entries already on the check stay there.</translation>
         <translation>Pivníček 2.0</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="84"/>
+        <location filename="../qml/Main.qml" line="20"/>
+        <location filename="../qml/Main.qml" line="230"/>
+        <location filename="../qml/Main.qml" line="261"/>
+        <source>New session</source>
+        <translation>New session</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="88"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="108"/>
+        <location filename="../qml/Main.qml" line="112"/>
         <source>Main menu</source>
         <translation>Main menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="119"/>
+        <location filename="../qml/Main.qml" line="123"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="124"/>
+        <location filename="../qml/Main.qml" line="128"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="129"/>
+        <location filename="../qml/Main.qml" line="133"/>
         <source>About</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="215"/>
-        <location filename="../qml/Main.qml" line="246"/>
-        <source>Clear Check</source>
-        <translation>Clear Check</translation>
+        <location filename="../qml/Main.qml" line="262"/>
+        <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
+        <translation>Close the current session and start a new one? A closed session cannot be re-opened.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="237"/>
+        <location filename="../qml/Main.qml" line="263"/>
+        <source>Close session</source>
+        <translation>Close session</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="251"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="238"/>
+        <location filename="../qml/Main.qml" line="252"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="239"/>
+        <location filename="../qml/Main.qml" line="253"/>
         <source>Remove</source>
         <translation>Remove</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="247"/>
-        <source>Remove all items from the check?</source>
-        <translation>Remove all items from the check?</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="248"/>
-        <source>Clear</source>
-        <translation>Clear</translation>
     </message>
 </context>
 <context>
@@ -312,6 +313,19 @@ Entries already on the check stay there.</translation>
         <location filename="../qml/MenuConfigurationScreen.qml" line="100"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>No items yet. Add the first one with the + button.</translation>
+    </message>
+</context>
+<context>
+    <name>NewSessionView</name>
+    <message>
+        <location filename="../qml/NewSessionView.qml" line="25"/>
+        <source>Beer check</source>
+        <translation>Beer check</translation>
+    </message>
+    <message>
+        <location filename="../qml/NewSessionView.qml" line="32"/>
+        <source>Standard check</source>
+        <translation>Standard check</translation>
     </message>
 </context>
 <context>

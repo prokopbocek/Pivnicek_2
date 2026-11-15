@@ -172,21 +172,6 @@ private slots:
         QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).size(), 2);
     }
 
-    void clearRemovesAllRowsButNotTheConfiguredItems()
-    {
-        CheckModel check(m_db);
-        check.addMenuItem(m_kozel);
-        check.addMenuItem(m_cola);
-        QSignalSpy removed(&check, &QAbstractItemModel::rowsRemoved);
-
-        QVERIFY(check.clear());
-        QCOMPARE(removed.count(), 1);
-        QCOMPARE(check.rowCount(), 0);
-        QVERIFY(m_db->checkEntries(m_db->currentCheck()->id).isEmpty());
-        QCOMPARE(m_menu->rowCount(), 3);
-        QVERIFY(check.clear()); // clearing an empty check is fine
-    }
-
     void checkIsReadBackByANewInstance()
     {
         {

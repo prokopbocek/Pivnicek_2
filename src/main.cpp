@@ -12,6 +12,7 @@
 #include "localization.h"
 #include "menuitemmodel.h"
 #include "menuseeder.h"
+#include "sessioncontroller.h"
 
 namespace {
 
@@ -57,6 +58,7 @@ int main(int argc, char *argv[])
         qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
     MenuItemModel menuItems(&database);
     CheckModel check(&database);
+    SessionController session(&database, &check);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
           menuItems.rowCount(), check.rowCount());
@@ -71,6 +73,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("appSettings"), QVariant::fromValue(&settings)},
         {QStringLiteral("menuItemModel"), QVariant::fromValue(&menuItems)},
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
+        {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
     });
     engine.loadFromModule("Pivnicek", "Main");
 

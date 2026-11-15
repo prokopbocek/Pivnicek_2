@@ -530,16 +530,6 @@ bool Database::removeCheckEntry(qint64 id)
     return true;
 }
 
-bool Database::clearCheck(qint64 checkId)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("DELETE FROM check_entry WHERE check_id = ?"));
-    query.addBindValue(checkId);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    return true;
-}
-
 qint64 Database::insertGuest(const Guest &guest)
 {
     QSqlQuery query(connection(m_connectionName));

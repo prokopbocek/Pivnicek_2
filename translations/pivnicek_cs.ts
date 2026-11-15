@@ -235,60 +235,61 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <translation>Pivníček 2.0</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="84"/>
+        <location filename="../qml/Main.qml" line="20"/>
+        <location filename="../qml/Main.qml" line="230"/>
+        <location filename="../qml/Main.qml" line="261"/>
+        <source>New session</source>
+        <translation>Nové posezení</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="88"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="108"/>
+        <location filename="../qml/Main.qml" line="112"/>
         <source>Main menu</source>
         <translation>Hlavní nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="119"/>
+        <location filename="../qml/Main.qml" line="123"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="124"/>
+        <location filename="../qml/Main.qml" line="128"/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="129"/>
+        <location filename="../qml/Main.qml" line="133"/>
         <source>About</source>
         <translation>O aplikaci</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="215"/>
-        <location filename="../qml/Main.qml" line="246"/>
-        <source>Clear Check</source>
-        <translation>Vymazat účet</translation>
+        <location filename="../qml/Main.qml" line="262"/>
+        <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
+        <translation>Uzavřít aktuální posezení a začít nové? Uzavřené posezení už nelze znovu otevřít.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="237"/>
+        <location filename="../qml/Main.qml" line="263"/>
+        <source>Close session</source>
+        <translation>Uzavřít posezení</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="251"/>
         <source>Remove item</source>
         <translation>Odebrat položku</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="238"/>
+        <location filename="../qml/Main.qml" line="252"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Chcete odebrat „%1“ z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="239"/>
+        <location filename="../qml/Main.qml" line="253"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="247"/>
-        <source>Remove all items from the check?</source>
-        <translation>Odebrat všechny položky z účtu?</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="248"/>
-        <source>Clear</source>
-        <translation>Vymazat</translation>
     </message>
 </context>
 <context>
@@ -312,6 +313,19 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <location filename="../qml/MenuConfigurationScreen.qml" line="100"/>
         <source>No items yet. Add the first one with the + button.</source>
         <translation>Zatím tu nejsou žádné položky. Přidejte první tlačítkem +.</translation>
+    </message>
+</context>
+<context>
+    <name>NewSessionView</name>
+    <message>
+        <location filename="../qml/NewSessionView.qml" line="25"/>
+        <source>Beer check</source>
+        <translation>Pivní účet</translation>
+    </message>
+    <message>
+        <location filename="../qml/NewSessionView.qml" line="32"/>
+        <source>Standard check</source>
+        <translation>Standardní účet</translation>
     </message>
 </context>
 <context>

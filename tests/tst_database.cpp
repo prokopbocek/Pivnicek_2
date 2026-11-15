@@ -233,21 +233,6 @@ private slots:
         QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 0);
     }
 
-    void clearCheck()
-    {
-        Database db(m_path);
-        QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(beer());
-        for (int i = 0; i < 3; ++i) {
-            CheckEntryData entry;
-            entry.item = *db.menuItem(itemId);
-            QVERIFY(db.insertCheckEntry(currentCheckId(db), entry) > 0);
-        }
-        QVERIFY(db.clearCheck(currentCheckId(db)));
-        QVERIFY(db.checkEntries(currentCheckId(db)).isEmpty());
-        QCOMPARE(db.menuItems().size(), 1); // the configured items are untouched
-    }
-
     void deletingMenuItemKeepsCheckSnapshot()
     {
         Database db(m_path);
