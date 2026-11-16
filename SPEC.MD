@@ -460,29 +460,23 @@ marks.
    pixels is computed from the physical pixel density of the display, not hard-coded).
    *Implementation rule:* the "random" choice is a deterministic pseudo-random function of the check and the mark's
    index, so that the picture is identical after a restart and can be tested.
-4. **The gesture.** The beer check screen **accepts a swipe down**, which imitates drawing a bar with a pen on a
-   paper check. When the gesture is recognised:
-   - a **line appears on the screen where the finger was swiped** (the stroke of the finger, as visual feedback);
-   - the **beer counter increases by one** and **another line (a mark) appears** in the tally area.
-   A swipe in another direction, or too short, does nothing. The screen does not scroll in this mode.
-   Recognition (decided, question Q12): the finger moves downwards by at least about 1.5 cm, the direction is within
-   ±30° of vertical, the swipe starts in the tally / counter area (not on a button), and it counts when the finger is
-   lifted.
-   **Negative scenarios (gestures that must not draw a line or count a beer):**
-   - **More fingers.** Only a touch with exactly one finger is a swipe. If a second (or third…) finger touches the
-     screen **before or during** the stroke, the stroke is abandoned: the finger's line disappears at once, nothing is
-     counted, and no new stroke is recognised until **all** fingers are lifted (so lifting the extra finger first
-     does not revive the stroke, and a new finger put down while another one is still down does not start one). This
-     covers a pinch, a two-finger swipe and a resting palm.
-   - **A finger on the "+" button** while another finger draws: the button counts one beer (it is its own tap), the
-     stroke is abandoned and does not count a second beer.
-   - **Starting on the "+" button**, a swipe in another direction, a swipe that is too short or too slow, or a
-     touch taken away by the system: nothing is drawn or counted (as before).
-   - **No line is left on the screen** after any of these: the line is shown only while a single finger is
-     tracked.
+4. **The gesture** (minimal and strict). The beer check screen accepts **only one clear gesture: a swipe of one finger
+   from top to bottom**, which imitates drawing a bar with a pen on a paper check. Nothing is drawn while the finger
+   moves. The gesture is accepted when the finger is lifted and all of these hold (decided, question Q12): the finger
+   moved downwards by at least about 1.5 cm; the direction is within ±30° of vertical; it took at most 2 s; the touch
+   started in the tally / counter area (not on a button); **and exactly one finger was on the screen during the whole
+   touch**. When the gesture is accepted:
+   - a **short line (the "čárka") appears on the screen for a moment**, where the finger was swiped (from the start to the
+     end of the swipe), and fades out in about 0.25 s;
+   - **then** the beer counter increases by one and the **mark appears in the tally area** (the receipt). If the user
+     touches the screen again before the line has faded, the beer is counted at once.
+   **Everything else does nothing** (no line, no beer): the mouse wheel (scrolling up or down; only a finger on the touch screen is a gesture), a swipe in another direction (up, sideways, diagonal beyond 30°),
+   too short or too slow, a touch that starts on the "+" button, a touch taken away by the system, and any touch in which a
+   **second finger** appears (a pinch, a two-finger swipe, a resting palm): once more than one finger has been down, the
+   touch is dead until **all** fingers are lifted. The screen does not scroll in this mode.
 5. **Undo, overflow, accessibility** are decided in question Q12: a long press on the counter
-   removes the last mark (with a confirmation); marks are laid out in rows and, when the area is full, the rows
-   become more compact; a visible "+" button next to the counter is the alternative to the gesture (needed for
+   removes the last mark (with a confirmation); marks are laid out in rows and, when the area is full, **all marks become smaller together** (the whole
+   sheet is rescaled, marks never overlap); a visible "+" button next to the counter is the alternative to the gesture (needed for
    TalkBack and for people who cannot swipe).
 6. **Advanced beer functionality** is announced in the Phase 2 document but not defined (the guest's age, gender and
    weight suggest an estimate of the alcohol in the blood). It is **out of scope** for now (question Q15); the data
@@ -1196,7 +1190,7 @@ The largest milestone; developed in four steps, each tested before the next one.
    constants) and a QML handler that draws the finger's line, adds the mark and increments the counter; haptic tick
    (optional). Open points of question Q12 (undo, overflow, a "+" button for accessibility) are implemented as decided.
 
-**Tests:** `tst_swiperecogniser` – down yes; up, left, right, short, slow-and-diagonal, starting on a button no; multi-finger cases (see the fix below);
+**Tests:** `tst_swiperecogniser` – down yes; up, left, right, short, slow-and-diagonal, starting on a button no;
 `tst_beermarks` – the shape is deterministic, all five shapes occur over many marks, the size is 2 cm at several
 densities; `tst_session` – the beer check persists. Emulator: `adb shell input swipe` down gestures create marks; the
 picture is identical after a restart; 100+ marks stay readable and fast.
@@ -1207,24 +1201,38 @@ picture is identical after a restart; 100+ marks stay readable and fast.
 *Implementation notes (done):*
 - **Files:** new `src/swiperecogniser.{h,cpp}`, `src/beermarks.{h,cpp}`, `src/beermodel.{h,cpp}` (the beers of the menu + the default beer), `qml/BeerSelectionDialog.qml`, `qml/BeerCheckView.qml`, `qml/TallyMarks.qml`, `resources/marks/mark1..5.svg`, `tests/tst_swiperecogniser.cpp`, `tests/tst_beermarks.cpp`; changed `sessioncontroller.{h,cpp}` (`startBeerCheck()`, `addBeer()`, `removeLastBeer()`, beer properties), `database.{h,cpp}` (`setBeerCount()`), `haptics.{h,cpp}` (`tick()`), `Main.qml`, `NewSessionView.qml` (the beer icon is enabled), `main.cpp`, both `.ts` files, `tst_session.cpp` (7 new cases).
 - **`CMakeLists.txt` / `tests/CMakeLists.txt`:** the three C++ pairs in `PIVNICEK_CORE_SOURCES`, the three QML files in `QML_FILES`, the marks as resources (`qrc:/qt/qml/Pivnicek/marks/mark<n>.svg`); `tst_swiperecogniser` and `tst_beermarks` registered. New `QML_ELEMENT` types: `SwipeRecogniser` (creatable), `BeerMarks` (singleton), `BeerModel` (uncreatable, created in `main.cpp` and handed to `Main.qml` as `beerModel`).
-- **Decisions:** the beer selection is a radio list with *Cancel* / *Start* (the default is preselected); the swipe must also end within 2 s (`SwipeRecogniser::maxDurationMs`); the finger stroke is drawn as a straight line from the start to the current point and fades out after a counted swipe; the tally sheet is "paper" (the same in both themes) with every other row shifted by half a mark, and rows come closer (down to 12 % of the mark length) when the sheet is full. **Deviation from the formula of 3.8:** `Screen.pixelDensity` of Qt 6.12 is already per device-independent pixel (emulator: 420 dpi, ratio 2.625, value 6.29), so the 2 cm are `20 mm × Screen.pixelDensity` without dividing by the device pixel ratio (`BeerMarks::markLength`); the recogniser's centimetre is `pixelDensity × 10`.
+- **Decisions:** the beer selection is a radio list with *Cancel* / *Start* (the default is preselected); the swipe must also end within 2 s (`SwipeRecogniser::maxDurationMs`); the finger stroke is drawn as a straight line from the start to the current point and fades out after a counted swipe; the tally sheet is "paper" (the same in both themes) with every other row shifted by half a mark, and, when the sheet is full, all marks are scaled down together (see the second fix below; originally the rows came closer and the marks overlapped). **Deviation from the formula of 3.8:** `Screen.pixelDensity` of Qt 6.12 is already per device-independent pixel (emulator: 420 dpi, ratio 2.625, value 6.29), so the 2 cm are `20 mm × Screen.pixelDensity` without dividing by the device pixel ratio (`BeerMarks::markLength`); the recogniser's centimetre is `pixelDensity × 10`.
 - **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for the new files (`Main.qml` has only its earlier warnings). On the emulator (Czech): the beer icon opens the selection with the first beer preselected, `adb shell input swipe` down gestures count (up, sideways and short swipes do not), the picture and the counter are identical after a process kill, the long press on the counter asks and takes the last beer back, 106 marks are drawn without delay (but they merge into streaks, the counter stays the readable value), and the closed beer session shows "105 × Pilsner Urquell Small" in the Sessions list. *Not tried:* English, dark theme, landscape, TalkBack, the haptic tick and the feel of 2 cm / the gesture on a real phone (milestone 20), a swipe interrupted by a process kill.
 
-*Fix after milestone 18 – negative scenarios of the gesture (multi-finger touches; 3.8 rule 4):*
-- **Problem:** a stroke was drawn (and a beer counted) also when the user made a gesture with several fingers, because the
-  one `PointHandler` of `BeerCheckView` follows only the first finger and knew nothing about the others.
-- **Fix:** `BeerCheckView.qml` has a second `PointHandler`; the `PointHandler`s of one parent share the touch points, so the
-  first handler keeps the first finger and the second one gets any other finger. While it is active it calls
-  `SwipeRecogniser.extraFingerPressed()` / `extraFingerReleased()` (new, with `extraFingers()`): the touch is cancelled
-  and `press()` does not track while an extra finger is down. A `Connections` on the "+" button (`down`) abandons the stroke
-  too. `abandonStroke()` cancels the recogniser and hides the line; `onPointChanged` moves the line only while the
-  recogniser tracks.
-- **Tests:** 5 new cases in `tst_swiperecogniser` (second finger cancels; lifting it first does not revive the swipe; a touch
-  started with another finger down is nothing; a swipe works again when all fingers are lifted; an unknown release is
-  harmless); all 15 desktop tests pass, the Debug APK for `x86_64` builds. **Not verified on a device:** `adb shell input`
-  cannot make a multi-touch gesture, so the QML part (the two handlers) has to be tried by hand with two fingers on the emulator
-  (Ctrl + mouse) or on a phone: a two-finger swipe, a pinch, a second finger added mid-stroke, and a one-finger swipe afterwards
-  must work as specified.
+*Fix after milestone 18 – a strict gesture (3.8 rule 4):*
+- **Problem:** the line of the finger was drawn from the first touch in any direction, and a beer was counted also for gestures
+  with several fingers. A first attempt (a second `PointHandler` that only reported "extra finger") made it worse: handlers
+  of one parent are served in the opposite order of their declaration, so the "extra" handler got the first finger and a
+  plain swipe was cancelled.
+- **Fix (`BeerCheckView.qml` only; `SwipeRecogniser` is as in milestone 18):** nothing is drawn during the touch. Two **equal**
+  passive `PointHandler`s share the touch points (a second finger goes to the other handler; it does not matter which
+  handler gets which finger) and call `fingerDown` / `fingerMoved` / `fingerUp`. The view counts the fingers: a second
+  finger cancels the recogniser and sets `multiTouch`, which stays until the last finger is lifted. When the last finger is
+  lifted and the touch was a single-finger one that `SwipeRecogniser.release()` accepts, the line is shown from the press
+  to the release position, fades out (250 ms) and only then `countBeer()` adds the beer and the mark (`commitBeer()`;
+  an earlier next touch commits it at once).
+- **Tests:** the thresholds stay covered by `tst_swiperecogniser` (up, sideways, diagonal beyond 30°, short, slow, started on a
+  button: nothing). The finger counting is QML and **was not verified on a device**: `adb shell input` cannot make a
+  multi-touch gesture. To try by hand (two fingers, or Ctrl + mouse on the emulator): a one-finger swipe down shows the line
+  and counts; a two-finger swipe, a pinch, a finger added mid-swipe, a finger added after one was lifted: nothing; a one-finger
+  swipe afterwards works again.
+
+*Second fix after milestone 18 – tally overflow and the mouse wheel:*
+- **Overflow:** with many marks the rows were pressed together (down to 12 % of the mark length) and the marks overlapped into streaks.
+  `TallyMarks.qml` now keeps the distance of the rows at 1.15 × the mark length and, when the marks do not fit, **scales every mark
+  down by the same factor** (`fitScale()`, a bisection; the scale is 1 while everything fits). The marks are rendered once at the
+  full size and scaled by the scene graph, so the sheet shrinks smoothly without re-rendering the SVGs. Checked on the emulator with
+  180 marks: all of them visible, in 10 rows, no overlap.
+- **Mouse wheel:** the emulator (and a connected mouse) sends wheel events, which the `PointHandler`s took for touches and counted
+  beers, contrary to 3.8 rule 4. Both handlers of `BeerCheckView.qml` now have `acceptedDevices: PointerDevice.TouchScreen`, and
+  `fingerUp()` ignores a release with no finger down. **Not verified:** a wheel could not be produced on the emulator (neither
+  `adb shell input mouse scroll` nor a synthesised wheel reached the app), so the cause is deduced from the Qt event handling, not
+  reproduced; touch swipes still count (down: yes, up: no) on the emulator. Please try the wheel by hand.
 
 ### Milestone 19 – Phase 2 polish and verification
 
@@ -1292,7 +1300,7 @@ or silent.
 | Q9 | Czech words for "session" and the related texts. | "Posezení" ("Nové posezení", "Posezení" in the main menu); "Host" for guest. | 15 |
 | Q10 | Does "New session" ask for a confirmation? | Yes (a closed session cannot be re-opened). | 15 |
 | Q11 | When does the *new session* state end, and can the name of an active session be changed? | When a check type is chosen. The name can be changed by tapping the title (the session dialog of milestone 17). | 15 |
-| Q12 | Beer check details: undo of a mark, tally layout when the area is full, exact swipe recognition, an alternative to the gesture for accessibility, changing the beer after the start. | Long-press on the counter removes the last mark; rows get more compact; thresholds of 3.8; a visible "+" button next to the counter; the beer is chosen once. | 18 |
+| Q12 | Beer check details: undo of a mark, tally layout when the area is full, exact swipe recognition, an alternative to the gesture for accessibility, changing the beer after the start. | Long-press on the counter removes the last mark; when the area is full all marks shrink together (rescaling), no overlap; thresholds of 3.8; a visible "+" button next to the counter; the beer is chosen once. | 18 |
 | Q13 | What can be edited in a closed session? Can its content be viewed? | Name, date, address; the content is shown read-only in the session dialog; delete with confirmation. | 17 |
 | Q14 | Guest fields: gender values, units, ranges, defaults, which are mandatory. | As in the table of 3.9; only the name is mandatory. | 16 |
 | Q15 | What is the "advanced beer functionality" (alcohol-in-blood estimate from age / gender / weight?). | Out of scope now; the data is stored. | 18 |

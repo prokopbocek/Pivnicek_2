@@ -102,7 +102,13 @@ Item {
         pixelsPerCm: root.pixelsPerCm
     }
 
-    // The stroke of the finger while it moves, and for a moment after a counted swipe
+    // The number of the fingers on the screen, and whether there were more than one since the last finger-free moment
+    property int fingers: 0
+    property bool multiTouch: false
+    // A counted swipe: the beer is added to the tally when the line has been shown for a moment
+    property bool beerPending: false
+
+    // The line of an accepted swipe, shown for a moment before the beer is moved to the tally
     Rectangle {
         id: stroke
 
@@ -126,70 +132,90 @@ Item {
             running: false
             from: 0.75
             to: 0
-            duration: 400
-            onFinished: stroke.visible = false
+            duration: 250
+            onFinished: {
+                stroke.visible = false
+                root.commitBeer()
+            }
         }
     }
 
-    // Takes back the stroke of the finger: the touch is not a swipe (another finger, or the "+" button)
-    function abandonStroke() {
-        recogniser.cancel()
+    // Moves the beer of the last accepted swipe to the tally (at once, if the next touch comes first)
+    function commitBeer() {
+        if (root.beerPending) {
+            root.beerPending = false
+            root.countBeer()
+        }
+    }
+
+    function fingerDown(point: handlerPoint) {
         fadeOut.stop()
         stroke.visible = false
-    }
-
-    Connections {
-        target: plusButton
-
-        // A finger on the "+" button while another one draws: the button counts, the swipe does not
-        function onDownChanged() {
-            if (plusButton.down)
-                root.abandonStroke()
+        root.commitBeer()
+        root.fingers++
+        if (root.fingers > 1) {
+            root.multiTouch = true
+            recogniser.cancel()
+        } else {
+            recogniser.press(point.pressPosition.x, point.pressPosition.y, Date.now(),
+                             root.isOnButton(point.pressPosition))
         }
     }
 
-    // Passive: the buttons keep their own touches; a swipe that starts on the "+" button is not counted.
-    // The first finger draws. The PointHandlers of one parent share the touch points, so this one never gets
-    // a second finger; the handler below gets it.
+    function fingerMoved(point: handlerPoint) {
+        recogniser.move(point.position.x, point.position.y, Date.now())
+    }
+
+    function fingerUp(point: handlerPoint) {
+        if (root.fingers <= 0)
+            return
+        root.fingers--
+        if (root.fingers > 0) {
+            return
+        }
+        const wasMultiTouch = root.multiTouch
+        root.multiTouch = false
+        if (!wasMultiTouch && recogniser.release(point.position.x, point.position.y, Date.now())) {
+            stroke.from = point.pressPosition
+            stroke.to = point.position
+            stroke.opacity = 0.75
+            stroke.visible = true
+            root.beerPending = true
+            fadeOut.start()
+        } else {
+            recogniser.cancel()
+        }
+    }
+
+    // Two passive handlers: PointHandlers of one parent share the touch points, so a second finger goes to the other
+    // one. They are equal (it does not matter which one gets which finger); the buttons keep their own touches.
+    // Only the touch screen counts: the mouse wheel (the emulator, a connected mouse) is not a finger and must never
+    // count a beer (SPEC.MD 3.8 rule 4).
     PointHandler {
+        acceptedDevices: PointerDevice.TouchScreen
         onActiveChanged: {
-            if (active) {
-                fadeOut.stop()
-                recogniser.press(point.pressPosition.x, point.pressPosition.y, Date.now(),
-                                 root.isOnButton(point.pressPosition))
-                stroke.from = point.pressPosition
-                stroke.to = point.pressPosition
-                stroke.opacity = 0.75
-                stroke.visible = recogniser.isTracking && !root.isOnButton(point.pressPosition)
-            } else {
-                stroke.to = point.position
-                if (recogniser.release(point.position.x, point.position.y, Date.now())) {
-                    root.countBeer()
-                    fadeOut.start()
-                } else {
-                    stroke.visible = false
-                }
-            }
+            if (active)
+                root.fingerDown(point)
+            else
+                root.fingerUp(point)
         }
-
         onPointChanged: {
-            if (active && recogniser.isTracking) {
-                recogniser.move(point.position.x, point.position.y, Date.now())
-                stroke.to = point.position
-            }
+            if (active)
+                root.fingerMoved(point)
         }
     }
 
-    // Any other finger makes the touch a gesture with more fingers (a pinch, a palm...): no line, no beer, until
-    // all the fingers are lifted
     PointHandler {
+        acceptedDevices: PointerDevice.TouchScreen
         onActiveChanged: {
-            if (active) {
-                recogniser.extraFingerPressed()
-                root.abandonStroke()
-            } else {
-                recogniser.extraFingerReleased()
-            }
+            if (active)
+                root.fingerDown(point)
+            else
+                root.fingerUp(point)
+        }
+        onPointChanged: {
+            if (active)
+                root.fingerMoved(point)
         }
     }
 

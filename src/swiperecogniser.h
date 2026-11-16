@@ -34,7 +34,7 @@ public:
     bool isTracking() const { return m_tracking; }
 
     // The finger went down. A touch that starts on a button (onButton) is never a swipe: it is the button's.
-    // A press while another touch is tracked starts over; a press while an extra finger is down is not tracked.
+    // A press while another touch is tracked starts over.
     Q_INVOKABLE void press(double x, double y, qint64 timestampMs, bool onButton);
     // The finger moved
     Q_INVOKABLE void move(double x, double y, qint64 timestampMs);
@@ -42,11 +42,6 @@ public:
     Q_INVOKABLE bool release(double x, double y, qint64 timestampMs);
     // The touch was taken away (e.g. by the system): nothing is recognised
     Q_INVOKABLE void cancel();
-    // Another finger touched the screen while the first one may be drawing: a gesture with more fingers is never the
-    // swipe, so the touch is cancelled, and no swipe is recognised until all the other fingers are lifted
-    Q_INVOKABLE void extraFingerPressed();
-    Q_INVOKABLE void extraFingerReleased();
-    int extraFingers() const { return m_extraFingers; }
 
 signals:
     void pixelsPerCmChanged();
@@ -55,7 +50,6 @@ private:
     double m_pixelsPerCm = 0;
     bool m_tracking = false;
     bool m_onButton = false;
-    int m_extraFingers = 0;
     QPointF m_start;
     qint64 m_startMs = 0;
     QPointF m_last;
