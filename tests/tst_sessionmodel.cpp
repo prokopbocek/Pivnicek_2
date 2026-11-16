@@ -6,6 +6,7 @@
 #include "sessioncontroller.h"
 #include "sessionmodel.h"
 
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -385,6 +386,41 @@ private slots:
         QVERIFY(model.get(-1).isEmpty());
         QCOMPARE(model.indexOfId(id), 0);
         QCOMPARE(model.indexOfId(999), -1);
+    }
+
+    // Milestone 19: the list with 200 closed sessions (half of them beer checks) loads and reloads quickly
+    void twoHundredClosedSessionsLoadQuickly()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const int sessions = 200;
+        for (int i = 0; i < sessions; ++i) {
+            const QDate date = QDate(2026, 1, 1).addDays(i);
+            const CheckType type = i % 2 == 0 ? CheckType::Beer : CheckType::Standard;
+            QVERIFY(addClosedSession(db, QStringLiteral("Session %1").arg(i), date, type) > 0);
+        }
+
+        QElapsedTimer timer;
+        timer.start();
+        SessionModel model(&db);
+        const qint64 loadMs = timer.elapsed();
+        QCOMPARE(model.rowCount(), sessions);
+        QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), QStringLiteral("Session 199"));
+        QCOMPARE(model.data(model.index(sessions - 1), SessionModel::NameRole).toString(), QStringLiteral("Session 0"));
+
+        timer.restart();
+        model.reload();
+        for (int row = 0; row < model.rowCount(); ++row) {
+            const QModelIndex index = model.index(row);
+            model.data(index, SessionModel::DateRole);
+            model.data(index, SessionModel::CountRole);
+            model.data(index, SessionModel::BeerNameRole);
+        }
+        const qint64 reloadMs = timer.elapsed();
+        qInfo() << "200 sessions: first load" << loadMs << "ms, reload and reading every row" << reloadMs << "ms";
+        // Generous: a slow CI machine must not fail this; a quadratic loader would take many seconds
+        QVERIFY2(loadMs < 2000, "loading 200 sessions is too slow");
+        QVERIFY2(reloadMs < 2000, "reloading 200 sessions is too slow");
     }
 
 private:

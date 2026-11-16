@@ -860,7 +860,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–16 are done.** Milestones 17–20 are planned. Every milestone follows the rules of the
+**Milestones 0–19 are done.** Milestone 20 is planned. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -877,9 +877,9 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 14 | Data model: guests, sessions, checks *(done)* | L | Q17 | 11 |
 | 15 | Session life cycle on the check screen *(done)* | M | Q9, Q10, Q11 | 10, 14 |
 | 16 | Guest dialog *(done)* | S | Q14 | 12, 14 |
-| 17 | Sessions screen (closed sessions) | M | Q13 | 15 |
-| 18 | Beer check | L | Q12, Q15 | 15, 16 |
-| 19 | Phase 2 polish and verification | M | – | 18 |
+| 17 | Sessions screen (closed sessions) *(done)* | M | Q13 | 15 |
+| 18 | Beer check *(done)* | L | Q12, Q15 | 15, 16 |
+| 19 | Phase 2 polish and verification *(done)* | M | – | 18 |
 | 20 | Release for real phones (the former milestone 9) | M | Q16 | 9, 13, 19 |
 
 Milestones 9, 10 and 11 are independent and can be done in any order. After milestone 13 the application has
@@ -1234,7 +1234,7 @@ picture is identical after a restart; 100+ marks stay readable and fast.
   `adb shell input mouse scroll` nor a synthesised wheel reached the app), so the cause is deduced from the Qt event handling, not
   reproduced; touch swipes still count (down: yes, up: no) on the emulator. Please try the wheel by hand.
 
-### Milestone 19 – Phase 2 polish and verification
+### Milestone 19 – Phase 2 polish and verification *(done)*
 
 - Landscape, dark theme and display cutouts for every new screen; touch targets ≥ 48 dp; contrast (milestone 8
   rules); accessibility: names for the two big icons, the tally marks (read as "12 beers"), the alternative to the
@@ -1248,6 +1248,12 @@ picture is identical after a restart; 100+ marks stay readable and fast.
   of the acceptance criteria of milestones 3–8 as changed by this document.
 
 **Acceptance:** a written checklist of the whole of section 3 passes on the emulator in both languages and themes.
+
+*Implementation notes (done):*
+- **Files:** new `ACCEPTANCE.MD` (the written checklist of section 3 with the result of every line, what was not tried and the known limits); changed `qml/BeerCheckView.qml` (landscape layout: beer and counter left, tally right; the sheet carries the accessible name "N beers", the counter is ignored by a screen reader; `point: var` instead of the unknown type `handlerPoint`), `TallyMarks.qml`, `SessionsScreen.qml` (a row is one accessible button with the press action; before, a screen reader got three labels and no tap), `BeerSelectionDialog.qml` and `ItemPickerDialog.qml` (the same for their rows; `ItemSummary.readable`; `pragma ComponentBehavior: Bound` in the picker), `ItemSummary.qml`, `DatePickerDialog.qml` (scrolls and has no title in landscape, 48 dp rows and columns, every day is an accessible button with its long date); tests `tst_session.cpp` (500 beers), `tst_sessionmodel.cpp` (200 sessions), `tst_beermarks.cpp` (500 marks).
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** unchanged (no new files in the QML module, no new test executable); no new `QML_ELEMENT` types; no new texts, so the `.ts` files are unchanged (`tst_translations` green; the Czech texts of Phase 2 were proof-read, nothing to correct).
+- **Decisions:** the date picker dialog is as wide as 7 × 48 dp + 8 dp (the largest that fits a 360 dp phone) so that a day is 48 dp wide; in landscape a calendar of 6 rows cannot be 48 dp high and fit, so it scrolls. The beer lost when the process is killed during the 250 ms fade of a counted swipe is accepted (see `ACCEPTANCE.MD`). Taking a beer back stays a long press (Q12); it has no alternative for a screen reader.
+- **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64_v8a`; `qmllint` reports nothing new (29 warnings, all in files of Phase 1). Emulator: landscape, dark theme, English and Czech, language change at run time, kills in every session state and in the middle of a swipe, 500 marks, 200 closed sessions, and **the upgrade test** (the milestone 8 package built from its commit, data created, this build installed over it: items and check entries survived, the session was named by the date). *Not tried* (needs a real phone, milestone 20): the feel of 2 cm and of the gesture, the haptic tick, a multi-touch swipe and the mouse wheel (`adb shell input` cannot make them), TalkBack itself (only the accessibility tree was read).
 
 ### Milestone 20 – Release for real phones (arm64-v8a) *(the former milestone 9)*
 

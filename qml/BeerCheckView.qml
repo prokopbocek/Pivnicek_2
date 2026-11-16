@@ -32,65 +32,79 @@ Item {
         return plusButton.contains(plusButton.mapFromItem(root, point))
     }
 
-    ColumnLayout {
+    // In landscape the beer and the counter are on the left and the tally takes the whole height on the right
+    // (below each other the sheet would be only one or two rows high)
+    readonly property bool landscape: width > height
+
+    GridLayout {
         anchors.fill: parent
         anchors.leftMargin: 16 + SafeArea.margins.left
         anchors.rightMargin: 16 + SafeArea.margins.right
         anchors.topMargin: 8
         anchors.bottomMargin: 8
-        spacing: 8
+        columns: root.landscape ? 2 : 1
+        columnSpacing: 16
+        rowSpacing: 8
 
-        ItemSummary {
-            category: ItemCategory.Beer
-            name: root.sessionController.beerName
-            volumeMl: root.sessionController.beerVolumeMl
-            alcohol: root.sessionController.beerAlcohol
-            Layout.alignment: Qt.AlignHCenter
-            Layout.maximumWidth: parent.width
-        }
+        ColumnLayout {
+            spacing: 8
+            Layout.alignment: Qt.AlignTop
+            Layout.fillWidth: !root.landscape
+            Layout.preferredWidth: root.landscape ? Math.min(320, root.width * 0.35) : -1
 
-        RowLayout {
-            spacing: 24
-            Layout.alignment: Qt.AlignHCenter
+            ItemSummary {
+                category: ItemCategory.Beer
+                name: root.sessionController.beerName
+                volumeMl: root.sessionController.beerVolumeMl
+                alcohol: root.sessionController.beerAlcohol
+                Layout.alignment: root.landscape ? Qt.AlignLeft : Qt.AlignHCenter
+                Layout.maximumWidth: parent.width
+            }
 
-            Label {
-                id: counter
+            RowLayout {
+                spacing: 24
+                Layout.alignment: Qt.AlignHCenter
 
-                text: root.sessionController.beerCount
-                font.pixelSize: 88
-                font.bold: true
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                Layout.minimumWidth: 128
-                Layout.preferredHeight: 112
-                Accessible.name: qsTr("%n beer(s)", "", root.sessionController.beerCount)
+                Label {
+                    id: counter
 
-                // Takes the last beer back (after a confirmation)
-                TapHandler {
-                    onLongPressed: {
-                        if (root.sessionController.beerCount > 0) {
-                            Haptics.longPress()
-                            undoDialog.open()
+                    text: root.sessionController.beerCount
+                    font.pixelSize: 88
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                    Layout.minimumWidth: 128
+                    Layout.preferredHeight: 112
+                    Accessible.ignored: true // the tally sheet below says it (once)
+
+                    // Takes the last beer back (after a confirmation)
+                    TapHandler {
+                        onLongPressed: {
+                            if (root.sessionController.beerCount > 0) {
+                                Haptics.longPress()
+                                undoDialog.open()
+                            }
                         }
                     }
                 }
-            }
 
-            AddButton {
-                id: plusButton
+                AddButton {
+                    id: plusButton
 
-                Layout.preferredWidth: 72
-                Layout.preferredHeight: 72
-                icon.width: 40
-                icon.height: 40
-                Accessible.name: qsTr("Add a beer")
-                onClicked: root.countBeer()
+                    Layout.preferredWidth: 72
+                    Layout.preferredHeight: 72
+                    icon.width: 40
+                    icon.height: 40
+                    Accessible.name: qsTr("Add a beer")
+                    onClicked: root.countBeer()
+                }
             }
         }
 
         TallyMarks {
             count: root.sessionController.beerCount
             checkId: root.sessionController.checkId
+            Accessible.name: qsTr("%n beer(s)", "", root.sessionController.beerCount)
             Layout.fillWidth: true
             Layout.fillHeight: true
         }
@@ -148,7 +162,7 @@ Item {
         }
     }
 
-    function fingerDown(point: handlerPoint) {
+    function fingerDown(point: var) {
         fadeOut.stop()
         stroke.visible = false
         root.commitBeer()
@@ -162,11 +176,11 @@ Item {
         }
     }
 
-    function fingerMoved(point: handlerPoint) {
+    function fingerMoved(point: var) {
         recogniser.move(point.position.x, point.position.y, Date.now())
     }
 
-    function fingerUp(point: handlerPoint) {
+    function fingerUp(point: var) {
         if (root.fingers <= 0)
             return
         root.fingers--

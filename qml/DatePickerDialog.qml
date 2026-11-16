@@ -47,96 +47,125 @@ Dialog {
         return value < 10 ? "0" + value : String(value)
     }
 
-    title: qsTr("Choose date")
+    // In landscape there is no room for the title (the month is shown anyway)
+    readonly property bool landscape: Overlay.overlay !== null && Overlay.overlay.width > Overlay.overlay.height
+
+    title: root.landscape ? "" : qsTr("Choose date")
     modal: true
     anchors.centerIn: Overlay.overlay
-    width: Math.min(360, Overlay.overlay ? Overlay.overlay.width - 48 : 360)
+    // Seven days of 48 dp (Style.touchTarget) when the screen is wide enough: the side padding is small
+    width: Math.min(7 * Style.touchTarget + 8, Overlay.overlay ? Overlay.overlay.width - 16 : 344)
+    leftPadding: 4
+    rightPadding: 4
+    // In landscape the calendar is higher than the screen: the dialog is as high as the screen and the content scrolls
+    height: Math.min(implicitHeight, Overlay.overlay ? Overlay.overlay.height - 16 : implicitHeight)
 
-    ColumnLayout {
-        width: parent.width
-        spacing: 0
+    contentItem: Flickable {
+        id: scroller
 
-        RowLayout {
-            Layout.fillWidth: true
+        implicitHeight: calendar.implicitHeight
+        contentWidth: width
+        contentHeight: calendar.implicitHeight
+        boundsBehavior: Flickable.StopAtBounds
+        interactive: contentHeight > height
+        clip: true
 
-            ToolButton {
-                text: "‹"
-                font.pixelSize: 28
-                focusPolicy: Qt.NoFocus
-                Layout.minimumWidth: Style.touchTarget
-                Layout.minimumHeight: Style.touchTarget
-                Accessible.name: qsTr("Previous month")
-                onClicked: root.showMonth(-1)
-            }
+        ScrollBar.vertical: ScrollBar {}
 
-            Label {
-                text: Qt.locale().standaloneMonthName(root.month) + " " + root.year
-                font.pixelSize: 16
-                font.weight: Font.Medium
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
+        ColumnLayout {
+            id: calendar
+
+            width: scroller.width
+            spacing: 0
+
+            RowLayout {
                 Layout.fillWidth: true
-            }
 
-            ToolButton {
-                text: "›"
-                font.pixelSize: 28
-                focusPolicy: Qt.NoFocus
-                Layout.minimumWidth: Style.touchTarget
-                Layout.minimumHeight: Style.touchTarget
-                Accessible.name: qsTr("Next month")
-                onClicked: root.showMonth(1)
-            }
-        }
-
-        DayOfWeekRow {
-            locale: grid.locale
-            Layout.fillWidth: true
-        }
-
-        MonthGrid {
-            id: grid
-
-            month: root.month
-            year: root.year
-            locale: Qt.locale()
-            Layout.fillWidth: true
-            Layout.preferredHeight: 6 * 44
-
-            delegate: Item {
-                id: cell
-
-                required property int day
-                required property int month
-                required property int year
-                required property bool today
-
-                readonly property bool inMonth: month === grid.month
-                readonly property bool selected: inMonth && year === root.selectedYear
-                                                 && month === root.selectedMonth && day === root.selectedDay
-
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: Math.min(parent.width, parent.height) - 4
-                    height: width
-                    radius: width / 2
-                    visible: cell.inMonth && (cell.selected || cell.today)
-                    color: cell.selected ? Material.accent : "transparent"
-                    border.width: cell.today && !cell.selected ? 1 : 0
-                    border.color: Material.accent
+                ToolButton {
+                    text: "‹"
+                    font.pixelSize: 28
+                    focusPolicy: Qt.NoFocus
+                    Layout.minimumWidth: Style.touchTarget
+                    Layout.minimumHeight: Style.touchTarget
+                    Accessible.name: qsTr("Previous month")
+                    onClicked: root.showMonth(-1)
                 }
 
                 Label {
-                    anchors.centerIn: parent
-                    visible: cell.inMonth
-                    text: cell.day
-                    color: cell.selected ? Style.onAccent : Material.foreground
+                    text: Qt.locale().standaloneMonthName(root.month) + " " + root.year
+                    font.pixelSize: 16
+                    font.weight: Font.Medium
+                    horizontalAlignment: Text.AlignHCenter
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                }
+
+                ToolButton {
+                    text: "›"
+                    font.pixelSize: 28
+                    focusPolicy: Qt.NoFocus
+                    Layout.minimumWidth: Style.touchTarget
+                    Layout.minimumHeight: Style.touchTarget
+                    Accessible.name: qsTr("Next month")
+                    onClicked: root.showMonth(1)
                 }
             }
 
-            onClicked: date => {
-                root.picked(date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()))
-                root.close()
+            DayOfWeekRow {
+                locale: grid.locale
+                Layout.fillWidth: true
+            }
+
+            MonthGrid {
+                id: grid
+
+                month: root.month
+                year: root.year
+                locale: Qt.locale()
+                Layout.fillWidth: true
+                Layout.preferredHeight: 6 * Style.touchTarget
+
+                delegate: Item {
+                    id: cell
+
+                    required property int day
+                    required property int month
+                    required property int year
+                    required property bool today
+
+                    readonly property bool inMonth: month === grid.month
+                    readonly property bool selected: inMonth && year === root.selectedYear
+                                                     && month === root.selectedMonth && day === root.selectedDay
+
+                    Rectangle {
+                        anchors.centerIn: parent
+                        width: Math.min(parent.width, parent.height) - 4
+                        height: width
+                        radius: width / 2
+                        visible: cell.inMonth && (cell.selected || cell.today)
+                        color: cell.selected ? Material.accent : "transparent"
+                        border.width: cell.today && !cell.selected ? 1 : 0
+                        border.color: Material.accent
+                    }
+
+                    Label {
+                        anchors.centerIn: parent
+                        visible: cell.inMonth
+                        text: cell.day
+                        color: cell.selected ? Style.onAccent : Material.foreground
+                    }
+
+                    // The days of the month are the buttons of a screen reader (the grid has no accessible children)
+                    Accessible.ignored: !cell.inMonth
+                    Accessible.role: Accessible.Button
+                    Accessible.name: new Date(cell.year, cell.month, cell.day).toLocaleDateString(Qt.locale(), Locale.LongFormat)
+                    Accessible.onPressAction: grid.clicked(new Date(cell.year, cell.month, cell.day))
+                }
+
+                onClicked: date => {
+                    root.picked(date.getFullYear() + "-" + root.pad(date.getMonth() + 1) + "-" + root.pad(date.getDate()))
+                    root.close()
+                }
             }
         }
     }

@@ -60,6 +60,10 @@ Dialog {
             leftPadding: 24
             rightPadding: 64 // room for the indicator
             checked: row.itemId === root.selectedId
+            Accessible.role: Accessible.RadioButton
+            Accessible.name: NumberFormat.revision >= 0 ? row.name + ", " + NumberFormat.details(row.volumeMl, row.alcohol) : ""
+            Accessible.checked: row.checked
+            Accessible.onPressAction: row.clicked()
             onClicked: root.selectedId = row.itemId
 
             // The style puts the indicator of a delegate without text in the middle; keep it at the right edge
@@ -89,6 +93,7 @@ Dialog {
                 name: row.name
                 volumeMl: row.volumeMl
                 alcohol: row.alcohol
+                readable: false
             }
         }
     }

@@ -1,6 +1,8 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
@@ -45,6 +47,10 @@ Dialog {
             width: ListView.view.width
             leftPadding: 24
             rightPadding: 24
+            // One element for a screen reader: the name and the details, and the tap
+            Accessible.role: Accessible.Button
+            Accessible.name: NumberFormat.revision >= 0 ? row.name + ", " + NumberFormat.details(row.volumeMl, row.alcohol) : ""
+            Accessible.onPressAction: row.clicked()
             onClicked: {
                 root.picked(itemId)
                 root.close()
@@ -55,6 +61,7 @@ Dialog {
                 name: row.name
                 volumeMl: row.volumeMl
                 alcohol: row.alcohol
+                readable: false
             }
         }
     }

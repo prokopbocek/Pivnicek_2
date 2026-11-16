@@ -56,6 +56,10 @@ Page {
             width: ListView.view.width
             leftPadding: 16
             rightPadding: 16
+            // One element for a screen reader: the three lines and the tap (the labels are not read separately)
+            Accessible.role: Accessible.Button
+            Accessible.name: row.name + ", " + row.dateAndAddress + ", " + row.summary
+            Accessible.onPressAction: row.clicked()
             onClicked: root.sessionRequested(sessionId)
 
             contentItem: ColumnLayout {
@@ -66,6 +70,7 @@ Page {
                     font.pixelSize: 18
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    Accessible.ignored: true
                 }
                 Label {
                     text: row.dateAndAddress
@@ -73,12 +78,14 @@ Page {
                     opacity: 0.7
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    Accessible.ignored: true
                 }
                 Label {
                     text: row.summary
                     font.pixelSize: 14
                     elide: Text.ElideRight
                     Layout.fillWidth: true
+                    Accessible.ignored: true
                 }
             }
 

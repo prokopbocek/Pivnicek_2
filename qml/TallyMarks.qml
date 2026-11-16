@@ -68,6 +68,9 @@ Rectangle {
     radius: 8
     clip: true
 
+    // The marks are pictures; the owner gives the sheet its accessible name ("12 beers")
+    Accessible.role: Accessible.Graphic
+
     Repeater {
         model: root.count
 

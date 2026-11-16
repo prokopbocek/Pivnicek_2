@@ -14,6 +14,8 @@ RowLayout {
     property string name
     property var volumeMl
     property var alcohol
+    // False when the owner (a list row) is the one element that a screen reader reads
+    property bool readable: true
 
     // "500 ml · 4,7 %"; empty for food. (The revision makes it evaluated again when the language changes.)
     readonly property string details: NumberFormat.revision >= 0 ? NumberFormat.details(volumeMl, alcohol) : ""
@@ -36,6 +38,7 @@ RowLayout {
             font.pixelSize: 18
             elide: Text.ElideRight
             Layout.fillWidth: true
+            Accessible.ignored: !root.readable
         }
         Label {
             visible: root.details !== ""
@@ -44,6 +47,7 @@ RowLayout {
             opacity: 0.7
             elide: Text.ElideRight
             Layout.fillWidth: true
+            Accessible.ignored: !root.readable
         }
     }
 }

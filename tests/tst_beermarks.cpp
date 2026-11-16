@@ -71,6 +71,20 @@ private slots:
         }
     }
 
+    // Milestone 19: the tally of a very long evening (500 marks) is as good as a short one
+    void fiveHundredMarksAreValidAndVaried()
+    {
+        QSet<int> seen;
+        for (int index = 0; index < 500; ++index) {
+            const int shape = BeerMarks::shape(42, index);
+            QVERIFY(shape >= 0 && shape < BeerMarks::kShapeCount);
+            seen.insert(shape);
+            if (index > 0)
+                QVERIFY(shape != BeerMarks::shape(42, index - 1));
+        }
+        QCOMPARE(seen.size(), BeerMarks::kShapeCount);
+    }
+
     void differentChecksHaveDifferentPictures()
     {
         QList<int> a;

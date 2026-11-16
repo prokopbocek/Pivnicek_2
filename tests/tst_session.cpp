@@ -7,6 +7,7 @@
 #include "menuitemmodel.h"
 #include "sessioncontroller.h"
 
+#include <QElapsedTimer>
 #include <QSignalSpy>
 #include <QSqlDatabase>
 #include <QSqlError>
@@ -926,6 +927,35 @@ private slots:
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.beerName(), QStringLiteral("Kozel"));
         QCOMPARE(controller.beerCount(), 2);
+    }
+
+    // Milestone 19: a long evening, 500 beers on one check: every beer is stored at once and survives a restart
+    void fiveHundredBeersAreStoredAndStayQuick()
+    {
+        qint64 checkId = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(controller.startBeerCheck(beerId));
+            QElapsedTimer timer;
+            timer.start();
+            for (int i = 0; i < 500; ++i)
+                QVERIFY(controller.addBeer());
+            const qint64 ms = timer.elapsed();
+            qInfo() << "500 beers:" << ms << "ms";
+            QVERIFY2(ms < 5000, "counting 500 beers is too slow");
+            QCOMPARE(controller.beerCount(), 500);
+            checkId = controller.checkId();
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(controller.checkId(), checkId);
+        QCOMPARE(controller.beerCount(), 500);
     }
 
 private:
