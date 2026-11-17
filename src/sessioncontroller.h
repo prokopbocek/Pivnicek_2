@@ -96,6 +96,11 @@ public:
 public slots:
     // Calculates the average beer consumption time again (the guest was edited); emits changed() when it differs
     void refreshAverage();
+    // Schedules the reminders of a missed beer again from the last beer record, the average and the grace period of the
+    // guest (SPEC.MD 3.16); no reminders without a beer record. Also done when the average or the grace period
+    // changes, a beer is added or taken back, the session starts or ends, and at the start of the application: the
+    // application connects it to the change of the language as well.
+    void rescheduleReminders();
 
 signals:
     void changed();

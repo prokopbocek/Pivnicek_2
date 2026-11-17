@@ -1,0 +1,6 @@
+- datum - czech / english - date in czech should be presented as DD-MM-YYYY while in english it will stay at YYYY-MM-DD
+- nicer beer icon - I would like the animated beer icon to be more similar to the beer icon in item configuration screen
+- broken menu - it looks like milestone 21 implementation broke milestone 11. There are just 2 item right now while there are much more in specifiation. Also last choice is no longer being remembered when starting new check.
+- the history area is working as expected except for the fold / unfold button. They are the only parts of the UI that do not provide fold / unform functionality
+- loading animation should take longer. Rád bych měl pivní hladinu která se postupně zvedá nahoru. Animace by začínala s hladinou na 20 % obrazovky, hladina by se přelévala a tekutina bublala. Poté by se skokově vzedmula na 70 %, a po chvilce na 100. Časy by byly 1,5s - 2s - 1s aby animace imitovala pomalé načítání.
+- ikona piva v pivním režimu by měla mít sluníčko v pravém horním rohu. Když je pivo plné, bude se sluníčko usmívat a mít paprsky. Jak piva ubývá, bude se více mračit a paprsky budou uvýbat. Jakmile se dostane pivo pod polovinu, přibudou mraky. Nakonec se objeví déšť a blesky.

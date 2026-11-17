@@ -19,6 +19,7 @@ namespace {
 struct AllowList
 {
     QStringList components;
+    QStringList permissions;
     QStringList deny;
 };
 
@@ -51,6 +52,8 @@ AllowList readAllowList()
         const QString pattern = line.mid(space).trimmed();
         if (kind == QLatin1String("component"))
             result.components.append(pattern);
+        else if (kind == QLatin1String("permission"))
+            result.permissions.append(pattern);
         else if (kind == QLatin1String("deny"))
             result.deny.append(pattern);
     }
@@ -111,6 +114,34 @@ QStringList forbiddenComponents(const QString &cmakeText, const AllowList &allow
     return forbidden;
 }
 
+// The permissions that android/AndroidManifest.xml requests itself (an entry with tools:node="remove" asks for nothing)
+QStringList manifestPermissions(const QString &manifestText)
+{
+    QStringList result;
+    static const QRegularExpression tag(QStringLiteral("<uses-permission\\b[^>]*>"));
+    static const QRegularExpression name(QStringLiteral("android:name=\"([^\"]+)\""));
+    auto it = tag.globalMatch(manifestText);
+    while (it.hasNext()) {
+        const QString element = it.next().captured(0);
+        if (element.contains(QLatin1String("tools:node=\"remove\"")))
+            continue;
+        const QRegularExpressionMatch match = name.match(element);
+        if (match.hasMatch())
+            result.append(match.captured(1));
+    }
+    return result;
+}
+
+QStringList forbiddenPermissions(const QStringList &permissions, const AllowList &allow)
+{
+    QStringList forbidden;
+    for (const QString &permission : permissions) {
+        if (matchesAny(permission, allow.deny) || !matchesAny(permission, allow.permissions))
+            forbidden.append(permission);
+    }
+    return forbidden;
+}
+
 // The files of the project that can use Qt modules (the build and test trees are not part of the project)
 QStringList projectFiles(const QStringList &nameFilters)
 {
@@ -143,6 +174,9 @@ private slots:
     void denyWinsOverAllow();
     void qmlImportsAreAllowed();
     void cppIncludesAreAllowed();
+    void manifestPermissionsAreAllowed();
+    void onlyTheNotificationPermissionIsRequested();
+    void permissionAuditRejectsOtherPermissions();
     void licenseTextsExist_data();
     void licenseTextsExist();
     void licenseTextsAreBundled_data();
@@ -252,6 +286,40 @@ void TestLicensing::cppIncludesAreAllowed()
         }
     }
     QVERIFY(matchesAny(QStringLiteral("QtQuick3D"), allow.deny));
+}
+
+void TestLicensing::manifestPermissionsAreAllowed()
+{
+    const AllowList allow = readAllowList();
+    const QString manifest = readText(projectDir().filePath(QStringLiteral("android/AndroidManifest.xml")));
+    QVERIFY2(!manifest.isEmpty(), "android/AndroidManifest.xml is missing");
+    const QStringList forbidden = forbiddenPermissions(manifestPermissions(manifest), allow);
+    QVERIFY2(forbidden.isEmpty(), qPrintable(QStringLiteral("the manifest requests permissions that are not allowed "
+                                                            "(tools/qt-module-allowlist.txt): %1")
+                                                 .arg(forbidden.join(QLatin1String(", ")))));
+}
+
+void TestLicensing::onlyTheNotificationPermissionIsRequested()
+{
+    // SPEC.MD 3.16: the reminders need POST_NOTIFICATIONS, the application asks for nothing else
+    const QString manifest = readText(projectDir().filePath(QStringLiteral("android/AndroidManifest.xml")));
+    QCOMPARE(manifestPermissions(manifest), QStringList { QStringLiteral("android.permission.POST_NOTIFICATIONS") });
+    QVERIFY(manifest.contains(QLatin1String("cz.prokopbocek.pivnicek2.ReminderReceiver")));
+    QVERIFY(QFileInfo::exists(
+        projectDir().filePath(QStringLiteral("android/src/cz/prokopbocek/pivnicek2/ReminderReceiver.java"))));
+}
+
+void TestLicensing::permissionAuditRejectsOtherPermissions()
+{
+    const AllowList allow = readAllowList();
+    QVERIFY(matchesAny(QStringLiteral("android.permission.POST_NOTIFICATIONS"), allow.permissions));
+    const QStringList others = { QStringLiteral("android.permission.INTERNET"),
+                                 QStringLiteral("android.permission.ACCESS_NETWORK_STATE"),
+                                 QStringLiteral("android.permission.WRITE_EXTERNAL_STORAGE"),
+                                 QStringLiteral("android.permission.SCHEDULE_EXACT_ALARM"),
+                                 QStringLiteral("android.permission.CAMERA") };
+    QCOMPARE(forbiddenPermissions(others, allow), others);
+    QCOMPARE(forbiddenPermissions({ QStringLiteral("android.permission.POST_NOTIFICATIONS") }, allow), QStringList());
 }
 
 void TestLicensing::licenseTextsExist_data()

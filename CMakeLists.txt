@@ -69,6 +69,10 @@ set(PIVNICEK_CORE_SOURCES
     src/beerfill.cpp
     src/alcoholcalculator.h
     src/alcoholcalculator.cpp
+    src/reminderschedule.h
+    src/reminderschedule.cpp
+    src/notifier.h
+    src/notifier.cpp
     src/swiperecogniser.h
     src/swiperecogniser.cpp
 )

@@ -62,7 +62,8 @@ library qml_QtQuick_*
 library c++_shared
 library pivnicek
 
-# --- Android permissions (the application needs none; this one is declared by a library of the Android toolkit) ---
+# --- Android permissions (the notification of the reminders, SPEC.MD 3.16; the other is declared by a library of the Android toolkit) ---
+permission android.permission.POST_NOTIFICATIONS
 permission *.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 
 # --- Forbidden: GPL-only (or commercial-only) in the installed Qt 6.12.0, or development tools ---

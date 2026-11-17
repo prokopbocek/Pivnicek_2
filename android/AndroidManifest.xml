@@ -6,7 +6,7 @@
      filled in by androiddeployqt from the properties in CMakeLists.txt.
      Differences from the template: android:roundIcon and android:theme (the splash screen, see res/values*), and
      the removal of the permissions that Qt's modules add but this application does not need (it uses no network
-     and no external storage; see SPEC.MD 2.5.3). -->
+     and no external storage; see SPEC.MD 2.5.3), the notification permission and the receiver of the reminders. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="org.qtproject.example"
@@ -17,6 +17,8 @@
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" tools:node="remove" />
+    <!-- The reminders of a missed beer (SPEC.MD 3.16): the only permission the application adds -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- %%INSERT_FEATURES -->
     <supports-screens
         android:anyDensity="true"
@@ -51,6 +53,11 @@
                 android:name="android.app.arguments"
                 android:value="-- %%INSERT_APP_ARGUMENTS%% --" />
         </activity>
+
+        <!-- Posts the notification of an alarm set by the reminders, without Qt running (src/.../ReminderReceiver.java) -->
+        <receiver
+            android:name="cz.prokopbocek.pivnicek2.ReminderReceiver"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

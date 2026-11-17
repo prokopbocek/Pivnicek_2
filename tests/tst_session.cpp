@@ -9,6 +9,7 @@
 #include "database.h"
 #include "locationmodel.h"
 #include "menuitemmodel.h"
+#include "notifier.h"
 #include "sessioncontroller.h"
 
 #include <QElapsedTimer>
@@ -1224,6 +1225,120 @@ private slots:
         QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
         QVERIFY(controller.removeLastBeer());
         QCOMPARE(controller.lastBeerAt(), qint64(-1));
+    }
+
+    // ---- the reminders of a missed beer (milestone 29, SPEC.MD 3.16) ----
+
+    void theRemindersFollowTheBeerRecords()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(Notifier::scheduledTimes().isEmpty()); // no beer yet
+
+        // The defaults: the average 30 minutes (the first beer), the grace period 10 minutes
+        QVERIFY(controller.addBeer());
+        const qint64 added = controller.lastBeerAt();
+        QCOMPARE(Notifier::scheduledTimes(),
+                 QList<qint64>({ added + 40 * 60000, added + 50 * 60000, added + 60 * 60000 }));
+
+        // Taking the beer back cancels them
+        QVERIFY(controller.removeLastBeer());
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+    }
+
+    void editingTheGuestSchedulesTheRemindersAgain()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        const qint64 added = controller.lastBeerAt();
+
+        std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
+        QVERIFY(guest);
+        guest->beerGraceMinutes = 0;
+        QVERIFY(db.updateGuest(*guest));
+        controller.refreshAverage();
+        QCOMPARE(Notifier::scheduledTimes(), QList<qint64>({ added + 30 * 60000 })); // one notification only
+
+        guest->beerGraceMinutes = 1;
+        guest->avgBeerMinutes = 5;
+        guest->avgEditedAt = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(db.updateGuest(*guest));
+        controller.refreshAverage();
+        QCOMPARE(Notifier::scheduledTimes(),
+                 QList<qint64>({ added + 6 * 60000, added + 7 * 60000, added + 8 * 60000 }));
+    }
+
+    void closingTheSessionCancelsTheReminders()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        QCOMPARE(Notifier::scheduledTimes().size(), 3);
+        QVERIFY(controller.newSession());
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+    }
+
+    void theRemindersAreScheduledAgainAtTheStartOfTheApplication()
+    {
+        qint64 added = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(controller.startBeerCheck(beerId));
+            QVERIFY(controller.addBeer());
+            added = controller.lastBeerAt();
+        }
+        Notifier::cancel(); // the alarms of the old process are gone (a process kill, a restart of the phone)
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(Notifier::scheduledTimes(),
+                 QList<qint64>({ added + 40 * 60000, added + 50 * 60000, added + 60 * 60000 }));
+    }
+
+    void overdueRemindersAreNotReplayed()
+    {
+        qint64 checkId = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(controller.startBeerCheck(beerId));
+            QVERIFY(controller.addBeer());
+            checkId = controller.checkId();
+        }
+        // The only record is 45 minutes old: the reminder at 40 minutes is overdue, those at 50 and 60 are not
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(db.removeLastBeerRecord(checkId));
+        BeerRecord record;
+        record.checkId = checkId;
+        record.addedAt = QDateTime::currentMSecsSinceEpoch() - 45 * 60000;
+        QVERIFY(db.insertBeerRecord(record) >= 0);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(Notifier::scheduledTimes(),
+                 QList<qint64>({ record.addedAt + 50 * 60000, record.addedAt + 60 * 60000 }));
     }
 
     // ---- the alcohol estimate (milestone 28, SPEC.MD 3.15) ----

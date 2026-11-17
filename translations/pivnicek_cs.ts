@@ -39,62 +39,67 @@
         <translation>Vše, co zadáte, je uloženo pouze v tomto telefonu. Aplikace nepoužívá síť a nic nikam neodesílá.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="176"/>
+        <location filename="../qml/AboutScreen.qml" line="174"/>
+        <source>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.</source>
+        <translation>Jediné oprávnění, o které aplikace žádá, je zobrazování oznámení. Používá se pouze pro upozornění na zapomenuté pivo v pivní kontrole.</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="178"/>
         <source>Alcohol estimate</source>
         <translation>Odhad alkoholu</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="179"/>
+        <location filename="../qml/AboutScreen.qml" line="181"/>
         <source>The alcohol concentration and the sober time shown in the beer check are a rough calculation, not a measurement. They are not a statement that it is safe to drive.</source>
         <translation>Koncentrace alkoholu a čas vystřízlivění zobrazené v pivní kontrole jsou hrubý výpočet, nikoli měření. Nejsou tvrzením, že je bezpečné řídit.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="184"/>
+        <location filename="../qml/AboutScreen.qml" line="186"/>
         <source>Built with Qt</source>
         <translation>Vytvořeno s Qt</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="187"/>
+        <location filename="../qml/AboutScreen.qml" line="189"/>
         <source>This application is built with Qt %1. Qt is used under the GNU Lesser General Public License version 3 (LGPLv3), unmodified and linked dynamically, so you can replace the Qt libraries with another version of Qt. Qt is free software; its source code can be downloaded from the addresses below.</source>
         <translation>Tato aplikace je vytvořena pomocí Qt %1. Qt se používá podle licence GNU Lesser General Public License verze 3 (LGPLv3), v nezměněné podobě a dynamicky propojené, takže knihovny Qt můžete nahradit jinou verzí Qt. Qt je svobodný software; jeho zdrojový kód lze stáhnout z níže uvedených adres.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="190"/>
+        <location filename="../qml/AboutScreen.qml" line="192"/>
         <source>Source code of Qt %1 (complete archive)</source>
         <translation>Zdrojový kód Qt %1 (úplný archiv)</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="194"/>
+        <location filename="../qml/AboutScreen.qml" line="196"/>
         <source>Source code of Qt %1 (individual modules)</source>
         <translation>Zdrojový kód Qt %1 (jednotlivé moduly)</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="198"/>
+        <location filename="../qml/AboutScreen.qml" line="200"/>
         <source>Qt download page</source>
         <translation>Stránka ke stažení Qt</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="204"/>
+        <location filename="../qml/AboutScreen.qml" line="206"/>
         <source>Licences</source>
         <translation>Licence</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="207"/>
+        <location filename="../qml/AboutScreen.qml" line="209"/>
         <source>The LGPL is an additional permission on top of the GPL, so the full texts of both are included. The legal texts are shown in their official English wording.</source>
         <translation>LGPL je dodatečné oprávnění nad licencí GPL, proto je uvedeno úplné znění obou licencí. Právní texty jsou uvedeny v původním anglickém znění.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="210"/>
+        <location filename="../qml/AboutScreen.qml" line="212"/>
         <source>GNU LGPL version 3 – full text</source>
         <translation>GNU LGPL verze 3 – úplné znění</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="214"/>
+        <location filename="../qml/AboutScreen.qml" line="216"/>
         <source>GNU GPL version 3 – full text</source>
         <translation>GNU GPL verze 3 – úplné znění</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="218"/>
+        <location filename="../qml/AboutScreen.qml" line="220"/>
         <source>Third-party notices</source>
         <translation>Upozornění k součástem třetích stran</translation>
     </message>
@@ -671,6 +676,19 @@ Posezení, která je používala, se nezmění.</numerusform>
         <location filename="../qml/NewSessionView.qml" line="27"/>
         <source>Standard check</source>
         <translation>Standardní účet</translation>
+    </message>
+</context>
+<context>
+    <name>Notifier</name>
+    <message>
+        <location filename="../src/notifier.cpp" line="50"/>
+        <source>Did you forget to add a beer?</source>
+        <translation>Nezapomněl(a) jsi přidat pivo?</translation>
+    </message>
+    <message>
+        <location filename="../src/notifier.cpp" line="51"/>
+        <source>Reminders</source>
+        <translation>Připomínky</translation>
     </message>
 </context>
 <context>

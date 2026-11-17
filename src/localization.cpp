@@ -65,6 +65,7 @@ void Localization::apply()
             format->languageChanged();
     }
     m_applying = false;
+    emit languageApplied();
 }
 
 bool Localization::eventFilter(QObject *watched, QEvent *event)

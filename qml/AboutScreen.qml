@@ -170,8 +170,10 @@ Page {
             Body {
                 text: qsTr("Everything you enter is stored only on this phone. The application does not use the network and sends nothing anywhere.")
             }
+            Body {
+                text: qsTr("The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.")
+            }
 
-            // Qt
             Heading {
                 text: qsTr("Alcohol estimate")
             }

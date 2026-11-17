@@ -39,62 +39,67 @@
         <translation>Everything you enter is stored only on this phone. The application does not use the network and sends nothing anywhere.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="176"/>
+        <location filename="../qml/AboutScreen.qml" line="174"/>
+        <source>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.</source>
+        <translation>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="178"/>
         <source>Alcohol estimate</source>
         <translation>Alcohol estimate</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="179"/>
+        <location filename="../qml/AboutScreen.qml" line="181"/>
         <source>The alcohol concentration and the sober time shown in the beer check are a rough calculation, not a measurement. They are not a statement that it is safe to drive.</source>
         <translation>The alcohol concentration and the sober time shown in the beer check are a rough calculation, not a measurement. They are not a statement that it is safe to drive.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="184"/>
+        <location filename="../qml/AboutScreen.qml" line="186"/>
         <source>Built with Qt</source>
         <translation>Built with Qt</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="187"/>
+        <location filename="../qml/AboutScreen.qml" line="189"/>
         <source>This application is built with Qt %1. Qt is used under the GNU Lesser General Public License version 3 (LGPLv3), unmodified and linked dynamically, so you can replace the Qt libraries with another version of Qt. Qt is free software; its source code can be downloaded from the addresses below.</source>
         <translation>This application is built with Qt %1. Qt is used under the GNU Lesser General Public License version 3 (LGPLv3), unmodified and linked dynamically, so you can replace the Qt libraries with another version of Qt. Qt is free software; its source code can be downloaded from the addresses below.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="190"/>
+        <location filename="../qml/AboutScreen.qml" line="192"/>
         <source>Source code of Qt %1 (complete archive)</source>
         <translation>Source code of Qt %1 (complete archive)</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="194"/>
+        <location filename="../qml/AboutScreen.qml" line="196"/>
         <source>Source code of Qt %1 (individual modules)</source>
         <translation>Source code of Qt %1 (individual modules)</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="198"/>
+        <location filename="../qml/AboutScreen.qml" line="200"/>
         <source>Qt download page</source>
         <translation>Qt download page</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="204"/>
+        <location filename="../qml/AboutScreen.qml" line="206"/>
         <source>Licences</source>
         <translation>Licences</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="207"/>
+        <location filename="../qml/AboutScreen.qml" line="209"/>
         <source>The LGPL is an additional permission on top of the GPL, so the full texts of both are included. The legal texts are shown in their official English wording.</source>
         <translation>The LGPL is an additional permission on top of the GPL, so the full texts of both are included. The legal texts are shown in their official English wording.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="210"/>
+        <location filename="../qml/AboutScreen.qml" line="212"/>
         <source>GNU LGPL version 3 – full text</source>
         <translation>GNU LGPL version 3 – full text</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="214"/>
+        <location filename="../qml/AboutScreen.qml" line="216"/>
         <source>GNU GPL version 3 – full text</source>
         <translation>GNU GPL version 3 – full text</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="218"/>
+        <location filename="../qml/AboutScreen.qml" line="220"/>
         <source>Third-party notices</source>
         <translation>Third-party notices</translation>
     </message>
@@ -665,6 +670,19 @@ The sessions that used them are not changed.</numerusform>
         <location filename="../qml/NewSessionView.qml" line="27"/>
         <source>Standard check</source>
         <translation>Standard check</translation>
+    </message>
+</context>
+<context>
+    <name>Notifier</name>
+    <message>
+        <location filename="../src/notifier.cpp" line="50"/>
+        <source>Did you forget to add a beer?</source>
+        <translation>Did you forget to add a beer?</translation>
+    </message>
+    <message>
+        <location filename="../src/notifier.cpp" line="51"/>
+        <source>Reminders</source>
+        <translation>Reminders</translation>
     </message>
 </context>
 <context>

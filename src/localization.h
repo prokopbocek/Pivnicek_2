@@ -37,6 +37,10 @@ public:
     // The active UI language: "cs" or "en" (empty before apply())
     QString language() const { return m_language; }
 
+signals:
+    // The language was applied again (the translator is installed): what C++ translated earlier is out of date
+    void languageApplied();
+
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
 

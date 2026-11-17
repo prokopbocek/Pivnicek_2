@@ -69,6 +69,8 @@ int main(int argc, char *argv[])
     LocationModel locations(&database);
     QObject::connect(&session, &SessionController::sessionClosed, &sessions, &SessionModel::reload);
     QObject::connect(&guestEditor, &GuestEditor::guestChanged, &session, &SessionController::refreshAverage);
+    // The text of the reminders is part of the alarms
+    QObject::connect(&localization, &Localization::languageApplied, &session, &SessionController::rescheduleReminders);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
           menuItems.rowCount(), check.rowCount());

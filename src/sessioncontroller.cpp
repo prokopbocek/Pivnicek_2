@@ -8,6 +8,8 @@
 #include "beerrecord.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "notifier.h"
+#include "reminderschedule.h"
 
 #include <QDateTime>
 
@@ -67,6 +69,12 @@ bool SessionController::addBeer()
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();
+    // A new beer ends the notifications of the old series, also the one that is shown, and starts a new one. The
+    // first beer of a check asks for the notification permission; it is not asked again before the next first beer.
+    Notifier::cancel();
+    if (m_beerHistory->count() == 1)
+        Notifier::requestPermission();
+    rescheduleReminders();
     return true;
 }
 
@@ -92,6 +100,8 @@ bool SessionController::removeLastBeer()
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();
+    Notifier::cancel();
+    rescheduleReminders();
     return true;
 }
 
@@ -109,6 +119,19 @@ void SessionController::refreshAverage()
     }
     // The guest may have a new weight, height, age or gender as well
     refreshAlcohol();
+    // ... or a new grace period
+    rescheduleReminders();
+}
+
+void SessionController::rescheduleReminders()
+{
+    if (!isBeerCheck() || m_beerHistory->count() == 0) {
+        Notifier::cancel();
+        return;
+    }
+    const int graceMinutes = currentGuest().value_or(Guest()).beerGraceMinutes;
+    Notifier::schedule(ReminderSchedule::pendingTimes(lastBeerAt(), m_averageBeerMinutes, graceMinutes,
+                                                      QDateTime::currentMSecsSinceEpoch()));
 }
 
 std::optional<Guest> SessionController::currentGuest() const
@@ -183,6 +206,7 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
     m_session = session;
     m_check = check;
     emit changed();
+    rescheduleReminders();
     return true;
 }
 
@@ -235,4 +259,5 @@ void SessionController::load()
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();
+    rescheduleReminders();
 }
