@@ -1,0 +1,184 @@
+Changes to current behavior - session with zero items is not saved when new session is pressed on main screen
+                            - sessions menu will have "Clear all" button at the bottom. Removes all closed sessions when confirmed
+                            - sessions menu will support hold finger on session - this will activate selection mode
+                                                                                - checkboxes appear on the right side of each session
+                                                                                - session where you held the button will be selected by default
+                                                                                - cancel icon, select all icon and trashbin icon will appear at the top right section of the screen
+                                                                                    - pressing cancel will exit selection mode
+                                                                                    - preassing select all will deselect all sessions if all are selected and deselect all sessions otherwise
+                                                                                    - pressing trashbin icon will delete selected sessions when confirmed 
+                            - the entry area at the top in beer mode will be reworked - it will look same as an entry in standard mode including the "-" button that is now missing, only the picture of beer will be missing, having also same size
+                                                                                      - the beer icon will be bigger and it will be on left side of second line of the entry are
+                            - adding beer by drawing bar in beer mode will create haptic feedback
+                            - big variants of drinks and beers will precede small variants of same name in the item lists
+                            - a new row will appear in main menu - Locations (see new terminology below)
+                                                                    - It will be below sessions
+                                                                    - It will show "+" button just like in menu configuration. A dialog where you can enter location name appears with ok / cancel options
+                                                                    - A clear all button will be at the bottom of the screen and a selection mechanism that will allow you to remove selected locations will work same way as in sessions menu dialog
+                            - when starting new check (after choosing between standard and beer check) a dialog appears with available locations if there are any
+                                - last used location will be selected by default if there is any, otherwise first in the list
+                                - there will be 2 buttons - ok and skip
+                                - if a location is selected, it will become part of the session name in form of "<Location> - <Date>" (see how date is formatted in the SPEC.MD)
+                            - a new field will appear in guest configuration dialog - height
+                            - all fields in guest configuration dialog will be pre-filled - gender will be just 2 radio buttons (male / female)
+                                                                                          - hight (180)
+                                                                                          - weight (75)
+                                                                                          - age (35)
+                                                                                          - beer grace time (10 minute)
+                                                                                          - average beer consumption time (30 minutes)
+                            - all guest configuration fields will be validated - age (minimum 18, maximum 100)
+                                                                               - weight (minimum 40, maximum 400)
+                                                                               - height (minimum 140, maximum 220)
+                                                                               - beer grace time (minimum 10, maximum 1000)
+                                                                               - average beer consumption time (minimum 1, maximum 1000)
+                                                                               - if any of the values does not pass check upon confirmation, it will be reset to it's default
+                            
+Terminology changes - address will change to Location (in English) and Podnik (in Czech)   
+                    - Alcohol concentration (a volume of alcohol in blood denominated in "per mille")
+                    - Sober time estimate (time necessary to get sober if I stop drinking right now)
+                    - average beer consumption time (average time between 2 beer additions for a particular guest)
+                    - beer grace period (if last beer record time + average beer consumption time + beer grace period time elapses, you will get notified you have probably missed adding a beer)
+                    
+Formula to calculate Alcohol concentration and Sober time estimate:
+
+            #include <iostream>
+            #include <algorithm> // pro std::max
+            #include <iomanip>   // pro formátování výstupu
+
+            enum class Pohlavi {
+                Muz,
+                Zena
+            };
+
+            struct VysledekAlkoholu {
+                double cistyAlkoholGramy;
+                double aktualniPromile;
+                double hodinyDoVystrizliveni;
+            };
+
+            /**
+             * Vypoèítá aktuální hladinu alkoholu (BAC) a dobu do vystøízlivìní.
+             * 
+             * @param pohlavi          Pohlavi::Muz nebo Pohlavi::Zena
+             * @param vek              Vìk v letech
+             * @param hmotnostKg       Tìlesná hmotnost v kg
+             * @param vyskaCm          Výška v cm (pro Watsonùv vzorec zohledòující vìk; pokud zadáte <= 0, použije se standardní Widmarkùv faktor)
+             * @param objemMl          Celkový objem vypitého nápoje v ml
+             * @param procentaAlkoholu Obsah alkoholu v nápoji v % (napø. 5.0 pro pivo, 40.0 pro lihoviny)
+             * @param dobaPitiHodiny   Doba od zaèátku pití v hodinách (pøedpokládá se rovnomìrné popíjení)
+             */
+            VysledekAlkoholu vypocitejAlkohol(
+                Pohlavi pohlavi,
+                int vek,
+                double hmotnostKg,
+                double vyskaCm,
+                double objemMl,
+                double procentaAlkoholu,
+                double dobaPitiHodiny
+            ) {
+                // 1. Výpoèet gramù èistého etanolu (hustota = 0.8 g/ml)
+                double cistyAlkohol = objemMl * (procentaAlkoholu / 100.0) * 0.8;
+
+                // 2. Urèení redukèního faktoru r a rychlosti odbourávání beta
+                double r = (pohlavi == Pohlavi::Muz) ? 0.70 : 0.60;
+                double beta = (pohlavi == Pohlavi::Muz) ? 0.15 : 0.12; // Prùmìrná rychlost v promile/hod
+
+                // Pokud známe výšku, zpøesníme faktor r pomocí Watsonova vzorce (zahrnuje vìk)
+                if (vyskaCm > 0.0 && hmotnostKg > 0.0) {
+                    double tbw = 0.0; // Celková tìlesná voda v litrech
+                    if (pohlavi == Pohlavi::Muz) {
+                        tbw = 2.447 - (0.09156 * vek) + (0.1074 * vyskaCm) + (0.3362 * hmotnostKg);
+                    } else {
+                        tbw = -2.097 + (0.1069 * vyskaCm) + (0.2466 * hmotnostKg);
+                    }
+                    r = tbw / hmotnostKg;
+                }
+
+                // 3. Aktuální hladina alkoholu v krvi (v promile)
+                // std::max zajistí, že výsledek neklesne pod 0, pokud tìlo odbourává rychleji, než èlovìk pije
+                double bac = (cistyAlkohol / (hmotnostKg * r)) - (beta * dobaPitiHodiny);
+                bac = std::max(0.0, bac);
+
+                // 4. Doba do úplného vystøízlivìní (v hodinách od aktuálního okamžiku)
+                double dobaVystrizliveni = (bac > 0.0) ? (bac / beta) : 0.0;
+
+                return {cistyAlkohol, bac, dobaVystrizliveni};
+            }
+
+            int main() {
+                // Pøíklad použití: Muž, 35 let, 80 kg, 180 cm, 2000 ml (4 piva), 5 %, pije 3 hodiny
+                VysledekAlkoholu vysledek = vypocitejAlkohol(
+                    Pohlavi::Muz,
+                    35,
+                    80.0,
+                    180.0,
+                    2000.0,
+                    5.0,
+                    3.0
+                );
+
+                std::cout << std::fixed << std::setprecision(2);
+                std::cout << "Cisty alkohol: " << vysledek.cistyAlkoholGramy << " g\n";
+                std::cout << "Aktualni hladina: " << vysledek.aktualniPromile << " promile\n";
+                std::cout << "Doba do vystrizliveni: " << vysledek.hodinyDoVystrizliveni << " hodin\n";
+
+                return 0;
+            }
+
+                            
+Phase 3 (beer mode implementation) - guest configuration screen will contain new field (average beer consumption time)
+                                        - default value is 30 minutes
+                                   - guest configuration screen will contain new field (beer grace period)
+                                        - default value will be 10 minutes
+                                   - a new section of the screen will be added at the bottom - beer history
+                                        - it will contain list of date / time records 
+                                        - only the last record will be displayed at a time
+                                        - when touched or swiped up, it will unfold to up to middle of the screen, showing all records (using scrollbar if necessary)
+                                        - it will be folded back by either touch or swiping down
+                                   - whenever a new beer is added, average beer consumption time is recalculated according to last 2 beer records
+                                        - when first beer is added, it will be the configuration value
+                                        - when second beer is added, it will be configuration value and value between the 2 beers
+                                        - the value can be overriden in guest configuration dialog (which displays current value)
+                                   - big beer icon on the second line of entry area will be animated
+                                        - when a new beer is added, it will be full
+                                        - as the time goes, it will get emptier - calculation will be based on average beer consumption time and time elapsed since last beer was added
+                                                                                - there will be 20 states in total
+                                   - middle part of the second row of the entry area will contain alcohol blood volume in per mille (with its graphics sign) - see "Formula to calculate Alcohol concentration and Sober time estimate" section for calculation formula
+                                   - right part of the second row of the entry area will contain Sober time estimate - see "Formula to calculate Alcohol concentration and Sober time estimate" section for calculation formula
+                                                                                                                     - by default it will be date and time when you get sober
+                                                                                                                     - if pressed, it will change to remaining time in HH:MM:SS
+                                                                                                                     - pressing again will return it to previous state
+                                   - if beer grace period is exceeded (see terminology section) you will get notified you have probably missed adding a beer
+                                        - another notification will be produced after another beer grace period elapsed (if it is not 0)
+                                        - after third notification this functionality will be paused until another beer is added
+                                        
+                                        
+All new fields in configuration as well as beer history will be stored in database in respective tables
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
