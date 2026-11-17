@@ -61,12 +61,14 @@ public:
     Q_INVOKABLE bool addBeer();
     // Takes the last counted beer back (the undo of 3.8 rule 5). False when there is no beer check or the counter is 0.
     Q_INVOKABLE bool removeLastBeer();
-    // Active -> Closed and a fresh New session. Returns false (nothing changes) in the New state.
+    // Active -> Closed and a fresh New session. A session without any entry (no row of a standard check, no beer of a
+    // beer check) is deleted instead of closed (3.11.1). Returns false (nothing changes) in the New state.
     Q_INVOKABLE bool newSession();
 
 signals:
     void changed();
-    // A session was closed (it is now the first one of the list of closed sessions)
+    // A session was closed (it is now the first one of the list of closed sessions); not emitted for a deleted
+    // empty session
     void sessionClosed();
 
 private:
@@ -74,6 +76,8 @@ private:
     bool start(CheckType type, const std::optional<MenuItemData> &beer);
     // Stores the new value of the beer counter
     bool setBeerCount(int count);
+    // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure
+    int entryCount() const;
     // Reads the current session and its check from the database and gives the check to the model
     void load();
 

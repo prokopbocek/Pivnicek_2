@@ -156,6 +156,55 @@ private slots:
         QCOMPARE(names(model), expected);
     }
 
+    void largeVariantPrecedesTheSmallOne()
+    {
+        MenuItemModel model(m_db);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell Malý"), QVariant(), 300, 4.7);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell Velký"), QVariant(), 500, 4.7);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Budvar small"), QVariant(), 300, 5.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Budvar LARGE"), QVariant(), 500, 5.0);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Zelená Malá"), QVariant(), 20, 19);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Zelená Velká"), QVariant(), 40, 19);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Rum Malý"), QVariant(), 20, 37.5);
+        model.addItem(ItemCategory::Drink, QStringLiteral("Rum Velký"), QVariant(), 40, 37.5);
+
+        const QStringList expected = {
+            QStringLiteral("Budvar LARGE"), QStringLiteral("Budvar small"), QStringLiteral("Kozel"),
+            QStringLiteral("Pilsner Urquell Velký"), QStringLiteral("Pilsner Urquell Malý"),
+            QStringLiteral("Rum Velký"), QStringLiteral("Rum Malý"),
+            QStringLiteral("Zelená Velká"), QStringLiteral("Zelená Malá"),
+        };
+        QCOMPARE(names(model), expected);
+    }
+
+    void aNameWithoutASizeWordIsSortedByItsName()
+    {
+        MenuItemModel model(m_db);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell Malý"), QVariant(), 300, 4.7);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell Velký"), QVariant(), 500, 4.7);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell"), QVariant(), 400, 4.7);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Pilsner Urquell 12"), QVariant(), 400, 4.7);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Velký"), QVariant(), 500, 4.0); // only a size word: a name
+
+        const QStringList expected = {
+            QStringLiteral("Pilsner Urquell"), QStringLiteral("Pilsner Urquell Velký"),
+            QStringLiteral("Pilsner Urquell Malý"), QStringLiteral("Pilsner Urquell 12"), QStringLiteral("Velký"),
+        };
+        QCOMPARE(names(model), expected);
+    }
+
+    void editingTheNameMovesTheItemNextToItsOtherSize()
+    {
+        MenuItemModel model(m_db);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Kozel Velký"), QVariant(), 500, 4.0);
+        model.addItem(ItemCategory::Beer, QStringLiteral("Lobkowicz"), QVariant(), 500, 4.0);
+        const qint64 id = model.addItem(ItemCategory::Beer, QStringLiteral("Zlatopramen"), QVariant(), 300, 4.0);
+        QVERIFY(model.updateItem(id, ItemCategory::Beer, QStringLiteral("Kozel Malý"), QVariant(), 300, 4.0));
+        QCOMPARE(names(model), (QStringList{QStringLiteral("Kozel Velký"), QStringLiteral("Kozel Malý"),
+                                            QStringLiteral("Lobkowicz")}));
+    }
+
     void sortsCzechAlphabetically()
     {
         QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));

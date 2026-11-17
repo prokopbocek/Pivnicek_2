@@ -87,17 +87,24 @@ bool SessionController::setBeerCount(int count)
 
 bool SessionController::newSession()
 {
-    if (!m_session)
+    if (!m_session || !m_check)
         return false;
 
     Session session = *m_session;
     if (!session.close(QDateTime::currentDateTime()))
         return false;
 
-    // Closing and creating the next session is one change: there is always exactly one open session
+    // A session without any entry is not worth keeping (SPEC.MD 3.11.1): it is deleted instead of closed
+    const int entries = entryCount();
+    if (entries < 0)
+        return false;
+    const bool empty = entries == 0;
+
+    // Closing (or deleting) and creating the next session is one change: there is always exactly one open session
     if (!m_database->beginTransaction())
         return false;
-    if (!m_database->updateSession(session) || !m_database->ensureCurrentSession()) {
+    const bool stored = empty ? m_database->removeSession(session.id) : m_database->updateSession(session);
+    if (!stored || !m_database->ensureCurrentSession()) {
         m_database->rollbackTransaction();
         qWarning("Cannot close the session: %s", qPrintable(m_database->lastError()));
         return false;
@@ -106,8 +113,16 @@ bool SessionController::newSession()
         return false;
 
     load();
-    emit sessionClosed();
+    if (!empty)
+        emit sessionClosed();
     return true;
+}
+
+int SessionController::entryCount() const
+{
+    if (m_check->type == CheckType::Beer)
+        return m_check->beerCount;
+    return m_database->checkEntryCount(m_check->id);
 }
 
 void SessionController::load()

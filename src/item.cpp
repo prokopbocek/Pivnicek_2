@@ -5,7 +5,9 @@
 
 #include <QRegularExpression>
 
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
 
 MenuItemData MenuItemData::defaults()
@@ -85,6 +87,26 @@ std::optional<double> parseDecimal(const QString &text, bool *ok)
 }
 
 } // namespace
+
+SizedName splitSizeWord(const QString &name)
+{
+    const QString trimmed = name.trimmed();
+    SizedName result{trimmed, SizeVariant::None};
+
+    const int wordStart = trimmed.lastIndexOf(QRegularExpression(QStringLiteral(R"(\s)")));
+    if (wordStart <= 0)
+        return result;
+    const QStringView word = QStringView(trimmed).mid(wordStart + 1);
+    const auto isWord = [&word](QStringView candidate) { return word.compare(candidate, Qt::CaseInsensitive) == 0; };
+
+    if (std::any_of(std::begin(largeSizeWords), std::end(largeSizeWords), isWord))
+        result.size = SizeVariant::Large;
+    else if (std::any_of(std::begin(smallSizeWords), std::end(smallSizeWords), isWord))
+        result.size = SizeVariant::Small;
+    if (result.size != SizeVariant::None)
+        result.base = trimmed.left(wordStart).trimmed();
+    return result;
+}
 
 std::optional<double> toOptionalDouble(const QVariant &value, bool *ok)
 {

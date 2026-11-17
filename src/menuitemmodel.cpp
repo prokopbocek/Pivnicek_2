@@ -151,6 +151,14 @@ bool MenuItemModel::lessThan(const MenuItemData &a, const MenuItemData &b) const
 {
     if (a.category != b.category)
         return a.category < b.category;
+    // The same name in two sizes: the large variant comes first (Q20)
+    const ItemData::SizedName sizedA = ItemData::splitSizeWord(a.name);
+    const ItemData::SizedName sizedB = ItemData::splitSizeWord(b.name);
+    const int byBase = m_collator.compare(sizedA.base, sizedB.base);
+    if (byBase != 0)
+        return byBase < 0;
+    if (sizedA.size != sizedB.size)
+        return sizedA.size < sizedB.size; // None, Large, Small
     const int byName = m_collator.compare(a.name, b.name);
     if (byName != 0)
         return byName < 0;

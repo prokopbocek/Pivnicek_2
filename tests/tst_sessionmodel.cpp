@@ -364,11 +364,19 @@ private slots:
         QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), title);
         QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 2);
 
-        // A second cycle: the new session is first
+        // An empty session is deleted, not closed: the list does not change
         QVERIFY(controller.startStandardCheck());
+        reset.clear();
+        QVERIFY(controller.newSession());
+        QCOMPARE(reset.size(), 0);
+        QCOMPARE(model.rowCount(), 1);
+
+        // A second cycle with an entry: the new session is first
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(check.addMenuItem(db.menuItems().first().id));
         QVERIFY(controller.newSession());
         QCOMPARE(model.rowCount(), 2);
-        QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 0);
+        QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 1);
         QCOMPARE(model.data(model.index(1), SessionModel::CountRole).toInt(), 2);
     }
 

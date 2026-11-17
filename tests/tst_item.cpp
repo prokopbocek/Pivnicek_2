@@ -119,6 +119,40 @@ private slots:
         QVERIFY(!item.alcohol);
         QVERIFY(item.isValid());
     }
+
+    void sizeWord_data()
+    {
+        QTest::addColumn<QString>("name");
+        QTest::addColumn<QString>("base");
+        QTest::addColumn<int>("size");
+
+        const int none = int(ItemData::SizeVariant::None);
+        const int large = int(ItemData::SizeVariant::Large);
+        const int small = int(ItemData::SizeVariant::Small);
+        QTest::newRow("cs large") << "Pilsner Urquell Velký" << "Pilsner Urquell" << large;
+        QTest::newRow("cs large feminine") << "Zelená Velká" << "Zelená" << large;
+        QTest::newRow("en large") << "Pilsner Urquell Large" << "Pilsner Urquell" << large;
+        QTest::newRow("cs small") << "Pilsner Urquell Malý" << "Pilsner Urquell" << small;
+        QTest::newRow("cs small feminine") << "Zelená Malá" << "Zelená" << small;
+        QTest::newRow("en small") << "Rum Small" << "Rum" << small;
+        QTest::newRow("case") << "rum VELKÝ" << "rum" << large;
+        QTest::newRow("spaces") << "  Rum   malý  " << "Rum" << small;
+        QTest::newRow("no size word") << "Kozel" << "Kozel" << none;
+        QTest::newRow("size word inside") << "Velký Kozel" << "Velký Kozel" << none;
+        QTest::newRow("only the size word") << "Velký" << "Velký" << none;
+        QTest::newRow("part of a word") << "Rum Smallish" << "Rum Smallish" << none;
+        QTest::newRow("empty") << "" << "" << none;
+    }
+
+    void sizeWord()
+    {
+        QFETCH(QString, name);
+        QFETCH(QString, base);
+        QFETCH(int, size);
+        const ItemData::SizedName sized = ItemData::splitSizeWord(name);
+        QCOMPARE(sized.base, base);
+        QCOMPARE(int(sized.size), size);
+    }
 };
 
 QTEST_GUILESS_MAIN(TstItem)

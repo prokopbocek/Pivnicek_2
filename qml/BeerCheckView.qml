@@ -21,10 +21,10 @@ Item {
     // The colour of the stroke of the finger: ink on the paper
     readonly property color ink: "#1F2A44"
 
-    // Counts one more beer (from the swipe and from the "+" button)
+    // Counts one more beer (after the swipe has been shown, and from the "+" button). The haptic click is not given
+    // here: it comes at the moment the beer is accepted (the finger is lifted / the button is pressed).
     function countBeer() {
-        if (root.sessionController.addBeer())
-            Haptics.tick()
+        root.sessionController.addBeer()
     }
 
     // Whether the point (in the coordinates of this item) is on the "+" button
@@ -96,7 +96,10 @@ Item {
                     icon.width: 40
                     icon.height: 40
                     Accessible.name: qsTr("Add a beer")
-                    onClicked: root.countBeer()
+                    onClicked: {
+                        Haptics.confirm()
+                        root.countBeer()
+                    }
                 }
             }
         }
@@ -194,6 +197,7 @@ Item {
             stroke.to = point.position
             stroke.opacity = 0.75
             stroke.visible = true
+            Haptics.confirm() // the swipe is accepted now, not after the fade
             root.beerPending = true
             fadeOut.start()
         } else {

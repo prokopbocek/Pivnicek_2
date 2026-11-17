@@ -178,6 +178,33 @@ private slots:
         QVERIFY(db.menuItems().isEmpty());
     }
 
+    void seededMenuIsOrderedLargeBeforeSmallInBothLanguages()
+    {
+        for (const QString &language : {QStringLiteral("cs"), QStringLiteral("en")}) {
+            QFile::remove(m_path);
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(MenuSeeder::seed(db, language));
+            MenuItemModel model(&db);
+            QStringList names;
+            for (int row = 0; row < model.rowCount(); ++row)
+                names << model.data(model.index(row), MenuItemModel::NameRole).toString();
+
+            const bool cs = language == QStringLiteral("cs");
+            const auto before = [&names](const QString &first, const QString &second) {
+                return names.indexOf(first) >= 0 && names.indexOf(first) < names.indexOf(second);
+            };
+            QVERIFY(before(cs ? QStringLiteral("Pilsner Urquell Velký") : QStringLiteral("Pilsner Urquell Large"),
+                           cs ? QStringLiteral("Pilsner Urquell Malý") : QStringLiteral("Pilsner Urquell Small")));
+            QVERIFY(before(cs ? QStringLiteral("Zelená Velká") : QStringLiteral("Zelená Large"),
+                           cs ? QStringLiteral("Zelená Malá") : QStringLiteral("Zelená Small")));
+            QVERIFY(before(cs ? QStringLiteral("Rum Velký") : QStringLiteral("Rum Large"),
+                           cs ? QStringLiteral("Rum Malý") : QStringLiteral("Rum Small")));
+            // the first beer of the menu (the default one of the beer selection) is the large Pilsner Urquell
+            QCOMPARE(names.first(), cs ? QStringLiteral("Pilsner Urquell Velký") : QStringLiteral("Pilsner Urquell Large"));
+        }
+    }
+
     void seededItemsAreOrdinaryItems()
     {
         Database db(m_path);

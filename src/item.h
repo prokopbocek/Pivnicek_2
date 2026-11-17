@@ -56,6 +56,27 @@ struct CheckEntryData
 
 namespace ItemData {
 
+// The size words at the end of an item name, in Czech (masculine, feminine) and English (SPEC.MD 3.11.4, Q20).
+// Compared case-insensitively.
+inline constexpr QStringView largeSizeWords[] = {u"Velký", u"Velká", u"Large"};
+inline constexpr QStringView smallSizeWords[] = {u"Malý", u"Malá", u"Small"};
+
+enum class SizeVariant {
+    None, // the name has no size word
+    Large,
+    Small,
+};
+
+// A name split into the base name and the size word it ends with
+struct SizedName
+{
+    QString base; // the name without the trailing size word (the whole trimmed name when there is none)
+    SizeVariant size = SizeVariant::None;
+};
+
+// The size word is the last word of the name and must be preceded by something ("Velký" alone is just a name).
+SizedName splitSizeWord(const QString &name);
+
 // Converts a value coming from QML to an optional number. null/undefined/empty or blank text = no value.
 // Text may use a decimal comma or a decimal point. Sets *ok to false when the value is not empty but is not
 // a (finite) number.

@@ -725,6 +725,7 @@ private slots:
             QVERIFY(controller.isStarted()); // Active after a restart
             name = controller.name();
             QVERIFY(!name.isEmpty());
+            QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel"))))); // an empty one is deleted
             QVERIFY(controller.newSession());
         }
         {
@@ -751,6 +752,101 @@ private slots:
         QCOMPARE(after.id, before.id);
         QCOMPARE(after.startedAt, before.startedAt);
         QCOMPARE(db.sessions().size(), 1);
+    }
+
+    // ---- empty sessions are not saved (milestone 21, SPEC.MD 3.11.1) ----
+
+    void aNewSessionOnAnEmptyStandardCheckDeletesTheSession()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QSignalSpy closed(&controller, &SessionController::sessionClosed);
+
+        for (int round = 0; round < 3; ++round) {
+            QVERIFY(controller.startStandardCheck());
+            const qint64 sessionId = db.currentSession()->id;
+            const qint64 checkId = db.currentCheck()->id;
+            QVERIFY(controller.newSession());
+
+            QVERIFY(!controller.isStarted());
+            QCOMPARE(db.sessions().size(), 1); // only the fresh one, nothing piles up
+            QCOMPARE(db.currentSession()->state, SessionState::New);
+            QVERIFY(db.currentSession()->id != sessionId);
+            QVERIFY(!db.session(sessionId));
+            QVERIFY(!db.guestCheck(checkId)); // the check went with the session
+            QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
+            QCOMPARE(model.rowCount(), 0);
+        }
+        QCOMPARE(closed.count(), 0);
+        QVERIFY(db.closedSessions().isEmpty());
+    }
+
+    void aRowWithCounterZeroStillCountsAsAnEntry()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QSignalSpy closed(&controller, &SessionController::sessionClosed);
+
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QCOMPARE(model.data(model.index(0), CheckModel::CountRole).toInt(), 0); // a new row starts at 0
+        QCOMPARE(model.rowCount(), 1);
+        QVERIFY(controller.newSession());
+        QCOMPARE(closed.count(), 1);
+        QCOMPARE(db.closedSessions().size(), 1);
+    }
+
+    void aNewSessionOnABeerCheckWithoutABeerDeletesTheSession()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QSignalSpy closed(&controller, &SessionController::sessionClosed);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+
+        QVERIFY(controller.startBeerCheck(beerId));
+        const qint64 sessionId = db.currentSession()->id;
+        QVERIFY(controller.newSession());
+        QCOMPARE(closed.count(), 0);
+        QVERIFY(!controller.isStarted());
+        QVERIFY(!db.session(sessionId));
+        QCOMPARE(db.sessions().size(), 1);
+
+        // a beer that was counted and taken back leaves the check empty again
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.removeLastBeer());
+        QVERIFY(controller.newSession());
+        QCOMPARE(closed.count(), 0);
+        QCOMPARE(db.sessions().size(), 1);
+        QVERIFY(!db.lastBeer(db.firstGuest()->id)); // a deleted check is not "the last beer check"
+    }
+
+    void aSessionWithAnEntryOrABeerIsClosedAsBefore()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QSignalSpy closed(&controller, &SessionController::sessionClosed);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(model.addMenuItem(beerId));
+        QVERIFY(controller.newSession());
+        QCOMPARE(closed.count(), 1);
+
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.newSession());
+        QCOMPARE(closed.count(), 2);
+        QCOMPARE(db.closedSessions().size(), 2);
+        QCOMPARE(db.sessions().size(), 3);
     }
 
     // ---- the beer check (SessionController, BeerModel) ----
@@ -905,6 +1001,7 @@ private slots:
         QCOMPARE(beers.defaultItemId(), budvar);
 
         QVERIFY(controller.startBeerCheck(kozel));
+        QVERIFY(controller.addBeer()); // a beer check without a beer is deleted, not closed
         QVERIFY(controller.newSession());
         QCOMPARE(beers.defaultItemId(), kozel); // the last beer of a beer check
 

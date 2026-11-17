@@ -19,6 +19,6 @@ public:
 
     // The feedback of a long press (View.performHapticFeedback(LONG_PRESS))
     Q_INVOKABLE void longPress() const;
-    // A short tick when a beer is counted (View.performHapticFeedback(CLOCK_TICK))
-    Q_INVOKABLE void tick() const;
+    // A short click when a beer is accepted: View.performHapticFeedback(CONFIRM), KEYBOARD_TAP before Android 11
+    Q_INVOKABLE void confirm() const;
 };

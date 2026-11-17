@@ -12,7 +12,9 @@ namespace {
 
 // HapticFeedbackConstants
 constexpr jint longPressConstant = 0;
-constexpr jint clockTickConstant = 4;
+constexpr jint keyboardTapConstant = 3;
+constexpr jint confirmConstant = 16; // Android 11 (API 30) and newer
+constexpr int confirmSdkVersion = 30;
 
 void perform(jint constant)
 {
@@ -45,9 +47,10 @@ void Haptics::longPress() const
 #endif
 }
 
-void Haptics::tick() const
+void Haptics::confirm() const
 {
 #ifdef Q_OS_ANDROID
-    perform(clockTickConstant);
+    perform(QNativeInterface::QAndroidApplication::sdkVersion() >= confirmSdkVersion ? confirmConstant
+                                                                                      : keyboardTapConstant);
 #endif
 }
