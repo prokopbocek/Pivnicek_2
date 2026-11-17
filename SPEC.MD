@@ -587,7 +587,8 @@ CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)
 
 -- version 5 (milestone 25): the new guest fields; the old rows are brought into the new ranges (3.13)
 ALTER TABLE guest ADD COLUMN height_cm INTEGER;
-ALTER TABLE guest ADD COLUMN avg_beer_minutes REAL;     -- average beer consumption time; the current value (3.14)
+ALTER TABLE guest ADD COLUMN avg_beer_minutes REAL;     -- average beer consumption time: the configured starting value (3.14)
+ALTER TABLE guest ADD COLUMN avg_edited_at INTEGER;     -- when the value was last edited in the guest dialog (ms since the epoch, UTC); NULL = never
 ALTER TABLE guest ADD COLUMN beer_grace_minutes INTEGER;
 -- UPDATE: gender not in (1, 2) -> 1; age / weight / height / the two times: NULL or outside the range -> the default
 
@@ -595,8 +596,8 @@ ALTER TABLE guest ADD COLUMN beer_grace_minutes INTEGER;
 CREATE TABLE beer_record (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     check_id INTEGER NOT NULL REFERENCES guest_check(id) ON DELETE CASCADE,
-    added_at INTEGER NOT NULL,                  -- milliseconds since the epoch, UTC (time zone and DST safe)
-    avg_before_minutes REAL NOT NULL);          -- the average consumption time before this beer; taking the beer back restores it
+    added_at INTEGER NOT NULL);                 -- milliseconds since the epoch, UTC (time zone and DST safe)
+-- the current average consumption time is not stored: it is computed from the records (3.14)
 -- the reminders (3.16) need no table: their times are computed from the last record, the average and the grace period
 ```
 
@@ -674,8 +675,8 @@ The guest dialog (3.9) is **pre-filled** and gets new fields. The fields, defaul
 | Age | 35 | 18 – 100 years | whole number |
 | Weight | 75 kg | 40 – 400 kg | decimal comma and point |
 | **Height** *(new)* | 180 cm | 140 – 220 cm | whole number |
-| **Beer grace period** *(new)* | 10 minutes | 10 – 1000 minutes | whole number (3.16) |
-| **Average beer consumption time** *(new)* | 30 minutes | 1 – 1000 minutes | whole number; it shows the **current** value, which is recalculated while beers are added (3.14); a value typed here **overrides** it |
+| **Beer grace period** *(new)* | 10 minutes | 0 – 1000 minutes | whole number (3.16); 0 = one reminder only |
+| **Average beer consumption time** *(new)* | 30 minutes | 1 – 1000 minutes | whole number; it shows the **current** value, which is calculated from the beer records (3.14); typing a different value **overrides** it and starts the calculation from the beginning |
 
 - **A value that does not pass the check when the dialog is confirmed is replaced by its default** (an empty or
   non-numeric field counts as not passing; there is no error text and no blocking). The dialog then stays open and shows the
@@ -726,15 +727,22 @@ check** (3.3) and has the **same size**, with these differences:
 - a Phase 2 check that has beers but no records shows an empty history, and the glass and 3.15 treat it as having no
   time information.
 
-**Average beer consumption time** (per guest, in minutes; `guest.avg_beer_minutes`; Q23):
+**Average beer consumption time** (per guest, in minutes; Q23). It is **calculated, not stored**: a pure function of the
+configured value and the beer records of the current check, so it is right after a restart and after taking a beer back.
 
-- the value of the guest dialog (3.13, default 30) is the starting value *A₀*;
-- **1st beer** of a check: the average is *A₀*; **2nd beer:** `A = (A₀ + d₁) / 2` with *d₁* = the minutes between the 1st
-  and the 2nd beer; **every next beer:** `A = (A_previous + d) / 2` with *d* = the minutes between the **last two** beers,
-  i.e. it is recalculated from the last two beer records; the result is kept between 1 and 1000;
-- the new value is stored in the guest at once and the record keeps the value from before (`avg_before_minutes`), so
-  that taking the beer back restores it; the guest dialog shows and can override the current value;
-- the value belongs to the guest, so it also is the starting value of the next beer check.
+- the **configured value** *A₀* of the guest dialog (3.13, default 30, `guest.avg_beer_minutes`) is the starting value;
+- the average is calculated from the **last 3 beer records, i.e. the last 2 intervals** between them (*d₁* older, *d₂* newer,
+  in minutes):
+  - **no or one beer record** (no interval yet): `A = A₀`;
+  - **two records** (one interval): `A = (A₀ + d₁) / 2`;
+  - **three or more records** (two intervals): `A = (d₁ + d₂) / 2`;
+  - the result is kept between 1 and 1000 minutes;
+- **override:** when the user changes the value in the guest dialog, it becomes the new *A₀* and **the calculation starts from
+  the beginning**: only the beer records added **after** the edit count (the time of the edit is stored as
+  `guest.avg_edited_at`, so older records are ignored: this is the "precedence"). If the user only opens the dialog and
+  saves without changing the shown value, nothing is overridden (the shown value is rounded to whole minutes and must not
+  replace *A₀*);
+- the calculation is per beer check: the first beer of a new check starts from *A₀* again.
 
 ### 3.15 Alcohol concentration and sober time estimate [new, Phase 3]
 
@@ -753,19 +761,33 @@ concentration = max(0, alcoholGrams / (weight · r) − beta · hoursSinceStart)
 hoursToSober  = concentration > 0 ? concentration / beta : 0
 ```
 
-- **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = *number of beer records × volume of the
-  beer*; `alcoholPercent` = alcohol of the beer (both from the snapshot of the beer check); `hoursSinceStart` = the time
-  since the **first** beer record, in hours (the formula assumes an even consumption). Without any beer record (or for a
-  Phase 2 check without records) the concentration is 0 and the estimate shows "–".
+**The average beer consumption time is taken into account** (the document: "if the average is 30 minutes and 5 minutes
+have elapsed since the beer was added, only 1/6 of the beer has been consumed"). A beer is not counted as drunk at the
+moment it is added; it is consumed evenly over the average beer consumption time *A* (3.14):
+
+```
+consumedFraction(beer i) = min(1, (now − addedAt_i) / A)
+consumedVolumeMl         = Σ  volumeMl × consumedFraction(beer i)
+```
+
+- **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = **`consumedVolumeMl`** (the sum over the beer
+  records, each beer of the volume of the beer of the check); `alcoholPercent` = alcohol of the beer (both from the snapshot
+  of the beer check); `hoursSinceStart` = the time since the **first** beer record, in hours; *A* is the current average of
+  3.14. Without any beer record (or for a Phase 2 check without records) the concentration is 0 and the estimate shows "–".
+  The sober time estimate answers "if I stop drinking right now", so the part of a beer that is not yet consumed is not
+  counted; the estimate therefore moves later while a beer is being consumed and stays constant once every beer is
+  consumed.
 - **Alcohol concentration:** shown in per mille with two decimals in the locale format and the sign **‰**: `0,45 ‰`
-  (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute**.
+  (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute** (while a beer is
+  being consumed the value rises; the state of the glass of 3.14 changes with it).
 - **Sober time estimate:** *by default the date and time at which the guest gets sober* (`now + hoursToSober`, shown as
   `yyyy-mm-dd HH:mm`, with no date part when it is today: `23:40`); **a touch changes it to the remaining time
   `HH:MM:SS`** (counted down every second); **another touch returns it** to the date and time. When the concentration is
   0 it shows "Sober" / "Střízlivý" in both states. The choice of the view is not stored.
-- **Limits of the model** (Q24): the formula treats all beers as one even drink since the first beer, so a long break
-  followed by new beers is underestimated. The estimate is a rough calculation, **not a measurement and not a statement
-  that driving is safe**; the About screen (3.6) gets a sentence saying so (milestone 28).
+- **Limits of the model** (Q24): every beer is consumed evenly over the average time, and the elimination is counted from
+  the first beer, so a long break followed by new beers is still underestimated. The estimate is a rough calculation,
+  **not a measurement and not a statement that driving is safe**; the About screen (3.6) gets a sentence saying so
+  (milestone 28).
 
 ### 3.16 Reminders of a missed beer [new, Phase 3]
 
@@ -774,20 +796,31 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
 "Nezapomněl(a) jsi přidat pivo?"):
 
 - the **second** notification comes after **another beer grace period**, the **third** after one more; **after the third
-  the reminders are paused until another beer is added** (a new beer starts the series again). With a grace period of 0
-  only one notification is produced (the author's text says "if it is not 0"; the validated minimum is 10, Q26);
+  the reminders are paused until another beer is added** (a new beer starts the series again). With a grace period of
+  **0** (allowed, 3.13) only one notification is produced, because there is no further grace period to wait for;
 - the reminders exist only in an **active beer check with at least one beer record**; closing the session or removing the
-  last beer cancels them; the average and the grace period are those of the guest at the time of the check;
-- **How it is notified (Q26):** an Android system notification (channel "Reminders", default importance, tapping it opens
-  the application) posted through JNI like `Haptics`; the permission `POST_NOTIFICATIONS` (Android 13+) is requested with
-  `QCoreApplication::requestPermission` the first time a beer check gets its first beer; without the permission the
-  reminders are not sent and the application does not ask again until the next first beer. The permission is added to the
-  allow-list of the audit (2.5.2) and to the data note of the About screen. The times are kept by a timer of the running
-  process and are evaluated again when the application returns to the foreground; a series that is overdue at that moment
-  is **not** replayed (only the notifications that are still due are sent). **A reminder while the process is frozen by
-  Android is not guaranteed** (it would need `AlarmManager`; open for the author, Q26).
-- **Pure logic:** `ReminderSchedule` (due time of the *k*-th notification, how many are due, pausing) is C++ without
-  Qt Android types and is unit-tested.
+  last beer cancels them; the average (3.14) and the grace period are those of the guest at the time;
+- **The notification is delivered even when the application is minimized or not active, and tapping it brings the user
+  to the application (decided, Q26).** Therefore the notifications are **scheduled in Android, not kept by a timer of
+  the process**:
+  - the whole series (up to 3 notifications) is scheduled with the Android `AlarmManager` (inexact alarms that are allowed
+    while idle: `setAndAllowWhileIdle`; no exact-alarm permission is needed, a delay of a few minutes in Doze is accepted);
+    every alarm is received by a small Java `BroadcastReceiver` (`android/src/…`, built by Gradle with the package) that
+    posts the notification **without Qt running**; the text is passed with the alarm and is therefore scheduled again
+    when the language changes;
+  - **tapping the notification** starts the application's activity (a `PendingIntent` of the launcher intent; the running
+    instance is brought to the front);
+  - the series is **rescheduled** whenever a beer is added or taken back, the average or the grace period is edited, the
+    session starts or ends, and when the application starts (alarms do not survive a reboot of the phone; a notification
+    that is already overdue is **not** replayed, only those still due are scheduled); pending notifications and alarms are
+    **cancelled** when a beer is added or the session is closed;
+  - **permission:** `POST_NOTIFICATIONS` (Android 13+) is requested with `QCoreApplication::requestPermission` the first
+    time a beer check gets its first beer; without it no reminders are scheduled and the application does not ask again until the
+    next first beer. The permission is added to the manifest, to the allow-list of the audit (2.5.2) and to the data note of
+    the About screen; the notification channel is "Reminders" (default importance);
+  - the notification text does not name the guest.
+- **Pure logic:** `ReminderSchedule` (due time of the *k*-th notification, how many are due, pausing, grace 0) is C++ without
+  Qt Android types and is unit-tested; the JNI / Java part is thin.
 
 ## 4. Architecture
 
@@ -805,6 +838,7 @@ Pivnicek_2/
 ├─ tools/                    # [9, done] check-apk-libraries.ps1, generate-notices.ps1, qt-module-allowlist.txt
 ├─ tmp/ , bin/               # build trees / results, not in git
 ├─ android/                  # AndroidManifest.xml (splash theme, [9] permissions removed), res/ (icon, splash)
+│                              # src/ ([29]: the Java BroadcastReceiver of the reminders)
 ├─ src/
 │  ├─ main.cpp
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting [12]; switches it at run time
@@ -826,11 +860,11 @@ Pivnicek_2/
 │  ├─ beermodel.{h,cpp}      # [18, done] the beers of the menu (filter of MenuItemModel), the default beer
 │  ├─ beermarks.{h,cpp}      # [18, done] which of the 5 shapes a mark has (deterministic), size of a mark
 │  ├─ locationmodel.{h,cpp}  # [23] locations (QAbstractListModel), last used location
-│  ├─ beerrecord.{h,cpp}     # [26] beer record, the average beer consumption time recalculation (pure logic)
+│  ├─ beerrecord.{h,cpp}     # [26] beer record, the calculation of the average beer consumption time (pure logic)
 │  ├─ beerfill.{h,cpp}       # [27] the state 0..19 of the glass from the elapsed time (pure logic)
 │  ├─ alcoholcalculator.{h,cpp}  # [28] the formula of 3.15 (pure logic)
 │  ├─ reminderschedule.{h,cpp}   # [29] due times of the missed-beer reminders (pure logic)
-│  └─ notifier.{h,cpp}       # [29] Android notifications through JNI and the permission (QML singleton Notifier)
+│  └─ notifier.{h,cpp}       # [29] scheduling of the alarms through JNI and the notification permission (QML singleton Notifier)
 ├─ qml/
 │  ├─ Main.qml               # window, application bar, main menu, navigation
 │  ├─ CheckScreen.qml        # (was CheckPage) new session view / standard check / beer check
@@ -1104,7 +1138,7 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–19 are done.** Milestone 20 is planned. Phase 3 (milestones 21–30) follows the Phase 2 plan below; its overview is
+**Milestones 0–19 are done.** Milestone 20 (release) is planned and **postponed until after Phase 3**. Phase 3 (milestones 21–30) follows the Phase 2 plan below; its overview is
 in *Implementation plan for Phase 3* after milestone 20. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
@@ -1125,7 +1159,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 17 | Sessions screen (closed sessions) *(done)* | M | Q13 | 15 |
 | 18 | Beer check *(done)* | L | Q12, Q15 | 15, 16 |
 | 19 | Phase 2 polish and verification *(done)* | M | – | 18 |
-| 20 | Release for real phones (the former milestone 9) | M | Q16 | 9, 13, 19 |
+| 20 | Release for real phones (the former milestone 9); **postponed until after Phase 3** (Q27) | M | Q16, Q27 | 9, 13, 19, 30 |
 
 Milestones 9, 10 and 11 are independent and can be done in any order. After milestone 13 the application has
 all the "Phase 1.1" changes (licence, terminology, pre-configured menu, settings, About) and could be released
@@ -1500,17 +1534,21 @@ picture is identical after a restart; 100+ marks stay readable and fast.
 - **Decisions:** the date picker dialog is as wide as 7 × 48 dp + 8 dp (the largest that fits a 360 dp phone) so that a day is 48 dp wide; in landscape a calendar of 6 rows cannot be 48 dp high and fit, so it scrolls. The beer lost when the process is killed during the 250 ms fade of a counted swipe is accepted (see `ACCEPTANCE.MD`). Taking a beer back stays a long press (Q12); it has no alternative for a screen reader.
 - **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64_v8a`; `qmllint` reports nothing new (29 warnings, all in files of Phase 1). Emulator: landscape, dark theme, English and Czech, language change at run time, kills in every session state and in the middle of a swipe, 500 marks, 200 closed sessions, and **the upgrade test** (the milestone 8 package built from its commit, data created, this build installed over it: items and check entries survived, the session was named by the date). *Not tried* (needs a real phone, milestone 20): the feel of 2 cm and of the gesture, the haptic tick, a multi-touch swipe and the mouse wheel (`adb shell input` cannot make them), TalkBack itself (only the accessibility tree was read).
 
-### Milestone 20 – Release for real phones (arm64-v8a) *(the former milestone 9)*
+### Milestone 20 – Release for real phones (arm64-v8a) *(the former milestone 9; postponed until after milestone 30, Q27)*
+
+The release contains the whole of Phase 3 (section 3, including 3.11–3.16); it is made after milestone 30.
 
 - `Android arm64-v8a` Release build signed with a release keystore stored **outside** the repository; APK for
   side-loading and AAB for Google Play (optionally multi-ABI).
 - **Licence gate:** `build.ps1 -CheckLicenses` on the final package (2.5.2) – no GPL-only library, no unneeded
-  permission; the About screen shows the right version; `LICENSES/` is complete; the Qt source link works; the
-  Qt 6.12.0 source archive is stored with the release artifacts.
-- **Privacy statement** / Google Play *Data safety* text (guest data stays on the device) and the store listing
-  texts in Czech and English.
+  permission (the only one added by the application is `POST_NOTIFICATIONS`, milestone 29); the About screen shows the right
+  version; `LICENSES/` is complete; the Qt source link works; the Qt 6.12.0 source archive is stored with the release artifacts.
+- **Privacy statement** / Google Play *Data safety* text (guest data, including age, weight and height, stays on the device; the
+  notification permission is used only for the reminders of a missed beer) and the store listing texts in Czech and English;
+  the listing says that the alcohol estimate is not a measurement.
 - Test on a real arm64 device: clean install, upgrade install from the previous release (the database must
-  survive), data persistence, the feel of the beer check gesture, haptic feedback.
+  survive), data persistence, the feel of the beer check gesture, haptic feedback, the animated glass, and the reminders of
+  a missed beer with the phone asleep for a longer time.
 - Final check of the copyright notices and of the translations.
 
 **Acceptance:** the signed `arm64-v8a` package installs and runs on a physical phone and the whole functional
@@ -1537,11 +1575,11 @@ previous version.
 | 26 | Beer records, beer history, average beer consumption time | L | Q23, Q25 | 18, 25 |
 | 27 | Beer check entry area and the animated glass | M | Q12 | 26 |
 | 28 | Alcohol concentration and sober time estimate | M | Q24 | 25, 27 |
-| 29 | Reminders of a missed beer | M | Q26 | 26 |
+| 29 | Reminders of a missed beer (alarms, Java receiver, notification) | L | Q26 | 26 |
 | 30 | Phase 3 polish and verification | M | – | 21–29 |
 
-The milestones 21, 22 and 25 are independent of each other; 23 → 24 and 26 → 27 → 28 follow each other. The release
-(milestone 20) does not depend on Phase 3; whether it comes before or after it is the author's call (question Q27).
+The milestones 21, 22 and 25 are independent of each other; 23 → 24 and 26 → 27 → 28 follow each other. **The release
+(milestone 20) is postponed until after milestone 30** (decided, Q27).
 
 ### Milestone 21 – Empty sessions, item order, haptic feedback of the drawn beer
 
@@ -1630,7 +1668,7 @@ appears in the Sessions screen.
 
 Goal: 3.13.
 
-- **Migration to schema version 5** (3.10): `height_cm`, `avg_beer_minutes`, `beer_grace_minutes`; old rows are brought into the
+- **Migration to schema version 5** (3.10): `height_cm`, `avg_beer_minutes`, `avg_edited_at` (NULL), `beer_grace_minutes`; old rows are brought into the
   new ranges by `UPDATE` statements (an existing guest outside a range gets the default; gender 0 and 3 → male).
 - **`Guest` / `GuestEditor`** (`guest.{h,cpp}`, `guesteditor.{h,cpp}`): the gender enum shrinks to male / female (the values 1 and
   2 are kept), new fields with the defaults and ranges of 3.13; `validate()` returns the fields that are out of range and
@@ -1640,7 +1678,7 @@ Goal: 3.13.
 - The default of a guest created implicitly (`ensureCurrentSession`) is the new default set.
 
 **Tests:** `tst_guest` is rewritten for the new ranges (boundaries 17 / 18 / 100 / 101, weight 39,9 / 40 / 400 / 400,1, height 139 / 140
-/ 220 / 221, grace 9 / 10 / 1000 / 1001, average 0 / 1 / 1000 / 1001, empty and text → default); migration 4 → 5 with a Phase 2 fixture
+/ 220 / 221, grace -1 / 0 / 1000 / 1001, average 0 / 1 / 1000 / 1001, empty and text → default); migration 4 → 5 with a Phase 2 fixture
 (empty age, gender "other", weight 501) and with valid values that must survive. Emulator: Czech and English, the reset
 info line, restart.
 
@@ -1651,20 +1689,24 @@ info line, restart.
 Goal: the data and the screen section of 3.14 that do not need the new entry area.
 
 - **Migration to schema version 6** (3.10): table `beer_record`.
-- **`BeerRecord`** and the **recalculation of the average** (`beerrecord.{h,cpp}`, pure logic): given the starting value, the
-  previous average and the two last times, the new average (3.14, Q23), clamped to 1–1000. `SessionController::addBeer()` writes the
-  record (time `QDateTime::currentMSecsSinceEpoch()`, `avg_before_minutes`) and the new `guest.avg_beer_minutes`
-  in the same transaction as `beer_count`; `removeLastBeer()` deletes the last record and restores the average.
+- **`BeerRecord`** and the **calculation of the average** (`beerrecord.{h,cpp}`, pure logic): `averageConsumptionMinutes(startValue,
+  editedAt, recordTimes)` – only records added after `editedAt` count; none or one → the starting value; two → `(A₀ + d₁)/2`; three or
+  more → the mean of the last two intervals; clamped to 1–1000 (3.14, Q23). Nothing is stored for it.
+  `SessionController::addBeer()` writes the record (time `QDateTime::currentMSecsSinceEpoch()`) in the same transaction as
+  `beer_count`; `removeLastBeer()` deletes the last record.
 - **`BeerHistory.qml`** at the bottom of `BeerCheckView`: shows the last record folded; touch / swipe up unfolds it to the
   middle of the screen with a scroll bar; touch / swipe down folds it (Q25). The area of the counting gesture excludes it
   (`isOnButton()` is extended). A model of the records of the current check (`BeerHistoryModel`, roles `time` and text) is
   exposed by `SessionController` or created in C++.
-- The guest dialog shows the current average (it is the field of milestone 25) and an override is stored.
+- **The guest dialog** (field of milestone 25) shows the current calculated average; a changed value is stored as the new
+  `avg_beer_minutes` together with `avg_edited_at`, an unchanged value is not stored (`GuestEditor` gets the current average and the
+  flag "edited").
 - A Phase 2 beer check without records works (empty history).
 
-**Tests:** `tst_beerrecord` – the first beer keeps *A₀*; the second gives `(A₀ + d₁)/2`; the next ones `(A + d)/2`; clamping;
-taking a beer back restores the previous value; an override in the guest dialog is used by the next beer;
-`tst_session` – records written and deleted with the check; migration 5 → 6; a check with 500 records. Emulator: the history
+**Tests:** `tst_beerrecord` – no / one record gives *A₀*; two give `(A₀ + d₁)/2`; three or more the mean of the last two intervals (also
+with 500 records); clamping (a zero interval, a 20-hour interval); records before `editedAt` are ignored and the calculation starts again
+from the new *A₀*; taking a beer back changes the average back; `tst_guest` – an unchanged value does not override, a changed one sets
+`avg_edited_at`; `tst_session` – records written and deleted with the check; migration 5 → 6; a check with 500 records. Emulator: the history
 folds and unfolds by touch and swipe, a swipe down in the history counts no beer, the records survive a process kill,
 Czech and English.
 
@@ -1697,16 +1739,19 @@ Goal: 3.15.
 
 - **`AlcoholCalculator`** (`alcoholcalculator.{h,cpp}`, pure C++): the formula of the author with English names (`Gender`,
   `Result{ alcoholGrams, concentration, hoursToSober }`), same constants; the Czech identifiers of the source document are
-  not copied.
+  not copied. Besides the function of the document (volume, hours since the start) it has `estimate(guest, beer, recordTimes, averageMinutes, now)`,
+  which first computes the **consumed volume** from the beer records (the consumed fraction of every beer, 3.15) and then calls it.
 - **Display:** the middle of row 2 of the entry area (concentration with `‰`, `NumberFormat`) and its right part (the sober
   time estimate: date and time ↔ remaining `HH:MM:SS` by touch, "Sober" at 0, "–" without records). Inputs are read from
   the guest, the check snapshot and the beer records; refresh at every beer, once a minute, and each second for the countdown.
 - The About screen gets the sentence that the estimate is not a measurement (3.15).
 
 **Tests:** `tst_alcohol` – the example of the document (male, 35, 80 kg, 180 cm, 2000 ml, 5 %, 3 h) with both Watson and the
-fallback Widmark factor (`height ≤ 0`), a female case, 0 % alcohol, concentration never below 0, `hoursToSober`, the
-sober-time constancy between beers, `NumberFormat` of `0,45 ‰` / `0.45 ‰`. Emulator: values after 1 and 4 beers against
-a hand calculation, the toggle by touch, the countdown, Czech and English.
+fallback Widmark factor (`height ≤ 0`), a female case, 0 % alcohol, concentration never below 0, `hoursToSober`; the **consumed
+fraction** (the example of the document: average 30 min, 5 min elapsed → 1/6 of the beer; 30 min or more → the whole beer; two beers
+with different ages; a changed average), the sober time moving later while a beer is consumed and constant afterwards,
+`NumberFormat` of `0,45 ‰` / `0.45 ‰`. Emulator: values after 1 and 4 beers (right after adding, after 5 minutes and after the whole average
+time) against a hand calculation, the toggle by touch, the countdown, Czech and English.
 
 **Acceptance:** 3.15 verified against the hand-calculated values; the formula test passes.
 
@@ -1716,20 +1761,26 @@ Goal: 3.16.
 
 - **`ReminderSchedule`** (pure C++): due time of the *k*-th notification (k = 1…3), the number of due notifications at a given
   time, pausing after the third, grace 0 → one notification; tested.
-- **`Notifier`** (`QML_ELEMENT` singleton; JNI like `Haptics`, a no-op on other platforms): a notification channel, `post(text)`,
-  the permission `POST_NOTIFICATIONS` through `QCoreApplication::requestPermission`; tapping the notification opens the app.
+- **Android part (3.16):** a Java `BroadcastReceiver` in `android/src/…` (declared in `android/AndroidManifest.xml`; the Gradle build
+  compiles it) that posts the notification from the data of the alarm, creates the notification channel "Reminders" and opens the
+  application's activity when the notification is tapped; the alarms are set with `AlarmManager.setAndAllowWhileIdle` (no exact-alarm
+  permission).
+- **`Notifier`** (`QML_ELEMENT` singleton; JNI like `Haptics`, a no-op on other platforms): `schedule(series)` / `cancel()` for the
+  alarms, the permission `POST_NOTIFICATIONS` through `QCoreApplication::requestPermission`.
   **Manifest and audit:** `POST_NOTIFICATIONS` is added to `android/AndroidManifest.xml` and to `tools/qt-module-allowlist.txt`
   (a permission entry), the About data note and the privacy text of milestone 20 mention it; `tst_licensing` and the audit are
   updated.
-- **`SessionController`** owns a timer that is rearmed at every beer, a beer taken back, the start / end of the session and
-  the return of the application to the foreground; overdue series are not replayed.
-- The texts are localized; the notification does not show the name of the guest.
+- **`SessionController`** reschedules the series at every beer, a beer taken back, an edit of the average or the grace period, the
+  start / end of the session and the start of the application (3.16); overdue notifications are not replayed.
+- The texts are localized (the text is part of the alarm, so a change of the language reschedules); the notification does not show
+  the name of the guest.
 
-**Tests:** `tst_reminders` – the times with several averages and graces, three notifications and then silence, a new beer
-restarting the series, grace 0, clock changes; the audit passes with the new permission and still fails for any other
-one. Emulator: a short average and the minimum grace set for the test (the unit test covers the 10-minute minimum), the notifications
-appear three times, the permission dialog, denying the permission, pausing after the third, a new beer restarts it.
-*Not verifiable on the emulator:* a reminder while the phone sleeps (milestone 30 / a real phone).
+**Tests:** `tst_reminders` – the times with several averages and graces (also 0 and 1000), three notifications and then silence, a new beer
+restarting the series, grace 0 → one notification, clock changes; the audit passes with the new permission and still fails for any other
+one. Emulator: a short average and the grace 0 / 1 set for the test, the notifications appear three times **with the application
+minimized and with the screen off**, tapping one brings the application to the front, the permission dialog, denying the permission, pausing
+after the third, a new beer cancels and restarts the series, the series is rescheduled after a process kill.
+*Not verifiable on the emulator:* the behaviour of a real phone in a long Doze (milestone 30 / a real phone).
 
 **Acceptance:** 3.16 verified; Release packages pass `build.ps1 -CheckLicenses` with the one new permission.
 
@@ -1794,23 +1845,23 @@ or silent.
 | Q17 | What happens to the check of an existing installation when Phase 2 arrives? | It becomes the standard check of an active session named by the date of the upgrade; an empty check → new session state. | 14 |
 | Q18 | The freeware terms: wording, whether copying / redistribution is allowed, a contact address, a privacy statement. | The draft of 3.6, no contact address. | 9, 13 |
 
-### 6.3 Open questions of Phase 3 (proposals, **awaiting the author's confirmation**)
+### 6.3 Resolved questions of Phase 3 (confirmed by the author, 2026-11-17)
 
-The Phase 3 document (`Docs/3.0_Pivnicek_phase_3.txt`) is ambiguous or silent in the places below. Each row is the proposal
-that the text of 3.11–3.16 and the milestones already use; if the author decides otherwise, those places change.
-*(Proposed 2026-11-17.)*
+The Phase 3 document (`Docs/3.0_Pivnicek_phase_3.txt`) was ambiguous or silent in the places below. **The author accepted the
+proposals (2026-11-17), with the changes marked "Decided by the author" / "Reworded by the author" (Q23, Q24, Q26, Q27, and the
+minimum grace period of 0, which also changed the document); they are now decisions** used by 3.11–3.16 and the milestones.
 
-| # | Question | Proposal (used in this specification) | Needed by |
+| # | Question | Decision (confirmed by the author) | Needed by |
 |---|----------|----------------------------------------|-----------|
 | Q19 | "A session with zero items": what is an item? | Zero **entries** (rows) of a standard check, or zero beers of a beer check; an entry with counter 0 still counts as an entry. Such a session is deleted, not closed. | 21 |
 | Q20 | "Big variants precede small variants of the same name": how are they recognised, when the names are "Pilsner Urquell Velký" / "… Malý" (alphabetically small first) and user items are free text? | By the size word at the end of the name (*Velký/Velká/Large*, *Malý/Malá/Small*); sort by category, base name, large before small. No size word → as before. (The alternative, sorting by volume descending within the same base name, would also order 500 ml before 300 ml, but would not help a user item "Rum 0,04 l".) | 21 |
 | Q21 | Details of the location flow and the selection mode that the document does not give: Back from the location dialog; renaming a location; duplicate names; Back in the selection mode; the title of the bar; what *Clear all* does in the selection mode. | Back cancels the start of the session (stays in *new session*); a tap renames a location; names are unique (case-insensitive); Back leaves the selection mode; the bar shows "Selected: N"; *Clear all* is hidden in the selection mode. | 22, 23, 24 |
 | Q22 | "If any value does not pass the check upon confirmation it will be reset to its default": is the dialog closed, and is there a message? | The values are replaced and saved; the dialog stays open and shows an info line, *Save* again leaves it. | 25 |
-| Q23 | "Recalculated according to the last 2 beer records … the second beer: the configuration value and the value between the 2 beers": the exact formula; is the learned value kept for the next check? | First beer: the starting value *A₀*. Second: `(A₀ + d₁)/2`. Next: `(previous + d)/2` with *d* = interval of the last two beers (clamped 1–1000). The average belongs to the guest and is the starting value of the next beer check; taking a beer back restores the previous value; an override in the guest dialog replaces the current value. | 26 |
-| Q24 | The formula assumes one even drink since the first beer. Is that enough for a night of many beers with long pauses? Does the application need a disclaimer? | Use the formula as given (`hoursSinceStart` = time since the first beer); the About screen says it is a rough estimate, not a measurement and not a statement that driving is safe. A stepwise model (every beer with its own time) is possible later. | 28 |
+| Q23 | "Recalculated according to the last 2 beer records … the second beer: the configuration value and the value between the 2 beers": the exact formula; what does an override do? | **Reworded by the author:** the average is calculated from the last 3 beer records (2 intervals). No interval yet (first beer): the configured value *A₀*; one interval (second beer): `(A₀ + d₁)/2`; two intervals: `(d₁ + d₂)/2`. It is calculated per beer check, not stored. An override in the guest dialog becomes the new *A₀* and starts the calculation from the beginning: a time stamp of the edit (`avg_edited_at`) says which records count (only those after it). Clamped to 1–1000. | 26 |
+| Q24 | The formula assumes one even drink since the first beer. Is that enough? Does the application need a disclaimer? | **Decided by the author:** the calculation takes the average beer consumption time into account: a beer is consumed evenly over the average (30 min average, 5 min elapsed → 1/6 consumed); only the consumed volume enters the formula, elimination counts from the first beer. The About screen says it is a rough estimate, not a measurement and not a statement that driving is safe. A stepwise model (elimination per beer) is possible later. | 28 |
 | Q25 | The beer history "unfolds by swipe up and folds by swipe down", but a swipe down is also the beer drawing gesture and the unfolded list scrolls. | The history is outside the gesture area; an unfolded list scrolls first, and a swipe down folds it only at the top; a touch folds it. | 26 |
-| Q26 | How is "you will get notified" delivered, and what if the validated minimum of the grace period (10) contradicts "if it is not 0"? | An Android system notification while the process is alive (JNI, permission `POST_NOTIFICATIONS`); reminders while Android freezes the process need `AlarmManager` and are **not** promised (a further milestone if the author wants them). Grace 0 is not possible by the validation; the code still handles it as "one notification". | 29 |
-| Q27 | Is the release (milestone 20) done before or after Phase 3? | After milestone 30 (a release of "Phase 2" is possible earlier; milestone 20 does not depend on Phase 3). | 20 |
+| Q26 | How is "you will get notified" delivered, and how does the minimum grace period fit "if it is not 0"? | **Decided by the author:** the notification is delivered even when the application is minimized / not active, and tapping it opens the application: scheduled with `AlarmManager` and posted by a Java receiver (3.16, milestone 29), permission `POST_NOTIFICATIONS`. The grace period range is **0 – 1000** minutes (default 10); 0 means one notification only. | 29 |
+| Q27 | Is the release (milestone 20) done before or after Phase 3? | **Decided by the author:** the release is postponed until **after Phase 3** (after milestone 30). | 20 |
 
 ## 7. Out of scope (for now)
 
