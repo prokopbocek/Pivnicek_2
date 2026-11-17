@@ -60,7 +60,9 @@ public:
 
     explicit GuestEditor(Database *database, QObject *parent = nullptr);
 
-    // The guest of the current session as {name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes}
+    // The guest of the current session as {name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes}.
+    // avgBeerMinutes is the CURRENT average beer consumption time calculated from the beer records of the current check
+    // (SPEC.MD 3.14), rounded to whole minutes.
     Q_INVOKABLE QVariantMap guest() const;
 
     // Checks the values of the dialog (the numbers are numbers or text). Returns 0 when they are valid, otherwise the
@@ -70,7 +72,9 @@ public:
                              const QVariant &avgBeerMinutes) const;
 
     // Same parameters as validate(). Stores the values in the guest of the current session; every value that is not
-    // valid is replaced by its default (SPEC.MD 3.13). Returns the InvalidField flags of the replaced values (0 = all
+    // valid is replaced by its default (SPEC.MD 3.13). An average beer consumption time equal to the one guest() showed
+    // is not stored (it is calculated and rounded); a different one becomes the configured value and its edit time
+    // (SPEC.MD 3.14). Returns the InvalidField flags of the replaced values (0 = all
     // stored as entered), or SaveFailed when there is no session or the database write failed.
     Q_INVOKABLE int save(const QString &name, const QVariant &age, int gender, const QVariant &weightKg,
                          const QVariant &heightCm, const QVariant &beerGraceMinutes, const QVariant &avgBeerMinutes);

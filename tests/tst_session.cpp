@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
+#include "beerhistorymodel.h"
 #include "beermodel.h"
 #include "checkmodel.h"
 #include "database.h"
@@ -9,6 +10,7 @@
 #include "sessioncontroller.h"
 
 #include <QElapsedTimer>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QSqlDatabase>
 #include <QSqlError>
@@ -1186,6 +1188,200 @@ private slots:
         SessionController controller(&db, &model);
         QCOMPARE(controller.checkId(), checkId);
         QCOMPARE(controller.beerCount(), 500);
+        // ... and so do the 500 records, newest first
+        QCOMPARE(controller.beerHistory()->count(), 500);
+        QCOMPARE(db.beerRecordTimes(checkId).size(), 500);
+    }
+
+    // ---- the beer history (milestone 26, SPEC.MD 3.14) ----
+
+    void everyBeerGetsARecordWithTheCurrentTime()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QCOMPARE(controller.beerHistory()->count(), 0);
+        QVERIFY(controller.startBeerCheck(beerId));
+        QCOMPARE(controller.beerHistory()->count(), 0);
+        QCOMPARE(controller.beerHistory()->newestText(), QString());
+
+        const qint64 before = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.addBeer());
+        const qint64 after = QDateTime::currentMSecsSinceEpoch();
+
+        const QList<qint64> times = db.beerRecordTimes(controller.checkId());
+        QCOMPARE(times.size(), 3);
+        QVERIFY(times.first() >= before && times.last() <= after);
+        QVERIFY(std::is_sorted(times.cbegin(), times.cend())); // in the order of adding
+        QCOMPARE(controller.beerCount(), 3);
+
+        // The model lists them newest first as "yyyy-MM-dd HH:mm:ss"
+        const BeerHistoryModel *history = controller.beerHistory();
+        QCOMPARE(history->rowCount(), 3);
+        QCOMPARE(history->data(history->index(0, 0), BeerHistoryModel::TextRole).toString(),
+                 BeerHistoryModel::format(times.last()));
+        QCOMPARE(history->data(history->index(2, 0), BeerHistoryModel::TimeRole).toDateTime(),
+                 QDateTime::fromMSecsSinceEpoch(times.first()));
+        QVERIFY(QRegularExpression(QStringLiteral(R"(^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$)"))
+                    .match(history->newestText()).hasMatch());
+    }
+
+    void takingABeerBackDeletesTheLastRecord()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(controller.addBeer());
+        const QList<qint64> times = db.beerRecordTimes(controller.checkId());
+
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(db.beerRecordTimes(controller.checkId()), times.first(2));
+        QCOMPARE(controller.beerHistory()->count(), 2);
+        QCOMPARE(controller.beerHistory()->newestText(), BeerHistoryModel::format(times.at(1)));
+        QCOMPARE(controller.beerCount(), 2);
+
+        QVERIFY(controller.removeLastBeer());
+        QVERIFY(controller.removeLastBeer());
+        QVERIFY(db.beerRecordTimes(controller.checkId()).isEmpty());
+        QCOMPARE(controller.beerHistory()->count(), 0);
+        QVERIFY(!controller.removeLastBeer());
+    }
+
+    void theRecordsSurviveARestart()
+    {
+        QList<qint64> times;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(controller.startBeerCheck(beerId));
+            QVERIFY(controller.addBeer());
+            QVERIFY(controller.addBeer());
+            times = db.beerRecordTimes(controller.checkId());
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(controller.beerHistory()->count(), 2);
+        QCOMPARE(controller.beerHistory()->newestText(), BeerHistoryModel::format(times.last()));
+        QCOMPARE(db.beerRecordTimes(controller.checkId()), times);
+    }
+
+    void aCheckOfPhaseTwoHasNoRecordsAndStillWorks()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 3);
+        if (QTest::currentTestFailed())
+            return;
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(controller.beerCount(), 3);
+        QCOMPARE(controller.beerHistory()->count(), 0); // an empty history
+
+        QVERIFY(controller.removeLastBeer()); // there is no record to delete
+        QCOMPARE(controller.beerCount(), 2);
+        QCOMPARE(controller.beerHistory()->count(), 0);
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerCount(), 3);
+        QCOMPARE(controller.beerHistory()->count(), 1);
+    }
+
+    void theRecordsAreDeletedWithTheCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        const qint64 checkId = controller.checkId();
+        const qint64 sessionId = db.currentSession()->id;
+        QVERIFY(controller.newSession()); // closed, not deleted
+        QCOMPARE(db.beerRecordTimes(checkId).size(), 1);
+        QCOMPARE(controller.beerHistory()->count(), 0); // the new session has no beer
+
+        QVERIFY(db.removeSession(sessionId));
+        QVERIFY(db.beerRecordTimes(checkId).isEmpty());
+    }
+
+    void aFailedRecordChangesNothing()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+
+        // The table is gone: the record cannot be written, so the counter must not change either
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+            raw.setDatabaseName(m_path);
+            QVERIFY(raw.open());
+            QSqlQuery query(raw);
+            QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
+            raw.close();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+
+        QSignalSpy changed(&controller, &SessionController::changed);
+        QVERIFY(!controller.addBeer());
+        QVERIFY(!controller.removeLastBeer());
+        QCOMPARE(controller.beerCount(), 1);
+        QCOMPARE(db.currentCheck()->beerCount, 1);
+        QCOMPARE(controller.beerHistory()->count(), 1);
+        QCOMPARE(changed.size(), 0);
+    }
+
+    void upgradeFromVersion5GivesTheBeerChecksNoRecords()
+    {
+        qint64 checkId = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(Database::latestSchemaVersion() >= 6);
+            startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 4);
+            if (QTest::currentTestFailed())
+                return;
+            checkId = db.currentCheck()->id;
+        }
+        // Back to the schema of the previous release: no beer_record table, version 5
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+            raw.setDatabaseName(m_path);
+            QVERIFY(raw.open());
+            QSqlQuery query(raw);
+            QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
+            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 5")));
+            raw.close();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+
+        Database db(m_path);
+        QVERIFY(db.open());
+        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
+        QCOMPARE(db.currentCheck()->id, checkId);
+        QCOMPARE(db.currentCheck()->beerCount, 4);
+        QVERIFY(db.beerRecordTimes(checkId).isEmpty());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerCount(), 5);
+        QCOMPARE(db.beerRecordTimes(checkId).size(), 1);
     }
 
 private:

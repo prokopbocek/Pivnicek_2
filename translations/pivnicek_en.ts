@@ -100,7 +100,7 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="110"/>
+        <location filename="../qml/BeerCheckView.qml" line="112"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n beer</numerusform>
@@ -108,24 +108,45 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="98"/>
+        <location filename="../qml/BeerCheckView.qml" line="100"/>
         <source>Add a beer</source>
         <translation>Add a beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="243"/>
+        <location filename="../qml/BeerCheckView.qml" line="259"/>
         <source>Remove last beer</source>
         <translation>Remove last beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="244"/>
+        <location filename="../qml/BeerCheckView.qml" line="260"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Do you want to take the last beer back from the counter?</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="245"/>
+        <location filename="../qml/BeerCheckView.qml" line="261"/>
         <source>Remove</source>
         <translation>Remove</translation>
+    </message>
+</context>
+<context>
+    <name>BeerHistory</name>
+    <message>
+        <location filename="../qml/BeerHistory.qml" line="61"/>
+        <source>Beer history, empty</source>
+        <translation>Beer history, empty</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/BeerHistory.qml" line="62"/>
+        <source>Beer history, %n record(s), last: %1</source>
+        <translation>
+            <numerusform>Beer history, %n record, last: %1</numerusform>
+            <numerusform>Beer history, %n records, last: %1</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerHistory.qml" line="123"/>
+        <source>No beers recorded yet</source>
+        <translation>No beers recorded yet</translation>
     </message>
 </context>
 <context>

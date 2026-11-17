@@ -13,6 +13,7 @@
 
 #include <optional>
 
+class BeerHistoryModel;
 class CheckModel;
 class Database;
 
@@ -37,6 +38,8 @@ class SessionController : public QObject
     Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
     Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
+    // The beer records of the current check, newest first (3.14)
+    Q_PROPERTY(BeerHistoryModel *beerHistory READ beerHistory CONSTANT FINAL)
 
 public:
     // The model shows the check of the current session (it is switched when the session changes)
@@ -51,6 +54,7 @@ public:
     QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
     QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
+    BeerHistoryModel *beerHistory() const { return m_beerHistory; }
 
     // New -> Active with a standard check. `locationId` is the id of the chosen location (3.12): the session gets its name
     // as the address and is named "<location> - <date>"; -1 = no location. Returns false (nothing changes) in any other
@@ -60,9 +64,11 @@ public:
     // counter is 0), with the location as above. Returns false (nothing changes) in any other state, or when there is
     // no such beer or location.
     Q_INVOKABLE bool startBeerCheck(qint64 menuItemId, qint64 locationId = -1);
-    // Counts one more beer of the beer check and stores the counter at once. False when there is no beer check.
+    // Counts one more beer of the beer check: stores the counter and a beer record with the current time in one
+    // transaction. False when there is no beer check.
     Q_INVOKABLE bool addBeer();
-    // Takes the last counted beer back (the undo of 3.8 rule 5). False when there is no beer check or the counter is 0.
+    // Takes the last counted beer back (the undo of 3.8 rule 5) and deletes its record. False when there is no beer
+    // check or the counter is 0.
     Q_INVOKABLE bool removeLastBeer();
     // Active -> Closed and a fresh New session. A session without any entry (no row of a standard check, no beer of a
     // beer check) is deleted instead of closed (3.11.1). Returns false (nothing changes) in the New state.
@@ -77,8 +83,6 @@ signals:
 private:
     // New -> Active with the check type (and the beer of a beer check) and the location
     bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
-    // Stores the new value of the beer counter
-    bool setBeerCount(int count);
     // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure
     int entryCount() const;
     // Reads the current session and its check from the database and gives the check to the model
@@ -88,4 +92,5 @@ private:
     CheckModel *m_checkModel;
     std::optional<Session> m_session;
     std::optional<GuestCheck> m_check;
+    BeerHistoryModel *m_beerHistory;
 };

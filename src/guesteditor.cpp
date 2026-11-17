@@ -3,8 +3,11 @@
 
 #include "guesteditor.h"
 
+#include "beerrecord.h"
 #include "database.h"
 #include "item.h"
+
+#include <QDateTime>
 
 namespace {
 
@@ -27,6 +30,15 @@ bool parseDouble(const QVariant &text, double min, double max, double &value)
         return false;
     value = *number;
     return true;
+}
+
+// The average beer consumption time the guest has now in the current check, rounded to the whole minutes the guest
+// dialog shows
+int currentAverageMinutes(const Database &database, const Guest &guest)
+{
+    const std::optional<GuestCheck> check = database.currentCheck();
+    const QList<qint64> times = check ? database.beerRecordTimes(check->id) : QList<qint64>();
+    return qRound(BeerRecords::averageConsumptionMinutes(guest.avgBeerMinutes, guest.avgEditedAt, times));
 }
 
 } // namespace
@@ -52,7 +64,7 @@ QVariantMap GuestEditor::guest() const
         {QStringLiteral("weightKg"), guest.weightKg},
         {QStringLiteral("heightCm"), guest.heightCm},
         {QStringLiteral("beerGraceMinutes"), guest.beerGraceMinutes},
-        {QStringLiteral("avgBeerMinutes"), guest.avgBeerMinutes},
+        {QStringLiteral("avgBeerMinutes"), currentAverageMinutes(*m_database, guest)},
     };
 }
 
@@ -73,8 +85,20 @@ int GuestEditor::save(const QString &name, const QVariant &age, int gender, cons
     std::optional<Guest> guest = m_database->guest(session->guestId);
     if (!guest)
         return SaveFailed;
+    // What the dialog showed as the average, and what the guest had stored
+    const int shownAverage = currentAverageMinutes(*m_database, *guest);
+    const double storedAverage = guest->avgBeerMinutes;
+    const std::optional<qint64> storedEditedAt = guest->avgEditedAt;
     const int replaced = parse(*guest, m_database->defaultGuestName(), name, age, gender, weightKg, heightCm,
                                beerGraceMinutes, avgBeerMinutes);
+    if (guest->avgBeerMinutes == shownAverage) {
+        // Not changed: the shown value is rounded and the calculated average must not replace the configured one
+        guest->avgBeerMinutes = storedAverage;
+        guest->avgEditedAt = storedEditedAt;
+    } else {
+        // Changed (also when replaced by the default): the calculation starts again from the new value
+        guest->avgEditedAt = QDateTime::currentMSecsSinceEpoch();
+    }
     if (!m_database->updateGuest(*guest)) {
         qWarning("Cannot save the guest: %s", qPrintable(m_database->lastError()));
         return SaveFailed;

@@ -27,9 +27,11 @@ Item {
         root.sessionController.addBeer()
     }
 
-    // Whether the point (in the coordinates of this item) is on the "+" button
+    // Whether the point (in the coordinates of this item) is on the "+" button or in the beer history; a touch there is
+    // never the counting gesture (3.8 rule 4, 3.14)
     function isOnButton(point: point): bool {
         return plusButton.contains(plusButton.mapFromItem(root, point))
+            || beerHistory.contains(beerHistory.mapFromItem(root, point))
     }
 
     // In landscape the beer and the counter are on the left and the tally takes the whole height on the right
@@ -41,7 +43,7 @@ Item {
         anchors.leftMargin: 16 + SafeArea.margins.left
         anchors.rightMargin: 16 + SafeArea.margins.right
         anchors.topMargin: 8
-        anchors.bottomMargin: 8
+        anchors.bottomMargin: 16 + beerHistory.rowHeight // the folded beer history is below the tally
         columns: root.landscape ? 2 : 1
         columnSpacing: 16
         rowSpacing: 8
@@ -111,6 +113,20 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
         }
+    }
+
+    // The beer records; unfolded it covers the tally up to the middle of the screen
+    BeerHistory {
+        id: beerHistory
+
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.leftMargin: 16 + SafeArea.margins.left
+        anchors.rightMargin: 16 + SafeArea.margins.right
+        anchors.bottomMargin: 8
+        history: root.sessionController.beerHistory
+        maximumHeight: root.height / 2
     }
 
     SwipeRecogniser {

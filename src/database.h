@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "beerrecord.h"
 #include "guest.h"
 #include "guestcheck.h"
 #include "item.h"
@@ -95,6 +96,13 @@ public:
     // The configured item of the last beer check of the guest (the one with the highest id that has a beer), or
     // nothing when the guest never had one or that item was deleted.
     std::optional<MenuItemData> lastBeer(qint64 guestId) const;
+
+    // Beer records of a beer check (SPEC.MD 3.14). Returns the new id, or -1 on failure
+    qint64 insertBeerRecord(const BeerRecord &record);
+    // The times of the records of the check in the order in which they were added (oldest first)
+    QList<qint64> beerRecordTimes(qint64 checkId) const;
+    // Deletes the last record of the check; succeeds when there is none (a Phase 2 check has beers without records)
+    bool removeLastBeerRecord(qint64 checkId);
 
     // Locations (by id). Returns the new id, or -1 on failure
     QList<Location> locations() const;

@@ -316,17 +316,100 @@ private slots:
         QCOMPARE(editor.guest().value(QStringLiteral("name")).toString(), QStringLiteral("Anna"));
     }
 
-    void savingKeepsTheEditTimeOfTheAverage()
+    void savingAChangedAverageSetsTheEditTime()
     {
         Database database(m_path);
         QVERIFY(database.open());
         GuestEditor editor(&database);
-        Guest guest = *database.firstGuest();
-        guest.avgEditedAt = 1763400000000;
-        QVERIFY(database.updateGuest(guest));
+        QVERIFY(!database.firstGuest()->avgEditedAt);
 
-        QCOMPARE(Values().save(editor), 0);
+        const qint64 before = QDateTime::currentMSecsSinceEpoch();
+        QCOMPARE(Values().save(editor), 0); // the shown 30 became 25
+        const std::optional<Guest> guest = database.firstGuest();
+        QCOMPARE(guest->avgBeerMinutes, 25.0);
+        QVERIFY(guest->avgEditedAt);
+        QVERIFY(*guest->avgEditedAt >= before && *guest->avgEditedAt <= QDateTime::currentMSecsSinceEpoch());
+    }
+
+    void savingTheShownAverageStoresNothing()
+    {
+        Database database(m_path);
+        QVERIFY(database.open());
+        GuestEditor editor(&database);
+        Guest stored = *database.firstGuest();
+        stored.avgBeerMinutes = 42.5; // the configured value is not a whole number
+        stored.avgEditedAt = 1763400000000;
+        QVERIFY(database.updateGuest(stored));
+
+        // The dialog shows the rounded value; saving it leaves the configured value and its time as they are
+        Values values;
+        values.average = editor.guest().value(QStringLiteral("avgBeerMinutes"));
+        QCOMPARE(values.average.toInt(), 43);
+        QCOMPARE(values.save(editor), 0);
+        QCOMPARE(database.firstGuest()->avgBeerMinutes, 42.5);
         QCOMPARE(database.firstGuest()->avgEditedAt, std::optional<qint64>(1763400000000));
+
+        // Typing the same number as the one shown is the same as not changing it
+        values.average = QStringLiteral("43");
+        QCOMPARE(values.save(editor), 0);
+        QCOMPARE(database.firstGuest()->avgBeerMinutes, 42.5);
+
+        // A different number replaces the value and starts a new calculation
+        values.average = QStringLiteral("44");
+        QCOMPARE(values.save(editor), 0);
+        QCOMPARE(database.firstGuest()->avgBeerMinutes, 44.0);
+        QVERIFY(*database.firstGuest()->avgEditedAt > 1763400000000);
+    }
+
+    void theDialogShowsTheAverageCalculatedFromTheBeerRecords()
+    {
+        Database database(m_path);
+        QVERIFY(database.open());
+        GuestEditor editor(&database);
+        std::optional<Session> session = database.currentSession();
+        QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
+        QVERIFY(database.updateSession(*session));
+        const qint64 checkId = database.currentCheck()->id;
+        const auto shown = [&editor] { return editor.guest().value(QStringLiteral("avgBeerMinutes")).toInt(); };
+        const auto addBeerAt = [&](qint64 minutes) {
+            BeerRecord record;
+            record.checkId = checkId;
+            record.addedAt = 1763400000000 + minutes * 60 * 1000;
+            QVERIFY(database.insertBeerRecord(record) > 0);
+        };
+
+        QCOMPARE(shown(), 30); // no record: the configured value
+        addBeerAt(0);
+        QCOMPARE(shown(), 30); // one record: no interval yet
+        addBeerAt(10);
+        QCOMPARE(shown(), 20); // (30 + 10) / 2
+        addBeerAt(30);
+        QCOMPARE(shown(), 15); // the last two intervals: (10 + 20) / 2
+        QVERIFY(database.removeLastBeerRecord(checkId));
+        QCOMPARE(shown(), 20); // a beer taken back: the average goes back
+
+        // Saving what the dialog shows keeps the configured 30, so the calculation goes on
+        Values values;
+        values.average = shown();
+        QCOMPARE(values.save(editor), 0);
+        QCOMPARE(database.firstGuest()->avgBeerMinutes, 30.0);
+        QVERIFY(!database.firstGuest()->avgEditedAt);
+        QCOMPARE(shown(), 20);
+
+        // An override starts again from the new value: the records before the edit are ignored
+        values.average = QStringLiteral("50");
+        QCOMPARE(values.save(editor), 0);
+        QCOMPARE(shown(), 50);
+        const qint64 later = QDateTime::currentMSecsSinceEpoch() + 60 * 1000;
+        for (const qint64 time : {later, later + 10 * 60 * 1000}) { // two records after the edit: one interval
+            BeerRecord record;
+            record.checkId = checkId;
+            record.addedAt = time;
+            QVERIFY(database.insertBeerRecord(record) > 0);
+            if (time == later)
+                QCOMPARE(shown(), 50); // one record after the edit: still the starting value
+        }
+        QCOMPARE(shown(), 30); // (50 + 10) / 2
     }
 
     // ---- migration 4 -> 5 ----
@@ -351,6 +434,7 @@ private:
                 QVERIFY2(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN %1").arg(column)),
                          qPrintable(query.lastError().text()));
             }
+            QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record"))); // version 6
             QVERIFY(query.exec(QStringLiteral("UPDATE guest SET name = 'Old', age = %1, gender = %2, weight_kg = %3")
                                    .arg(age).arg(gender).arg(weight)));
             QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 4")));

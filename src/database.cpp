@@ -110,6 +110,16 @@ const QList<QStringList> &migrations()
             QStringLiteral("UPDATE guest SET weight_kg = 75 WHERE weight_kg IS NULL OR weight_kg < 40 OR weight_kg > 400"),
             QStringLiteral("UPDATE guest SET height_cm = 180, avg_beer_minutes = 30, beer_grace_minutes = 10"),
         },
+        // 5 -> 6: the beer history (SPEC.MD 3.14). Existing beer checks get no records.
+        {
+            QStringLiteral(
+                "CREATE TABLE beer_record ("
+                "    id       INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "    check_id INTEGER NOT NULL REFERENCES guest_check(id) ON DELETE CASCADE,"
+                "    added_at INTEGER NOT NULL"   // milliseconds since the epoch, UTC
+                ")"),
+            QStringLiteral("CREATE INDEX beer_record_check ON beer_record(check_id)"),
+        },
     };
     return steps;
 }
@@ -888,6 +898,45 @@ bool Database::setBeerCount(qint64 checkId, int count)
         return fail(query.lastError().text());
     if (query.numRowsAffected() != 1)
         return fail(QStringLiteral("Check %1 is not a beer check").arg(checkId));
+    return true;
+}
+
+qint64 Database::insertBeerRecord(const BeerRecord &record)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("INSERT INTO beer_record (check_id, added_at) VALUES (?, ?)"));
+    query.addBindValue(record.checkId);
+    query.addBindValue(record.addedAt);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.lastInsertId().toLongLong();
+}
+
+QList<qint64> Database::beerRecordTimes(qint64 checkId) const
+{
+    QList<qint64> times;
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT added_at FROM beer_record WHERE check_id = ? ORDER BY id"));
+    query.addBindValue(checkId);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return times;
+    }
+    while (query.next())
+        times.append(query.value(0).toLongLong());
+    return times;
+}
+
+bool Database::removeLastBeerRecord(qint64 checkId)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "DELETE FROM beer_record WHERE id = (SELECT MAX(id) FROM beer_record WHERE check_id = ?)"));
+    query.addBindValue(checkId);
+    if (!query.exec())
+        return fail(query.lastError().text());
     return true;
 }
 

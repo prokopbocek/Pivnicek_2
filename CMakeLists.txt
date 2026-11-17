@@ -61,6 +61,10 @@ set(PIVNICEK_CORE_SOURCES
     src/beermodel.cpp
     src/beermarks.h
     src/beermarks.cpp
+    src/beerrecord.h
+    src/beerrecord.cpp
+    src/beerhistorymodel.h
+    src/beerhistorymodel.cpp
     src/swiperecogniser.h
     src/swiperecogniser.cpp
 )
@@ -133,6 +137,7 @@ qt_add_qml_module(pivnicek
         qml/DatePickerDialog.qml
         qml/BeerSelectionDialog.qml
         qml/BeerCheckView.qml
+        qml/BeerHistory.qml
         qml/TallyMarks.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}

@@ -1714,7 +1714,7 @@ info line, restart.
 - **Decisions:** the dialog has no per-field error texts any more; after a save that replaced values it refills the fields and shows the info line, and the next *Save* (nothing to replace) leaves it. `save()` does not touch `avg_edited_at` – setting it for a changed average belongs to milestone 26, together with the calculated value.
 - **Verified:** all 16 desktop tests pass (`tst_guest` rewritten: all boundaries, 4 → 5 migration with a Phase 2 fixture and with valid values kept), `qmllint` reports nothing for `GuestDialog.qml`; on the emulator (Debug x86_64, upgraded database, English): the dialog is pre-filled with the defaults, age 5 + *Save* shows the reset info line with 35 in the field, *Save* again leaves. *Not tried:* Czech, dark theme, landscape, a restart.
 
-### Milestone 26 – Beer records, beer history, average beer consumption time
+### Milestone 26 – Beer records, beer history, average beer consumption time *(done)*
 
 Goal: the data and the screen section of 3.14 that do not need the new entry area.
 
@@ -1741,6 +1741,12 @@ folds and unfolds by touch and swipe, a swipe down in the history counts no beer
 Czech and English.
 
 **Acceptance:** 3.14 "Beer history" and "Average beer consumption time" verified; a swipe in the history never counts a beer.
+
+*Implementation Notes:*
+- **Files:** `src/beerrecord.{h,cpp}` (`BeerRecord`, pure `BeerRecords::averageConsumptionMinutes()`), `src/beerhistorymodel.{h,cpp}` (roles `time`, `text`, properties `count`, `newestText`), `src/database.{h,cpp}` (migration 5 → 6 with table `beer_record` and its index, `insertBeerRecord()`, `beerRecordTimes()`, `removeLastBeerRecord()`), `src/sessioncontroller.{h,cpp}` (`addBeer()` / `removeLastBeer()` write the record and the counter in one transaction, property `beerHistory`), `src/guesteditor.{h,cpp}` (`guest()` returns the current calculated average rounded to minutes; `save()` stores a different value with `avg_edited_at`, an equal one nothing), `qml/BeerHistory.qml`, `qml/BeerCheckView.qml` (history at the bottom, `isOnButton()` excludes it), `translations/*.ts`.
+- **`CMakeLists.txt`:** the four new sources, `qml/BeerHistory.qml`; `tests/CMakeLists.txt`: `tst_beerrecord`. New `QML_ELEMENT` type: `BeerHistoryModel` (uncreatable).
+- **Decisions:** the unchanged-value rule compares the typed whole minutes with the rounded calculated average (so no extra "edited" flag is passed from QML); the history unfolds only when it has more than one record; an unfolded list that fits is folded by a swipe down (`DragHandler`), one that scrolls is folded by a swipe down at its top (`Flickable` overshoot), a touch always toggles; the schema fixtures of `tst_guest` / `tst_location` also drop `beer_record`.
+- **Verified:** all 17 desktop tests pass (`tst_beerrecord` new: 18 tests; `tst_session`, `tst_guest` extended), `qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, English, upgraded database with a record-less check of 13 beers): empty history text, "+" adds records, swipe up unfolds, swipe down folds, the counter never changed by a swipe in the history, the records survive a process kill. *Not tried:* Czech, dark theme, landscape, a scrolling history (more than half a screen of records), TalkBack, a real touch screen (the emulator injects the swipes with `adb input`).
 
 ### Milestone 27 – Beer check entry area and the animated glass
 

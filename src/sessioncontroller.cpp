@@ -3,6 +3,7 @@
 
 #include "sessioncontroller.h"
 
+#include "beerhistorymodel.h"
 #include "checkmodel.h"
 #include "database.h"
 
@@ -15,6 +16,7 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     : QObject(parent)
     , m_database(database)
     , m_checkModel(checkModel)
+    , m_beerHistory(new BeerHistoryModel(this))
 {
     load();
 }
@@ -36,14 +38,49 @@ bool SessionController::addBeer()
 {
     if (!isBeerCheck() || m_check->beerCount == std::numeric_limits<int>::max())
         return false;
-    return setBeerCount(m_check->beerCount + 1);
+
+    // The record and the counter are written together
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    BeerRecord record;
+    record.checkId = m_check->id;
+    record.addedAt = now;
+    if (!m_database->beginTransaction())
+        return false;
+    if (m_database->insertBeerRecord(record) < 0 || !m_database->setBeerCount(m_check->id, m_check->beerCount + 1)) {
+        m_database->rollbackTransaction();
+        qWarning("Cannot store the beer: %s", qPrintable(m_database->lastError()));
+        return false;
+    }
+    if (!m_database->commitTransaction())
+        return false;
+
+    m_check->beerCount++;
+    m_beerHistory->addNewest(now);
+    emit changed();
+    return true;
 }
 
 bool SessionController::removeLastBeer()
 {
     if (!isBeerCheck() || m_check->beerCount <= 0)
         return false;
-    return setBeerCount(m_check->beerCount - 1);
+
+    // A check of Phase 2 has beers without records: the counter is decreased anyway
+    if (!m_database->beginTransaction())
+        return false;
+    if (!m_database->removeLastBeerRecord(m_check->id) || !m_database->setBeerCount(m_check->id, m_check->beerCount - 1)) {
+        m_database->rollbackTransaction();
+        qWarning("Cannot take the beer back: %s", qPrintable(m_database->lastError()));
+        return false;
+    }
+    if (!m_database->commitTransaction())
+        return false;
+
+    m_check->beerCount--;
+    // A beer of a Phase 2 check has no record: then the history stays as it is
+    m_beerHistory->removeNewest();
+    emit changed();
+    return true;
 }
 
 bool SessionController::start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId)
@@ -82,17 +119,6 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
 
     m_session = session;
     m_check = check;
-    emit changed();
-    return true;
-}
-
-bool SessionController::setBeerCount(int count)
-{
-    if (!m_database->setBeerCount(m_check->id, count)) {
-        qWarning("Cannot store the beer counter: %s", qPrintable(m_database->lastError()));
-        return false;
-    }
-    m_check->beerCount = count;
     emit changed();
     return true;
 }
@@ -142,5 +168,6 @@ void SessionController::load()
     m_session = m_database->currentSession();
     m_check = m_database->currentCheck();
     m_checkModel->setCheckId(m_check ? m_check->id : -1);
+    m_beerHistory->setTimes(m_check ? m_database->beerRecordTimes(m_check->id) : QList<qint64>());
     emit changed();
 }
