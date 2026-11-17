@@ -135,10 +135,10 @@ Phase 3 (beer mode implementation) - guest configuration screen will contain new
                                         - only the last record will be displayed at a time
                                         - when touched or swiped up, it will unfold to up to middle of the screen, showing all records (using scrollbar if necessary)
                                         - it will be folded back by either touch or swiping down
-                                   - whenever a new beer is added, average beer consumption time is recalculated according to last 2 beer records
-                                        - when first beer is added, it will be the configuration value
-                                        - when second beer is added, it will be configuration value and value between the 2 beers
-                                        - the value can be overriden in guest configuration dialog (which displays current value)
+                                   - whenever a new beer is added, average beer consumption time is recalculated according to last 3 beer records (2 intervals between them)
+                                        - when first beer is added, it will be the configuration value because we have no interval yet
+                                        - when second beer is added, it will be configuration value and value between the 2 beers - we have just one interval
+                                        - the value can be overriden in guest configuration dialog (which displays current value) - in this case we start from the beginning - this means we will need a time stamp when the value was edited to determine precedence
                                    - big beer icon on the second line of entry area will be animated
                                         - when a new beer is added, it will be full
                                         - as the time goes, it will get emptier - calculation will be based on average beer consumption time and time elapsed since last beer was added
@@ -148,9 +148,11 @@ Phase 3 (beer mode implementation) - guest configuration screen will contain new
                                                                                                                      - by default it will be date and time when you get sober
                                                                                                                      - if pressed, it will change to remaining time in HH:MM:SS
                                                                                                                      - pressing again will return it to previous state
+                                   - the alcohol calculation formula will take into account the average beer consumption time - if you start a new beer and you average beer consumption time is 30 minutes and 5 minutes have elapsed since the beer was added, it means you have only consumed 1/6 of the beer
                                    - if beer grace period is exceeded (see terminology section) you will get notified you have probably missed adding a beer
                                         - another notification will be produced after another beer grace period elapsed (if it is not 0)
                                         - after third notification this functionality will be paused until another beer is added
+                                        - the notification will be delivered even if the application is not active, pressing the notification will bring you to the application
                                         
                                         
 All new fields in configuration as well as beer history will be stored in database in respective tables
