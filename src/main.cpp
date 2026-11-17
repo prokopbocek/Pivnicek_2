@@ -68,6 +68,7 @@ int main(int argc, char *argv[])
     SessionModel sessions(&database);
     LocationModel locations(&database);
     QObject::connect(&session, &SessionController::sessionClosed, &sessions, &SessionModel::reload);
+    QObject::connect(&guestEditor, &GuestEditor::guestChanged, &session, &SessionController::refreshAverage);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
           menuItems.rowCount(), check.rowCount());

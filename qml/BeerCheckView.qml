@@ -4,11 +4,10 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Controls
-import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The check screen of a beer check (SPEC.MD 3.8): the beer, a big counter with a "+" button, and the tally marks.
+// The check screen of a beer check (SPEC.MD 3.8, 3.14): the entry area (the beer with its counter and the glass), and
+// the tally marks.
 // A swipe down counts a beer, like a bar drawn with a pen on a paper check; a long press on the counter takes the
 // last beer back.
 Item {
@@ -27,10 +26,10 @@ Item {
         root.sessionController.addBeer()
     }
 
-    // Whether the point (in the coordinates of this item) is on the "+" button or in the beer history; a touch there is
-    // never the counting gesture (3.8 rule 4, 3.14)
+    // Whether the point (in the coordinates of this item) is on a button of the entry area or in the beer history; a
+    // touch there is never the counting gesture (3.8 rule 4, 3.14)
     function isOnButton(point: point): bool {
-        return plusButton.contains(plusButton.mapFromItem(root, point))
+        return entryArea.isOnButton(entryArea.mapFromItem(root, point))
             || beerHistory.contains(beerHistory.mapFromItem(root, point))
     }
 
@@ -54,55 +53,14 @@ Item {
             Layout.fillWidth: !root.landscape
             Layout.preferredWidth: root.landscape ? Math.min(320, root.width * 0.35) : -1
 
-            ItemSummary {
-                category: ItemCategory.Beer
-                name: root.sessionController.beerName
-                volumeMl: root.sessionController.beerVolumeMl
-                alcohol: root.sessionController.beerAlcohol
-                Layout.alignment: root.landscape ? Qt.AlignLeft : Qt.AlignHCenter
-                Layout.maximumWidth: parent.width
-            }
+            BeerEntryArea {
+                id: entryArea
 
-            RowLayout {
-                spacing: 24
-                Layout.alignment: Qt.AlignHCenter
-
-                Label {
-                    id: counter
-
-                    text: root.sessionController.beerCount
-                    font.pixelSize: 88
-                    font.bold: true
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                    Layout.minimumWidth: 128
-                    Layout.preferredHeight: 112
-                    Accessible.ignored: true // the tally sheet below says it (once)
-
-                    // Takes the last beer back (after a confirmation)
-                    TapHandler {
-                        onLongPressed: {
-                            if (root.sessionController.beerCount > 0) {
-                                Haptics.longPress()
-                                undoDialog.open()
-                            }
-                        }
-                    }
-                }
-
-                AddButton {
-                    id: plusButton
-
-                    Layout.preferredWidth: 72
-                    Layout.preferredHeight: 72
-                    icon.width: 40
-                    icon.height: 40
-                    Accessible.name: qsTr("Add a beer")
-                    onClicked: {
-                        Haptics.confirm()
-                        root.countBeer()
-                    }
-                }
+                sessionController: root.sessionController
+                Layout.fillWidth: true
+                Layout.fillHeight: false
+                onIncrementRequested: root.countBeer()
+                onDecrementRequested: undoDialog.open()
             }
         }
 

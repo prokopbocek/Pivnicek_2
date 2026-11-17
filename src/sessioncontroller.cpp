@@ -4,6 +4,7 @@
 #include "sessioncontroller.h"
 
 #include "beerhistorymodel.h"
+#include "beerrecord.h"
 #include "checkmodel.h"
 #include "database.h"
 
@@ -56,6 +57,7 @@ bool SessionController::addBeer()
 
     m_check->beerCount++;
     m_beerHistory->addNewest(now);
+    m_averageBeerMinutes = calculateAverage();
     emit changed();
     return true;
 }
@@ -79,8 +81,33 @@ bool SessionController::removeLastBeer()
     m_check->beerCount--;
     // A beer of a Phase 2 check has no record: then the history stays as it is
     m_beerHistory->removeNewest();
+    m_averageBeerMinutes = calculateAverage();
     emit changed();
     return true;
+}
+
+qint64 SessionController::lastBeerAt() const
+{
+    return m_beerHistory->newestTime();
+}
+
+void SessionController::refreshAverage()
+{
+    const double average = calculateAverage();
+    if (average == m_averageBeerMinutes)
+        return;
+    m_averageBeerMinutes = average;
+    emit changed();
+}
+
+double SessionController::calculateAverage() const
+{
+    std::optional<Guest> guest;
+    if (m_session)
+        guest = m_database->guest(m_session->guestId);
+    const double startValue = guest ? guest->avgBeerMinutes : Guest::defaultAvgBeerMinutes;
+    const std::optional<qint64> editedAt = guest ? guest->avgEditedAt : std::nullopt;
+    return BeerRecords::averageConsumptionMinutes(startValue, editedAt, m_beerHistory->timesOldestFirst());
 }
 
 bool SessionController::start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId)
@@ -169,5 +196,6 @@ void SessionController::load()
     m_check = m_database->currentCheck();
     m_checkModel->setCheckId(m_check ? m_check->id : -1);
     m_beerHistory->setTimes(m_check ? m_database->beerRecordTimes(m_check->id) : QList<qint64>());
+    m_averageBeerMinutes = calculateAverage();
     emit changed();
 }

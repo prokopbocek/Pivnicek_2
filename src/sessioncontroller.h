@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "guest.h"
 #include "guestcheck.h"
 #include "session.h"
 
@@ -40,6 +41,11 @@ class SessionController : public QObject
     Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
     // The beer records of the current check, newest first (3.14)
     Q_PROPERTY(BeerHistoryModel *beerHistory READ beerHistory CONSTANT FINAL)
+    // The time of the last beer record in milliseconds since the epoch, -1 when there is none (a Phase 2 check has none)
+    Q_PROPERTY(qint64 lastBeerAt READ lastBeerAt NOTIFY changed FINAL)
+    // The current average beer consumption time of the guest in minutes, calculated from the guest and the beer records
+    // (SPEC.MD 3.14); it drives the glass
+    Q_PROPERTY(double averageBeerMinutes READ averageBeerMinutes NOTIFY changed FINAL)
 
 public:
     // The model shows the check of the current session (it is switched when the session changes)
@@ -55,6 +61,8 @@ public:
     QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
     BeerHistoryModel *beerHistory() const { return m_beerHistory; }
+    qint64 lastBeerAt() const;
+    double averageBeerMinutes() const { return m_averageBeerMinutes; }
 
     // New -> Active with a standard check. `locationId` is the id of the chosen location (3.12): the session gets its name
     // as the address and is named "<location> - <date>"; -1 = no location. Returns false (nothing changes) in any other
@@ -74,6 +82,10 @@ public:
     // beer check) is deleted instead of closed (3.11.1). Returns false (nothing changes) in the New state.
     Q_INVOKABLE bool newSession();
 
+public slots:
+    // Calculates the average beer consumption time again (the guest was edited); emits changed() when it differs
+    void refreshAverage();
+
 signals:
     void changed();
     // A session was closed (it is now the first one of the list of closed sessions); not emitted for a deleted
@@ -85,6 +97,8 @@ private:
     bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
     // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure
     int entryCount() const;
+    // The average beer consumption time of the guest of the current session with the current beer records
+    double calculateAverage() const;
     // Reads the current session and its check from the database and gives the check to the model
     void load();
 
@@ -93,4 +107,5 @@ private:
     std::optional<Session> m_session;
     std::optional<GuestCheck> m_check;
     BeerHistoryModel *m_beerHistory;
+    double m_averageBeerMinutes = Guest::defaultAvgBeerMinutes;
 };

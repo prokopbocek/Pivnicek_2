@@ -1748,7 +1748,7 @@ Czech and English.
 - **Decisions:** the unchanged-value rule compares the typed whole minutes with the rounded calculated average (so no extra "edited" flag is passed from QML); the history unfolds only when it has more than one record; an unfolded list that fits is folded by a swipe down (`DragHandler`), one that scrolls is folded by a swipe down at its top (`Flickable` overshoot), a touch always toggles; the schema fixtures of `tst_guest` / `tst_location` also drop `beer_record`.
 - **Verified:** all 17 desktop tests pass (`tst_beerrecord` new: 18 tests; `tst_session`, `tst_guest` extended), `qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, English, upgraded database with a record-less check of 13 beers): empty history text, "+" adds records, swipe up unfolds, swipe down folds, the counter never changed by a swipe in the history, the records survive a process kill. *Not tried:* Czech, dark theme, landscape, a scrolling history (more than half a screen of records), TalkBack, a real touch screen (the emulator injects the swipes with `adb input`).
 
-### Milestone 27 – Beer check entry area and the animated glass
+### Milestone 27 – Beer check entry area and the animated glass *(done)*
 
 Goal: 3.14 "Entry area" and "The glass".
 
@@ -1768,6 +1768,12 @@ and the confirmation.
 
 **Acceptance:** the entry area looks and measures like an entry of the standard check (compared on a screenshot); the glass
 shows 20 states.
+
+*Implementation Notes:*
+- **Files:** `src/beerfill.{h,cpp}` (`BeerFill::state()` and `msToNextChange()`, pure; the wake-up is at most one step of average / 19), `src/sessioncontroller.{h,cpp}` (properties `lastBeerAt` and the calculated `averageBeerMinutes`, recalculated at load, beer, beer taken back and by the slot `refreshAverage()`), `src/beerhistorymodel.h` (`newestTime`, `timesOldestFirst()`), `src/main.cpp` (`GuestEditor::guestChanged` → `refreshAverage`), `qml/BeerEntryArea.qml`, `qml/BeerGlass.qml`, `qml/BeerCheckView.qml` (the old name / counter / `AddButton` block replaced, `isOnButton()` asks the entry area), `qml/ItemSummary.qml` (`showIcon`), `qml/Icons.qml`, `resources/icons/beer_glass.svg`, `translations/*.ts`, `tests/tst_beerfill.cpp`, `tests/tst_session.cpp`.
+- **`CMakeLists.txt`:** `src/beerfill.{h,cpp}`, `qml/BeerEntryArea.qml`, `qml/BeerGlass.qml`, icon `beer_glass` (own drawing); `tests/CMakeLists.txt`: `tst_beerfill`. New `QML_ELEMENT` type: `BeerFill` (`QML_SINGLETON`, static invokables).
+- **Decisions:** the SVG draws only the glass (stroke `#A06A00`, 3:1 on both themes) and `BeerGlass` draws the beer and the foam as rectangles in its interior, so the 20 states move smoothly; the concentration and sober time places of row 2 are empty items until milestone 28; the long press on the counter and `−` both emit `decrementRequested()` (one confirmation dialog); `−` is disabled at 0.
+- **Verified:** all 18 desktop tests pass (`tst_beerfill` new: 10 tests, `tst_session` 2 new), `all_qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, English, upgraded database): the glass is full after a beer, with a guest average of 1 minute it empties over the minute (states seen at 25 s and 50 s), it is empty after a restart, the accessible name reads "Beer glass, 100 % full", `−` opens the confirmation (Back cancels), dark theme and landscape look right. *Not tried:* Czech on the emulator, a side-by-side screenshot measurement of the row against a standard check entry, TalkBack, a real touch screen.
 
 ### Milestone 28 – Alcohol concentration and sober time estimate
 

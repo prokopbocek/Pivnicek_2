@@ -17,6 +17,8 @@ class BeerHistoryModel : public QAbstractListModel
     Q_PROPERTY(int count READ count NOTIFY countChanged FINAL)
     // The text of the last record, empty when there is none
     Q_PROPERTY(QString newestText READ newestText NOTIFY countChanged FINAL)
+    // The time of the last record in milliseconds since the epoch, -1 when there is none
+    Q_PROPERTY(qint64 newestTime READ newestTime NOTIFY countChanged FINAL)
 
 public:
     enum Role {
@@ -28,6 +30,9 @@ public:
 
     int count() const { return static_cast<int>(m_times.size()); }
     QString newestText() const { return m_times.isEmpty() ? QString() : format(m_times.first()); }
+    qint64 newestTime() const { return m_times.isEmpty() ? -1 : m_times.first(); }
+    // All record times in the order in which the beers were added (oldest first)
+    QList<qint64> timesOldestFirst() const { return QList<qint64>(m_times.crbegin(), m_times.crend()); }
     // The text of a time as the list shows it
     static QString format(qint64 msSinceEpoch);
 

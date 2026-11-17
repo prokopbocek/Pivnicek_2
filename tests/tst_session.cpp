@@ -1193,6 +1193,54 @@ private slots:
         QCOMPARE(db.beerRecordTimes(checkId).size(), 500);
     }
 
+    // ---- the inputs of the glass (milestone 27, SPEC.MD 3.14) ----
+
+    void theGlassInputsFollowTheRecordsAndTheGuest()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QCOMPARE(controller.lastBeerAt(), qint64(-1));
+        QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
+
+        QVERIFY(controller.startBeerCheck(beerId));
+        QCOMPARE(controller.lastBeerAt(), qint64(-1)); // no beer, an empty glass
+        const qint64 before = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.lastBeerAt() >= before && controller.lastBeerAt() <= QDateTime::currentMSecsSinceEpoch());
+        QCOMPARE(controller.lastBeerAt(), controller.beerHistory()->newestTime());
+        QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes); // one record: the starting value
+
+        // Two records: (A0 + d1) / 2, and it is taken back with the last beer
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.averageBeerMinutes() < Guest::defaultAvgBeerMinutes);
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(controller.lastBeerAt(), qint64(-1));
+    }
+
+    void editingTheGuestChangesTheAverageOfTheGlass()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QSignalSpy changed(&controller, &SessionController::changed);
+
+        std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
+        QVERIFY(guest);
+        guest->avgBeerMinutes = 12;
+        QVERIFY(db.updateGuest(*guest));
+        controller.refreshAverage();
+        QCOMPARE(controller.averageBeerMinutes(), 12.0);
+        QCOMPARE(changed.count(), 1);
+        controller.refreshAverage(); // nothing new
+        QCOMPARE(changed.count(), 1);
+    }
+
     // ---- the beer history (milestone 26, SPEC.MD 3.14) ----
 
     void everyBeerGetsARecordWithTheCurrentTime()

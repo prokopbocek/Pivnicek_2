@@ -100,7 +100,7 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="112"/>
+        <location filename="../qml/BeerCheckView.qml" line="71"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n pivo</numerusform>
@@ -109,35 +109,51 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="100"/>
-        <source>Add a beer</source>
-        <translation>Přidat pivo</translation>
-    </message>
-    <message>
-        <location filename="../qml/BeerCheckView.qml" line="259"/>
+        <location filename="../qml/BeerCheckView.qml" line="218"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="260"/>
+        <location filename="../qml/BeerCheckView.qml" line="219"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Chcete poslední pivo odebrat z počítadla?</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="261"/>
+        <location filename="../qml/BeerCheckView.qml" line="220"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
     </message>
 </context>
 <context>
+    <name>BeerEntryArea</name>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="53"/>
+        <source>Remove last beer</source>
+        <translation>Odebrat poslední pivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="94"/>
+        <source>Add a beer</source>
+        <translation>Přidat pivo</translation>
+    </message>
+</context>
+<context>
+    <name>BeerGlass</name>
+    <message>
+        <location filename="../qml/BeerGlass.qml" line="34"/>
+        <source>Beer glass, %1 % full</source>
+        <translation>Sklenice piva, %1 % plná</translation>
+    </message>
+</context>
+<context>
     <name>BeerHistory</name>
     <message>
-        <location filename="../qml/BeerHistory.qml" line="61"/>
+        <location filename="../qml/BeerHistory.qml" line="63"/>
         <source>Beer history, empty</source>
         <translation>Historie piv, prázdná</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/BeerHistory.qml" line="62"/>
+        <location filename="../qml/BeerHistory.qml" line="64"/>
         <source>Beer history, %n record(s), last: %1</source>
         <translation>
             <numerusform>Historie piv, %n záznam, poslední: %1</numerusform>

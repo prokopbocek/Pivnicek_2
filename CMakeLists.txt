@@ -65,6 +65,8 @@ set(PIVNICEK_CORE_SOURCES
     src/beerrecord.cpp
     src/beerhistorymodel.h
     src/beerhistorymodel.cpp
+    src/beerfill.h
+    src/beerfill.cpp
     src/swiperecogniser.h
     src/swiperecogniser.cpp
 )
@@ -77,7 +79,7 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt guest cancel selectall pin)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt guest cancel selectall pin beer_glass)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
@@ -137,6 +139,8 @@ qt_add_qml_module(pivnicek
         qml/DatePickerDialog.qml
         qml/BeerSelectionDialog.qml
         qml/BeerCheckView.qml
+        qml/BeerEntryArea.qml
+        qml/BeerGlass.qml
         qml/BeerHistory.qml
         qml/TallyMarks.qml
     RESOURCES

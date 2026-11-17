@@ -16,6 +16,8 @@ RowLayout {
     property var alcohol
     // False when the owner (a list row) is the one element that a screen reader reads
     property bool readable: true
+    // False where the category is known from the context (the beer check)
+    property bool showIcon: true
 
     // "500 ml · 4,7 %"; empty for food. (The revision makes it evaluated again when the language changes.)
     readonly property string details: NumberFormat.revision >= 0 ? NumberFormat.details(volumeMl, alcohol) : ""
@@ -23,6 +25,7 @@ RowLayout {
     spacing: 12
 
     Image {
+        visible: root.showIcon
         source: Icons.forCategory(root.category)
         sourceSize: Qt.size(36, 36)
         Layout.preferredWidth: 36
