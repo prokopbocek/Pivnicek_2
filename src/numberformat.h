@@ -33,6 +33,12 @@ public:
     // so food (no volume and no alcohol) gives an empty text.
     Q_INVOKABLE QString details(const QVariant &volumeMl, const QVariant &alcohol) const;
 
+    // The alcohol concentration: always two decimals and the per mille sign, "0,45 ‰" (Czech) / "0.45 ‰" (English)
+    Q_INVOKABLE QString promille(double value) const;
+
+    // A time span as "HH:MM:SS" (hours may exceed 99); a negative span is 0
+    Q_INVOKABLE static QString countdown(qint64 milliseconds);
+
     static QString format(double value, int maxDecimals, const QLocale &locale = QLocale());
 
 signals:

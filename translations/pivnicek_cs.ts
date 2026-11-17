@@ -40,51 +40,61 @@
     </message>
     <message>
         <location filename="../qml/AboutScreen.qml" line="176"/>
+        <source>Alcohol estimate</source>
+        <translation>Odhad alkoholu</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="179"/>
+        <source>The alcohol concentration and the sober time shown in the beer check are a rough calculation, not a measurement. They are not a statement that it is safe to drive.</source>
+        <translation>Koncentrace alkoholu a čas vystřízlivění zobrazené v pivní kontrole jsou hrubý výpočet, nikoli měření. Nejsou tvrzením, že je bezpečné řídit.</translation>
+    </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="184"/>
         <source>Built with Qt</source>
         <translation>Vytvořeno s Qt</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="179"/>
+        <location filename="../qml/AboutScreen.qml" line="187"/>
         <source>This application is built with Qt %1. Qt is used under the GNU Lesser General Public License version 3 (LGPLv3), unmodified and linked dynamically, so you can replace the Qt libraries with another version of Qt. Qt is free software; its source code can be downloaded from the addresses below.</source>
         <translation>Tato aplikace je vytvořena pomocí Qt %1. Qt se používá podle licence GNU Lesser General Public License verze 3 (LGPLv3), v nezměněné podobě a dynamicky propojené, takže knihovny Qt můžete nahradit jinou verzí Qt. Qt je svobodný software; jeho zdrojový kód lze stáhnout z níže uvedených adres.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="182"/>
+        <location filename="../qml/AboutScreen.qml" line="190"/>
         <source>Source code of Qt %1 (complete archive)</source>
         <translation>Zdrojový kód Qt %1 (úplný archiv)</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="186"/>
+        <location filename="../qml/AboutScreen.qml" line="194"/>
         <source>Source code of Qt %1 (individual modules)</source>
         <translation>Zdrojový kód Qt %1 (jednotlivé moduly)</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="190"/>
+        <location filename="../qml/AboutScreen.qml" line="198"/>
         <source>Qt download page</source>
         <translation>Stránka ke stažení Qt</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="196"/>
+        <location filename="../qml/AboutScreen.qml" line="204"/>
         <source>Licences</source>
         <translation>Licence</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="199"/>
+        <location filename="../qml/AboutScreen.qml" line="207"/>
         <source>The LGPL is an additional permission on top of the GPL, so the full texts of both are included. The legal texts are shown in their official English wording.</source>
         <translation>LGPL je dodatečné oprávnění nad licencí GPL, proto je uvedeno úplné znění obou licencí. Právní texty jsou uvedeny v původním anglickém znění.</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="202"/>
+        <location filename="../qml/AboutScreen.qml" line="210"/>
         <source>GNU LGPL version 3 – full text</source>
         <translation>GNU LGPL verze 3 – úplné znění</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="206"/>
+        <location filename="../qml/AboutScreen.qml" line="214"/>
         <source>GNU GPL version 3 – full text</source>
         <translation>GNU GPL verze 3 – úplné znění</translation>
     </message>
     <message>
-        <location filename="../qml/AboutScreen.qml" line="210"/>
+        <location filename="../qml/AboutScreen.qml" line="218"/>
         <source>Third-party notices</source>
         <translation>Upozornění k součástem třetích stran</translation>
     </message>
@@ -100,7 +110,7 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="71"/>
+        <location filename="../qml/BeerCheckView.qml" line="70"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n pivo</numerusform>
@@ -109,17 +119,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="218"/>
+        <location filename="../qml/BeerCheckView.qml" line="217"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="219"/>
+        <location filename="../qml/BeerCheckView.qml" line="218"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Chcete poslední pivo odebrat z počítadla?</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="220"/>
+        <location filename="../qml/BeerCheckView.qml" line="219"/>
         <source>Remove</source>
         <translation>Odebrat</translation>
     </message>
@@ -127,14 +137,39 @@
 <context>
     <name>BeerEntryArea</name>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="53"/>
+        <location filename="../qml/BeerEntryArea.qml" line="55"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="94"/>
+        <location filename="../qml/BeerEntryArea.qml" line="96"/>
         <source>Add a beer</source>
         <translation>Přidat pivo</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="139"/>
+        <source>Alcohol concentration: %1 per mille</source>
+        <translation>Koncentrace alkoholu: %1 promile</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="143"/>
+        <source>Alcohol</source>
+        <translation>Alkohol</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="179"/>
+        <source>Sober</source>
+        <translation>Střízlivý</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="196"/>
+        <source>Sober time estimate: %1</source>
+        <translation>Odhad času vystřízlivění: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="203"/>
+        <source>Sober at</source>
+        <translation>Střízlivý v</translation>
     </message>
 </context>
 <context>
@@ -641,14 +676,19 @@ Posezení, která je používala, se nezmění.</numerusform>
 <context>
     <name>NumberFormat</name>
     <message>
-        <location filename="../src/numberformat.cpp" line="49"/>
+        <location filename="../src/numberformat.cpp" line="51"/>
         <source>%1 ml</source>
         <translation>%1&#xa0;ml</translation>
     </message>
     <message>
-        <location filename="../src/numberformat.cpp" line="51"/>
+        <location filename="../src/numberformat.cpp" line="53"/>
         <source>%1%</source>
         <translation>%1&#xa0;%</translation>
+    </message>
+    <message>
+        <location filename="../src/numberformat.cpp" line="61"/>
+        <source>%1 ‰</source>
+        <translation>%1&#xa0;‰</translation>
     </message>
 </context>
 <context>

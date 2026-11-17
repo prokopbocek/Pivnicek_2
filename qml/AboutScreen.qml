@@ -173,6 +173,14 @@ Page {
 
             // Qt
             Heading {
+                text: qsTr("Alcohol estimate")
+            }
+            Body {
+                text: qsTr("The alcohol concentration and the sober time shown in the beer check are a rough calculation, not a measurement. They are not a statement that it is safe to drive.")
+            }
+
+            // Qt
+            Heading {
                 text: qsTr("Built with Qt")
             }
             Body {

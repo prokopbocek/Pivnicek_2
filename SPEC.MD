@@ -1775,7 +1775,7 @@ shows 20 states.
 - **Decisions:** the SVG draws only the glass (stroke `#A06A00`, 3:1 on both themes) and `BeerGlass` draws the beer and the foam as rectangles in its interior, so the 20 states move smoothly; the concentration and sober time places of row 2 are empty items until milestone 28; the long press on the counter and `−` both emit `decrementRequested()` (one confirmation dialog); `−` is disabled at 0.
 - **Verified:** all 18 desktop tests pass (`tst_beerfill` new: 10 tests, `tst_session` 2 new), `all_qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, English, upgraded database): the glass is full after a beer, with a guest average of 1 minute it empties over the minute (states seen at 25 s and 50 s), it is empty after a restart, the accessible name reads "Beer glass, 100 % full", `−` opens the confirmation (Back cancels), dark theme and landscape look right. *Not tried:* Czech on the emulator, a side-by-side screenshot measurement of the row against a standard check entry, TalkBack, a real touch screen.
 
-### Milestone 28 – Alcohol concentration and sober time estimate
+### Milestone 28 – Alcohol concentration and sober time estimate *(done)*
 
 Goal: 3.15.
 
@@ -1796,6 +1796,12 @@ with different ages; a changed average), the sober time moving later while a bee
 time) against a hand calculation, the toggle by touch, the countdown, Czech and English.
 
 **Acceptance:** 3.15 verified against the hand-calculated values; the formula test passes.
+
+*Implementation Notes:*
+- **Files:** `src/alcoholcalculator.{h,cpp}` (pure `AlcoholCalculator`: `calculate()` = the formula of the document, `consumedFraction()`, `consumedVolumeMl()`, `estimate(guest, beerVolumeMl, beerAlcoholPercent, recordTimes, averageMinutes, nowMs)`), `src/sessioncontroller.{h,cpp}` (properties `alcoholPromile` and `soberAt` with `alcoholChanged`, slot-like `refreshAlcohol()` called at load, beer, beer taken back, guest edit and once a minute by a `QTimer`), `src/numberformat.{h,cpp}` (`promille()`, `countdown()`), `qml/BeerEntryArea.qml` (concentration and the tappable sober time in row 2; refresh when the screen appears and the application becomes active), `qml/AboutScreen.qml` (the "not a measurement" section), `translations/*.ts`, `tests/tst_alcohol.cpp`, `tests/tst_session.cpp`.
+- **`CMakeLists.txt`:** `src/alcoholcalculator.{h,cpp}`; `tests/CMakeLists.txt`: `tst_alcohol`. No new `QML_ELEMENT` types (`AlcoholCalculator` is not exposed to QML).
+- **Decisions:** `soberAt` is `-1` without beer records ("–") and the time of the calculation at 0 per mille ("Sober"); the one-second countdown is a QML `Timer` that runs only while the remaining time is visible and calls `refreshAlcohol()` when it reaches 0; the sober time control is excluded from the counting gesture (`isOnButton()`); the "–" is not a translatable text.
+- **Verified:** all 19 desktop tests pass (`tst_alcohol` new: 26 test results incl. the example of the document, 1.30937 ‰ with Watson and 0.97857 ‰ with the fallback factor; `tst_session` 2 new), `all_qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, English, a running check of 3 beers): `1.25 ‰` matches the hand calculation, a touch toggles date and time ↔ `HH:MM:SS`, the countdown ticks every second and equals 1.25 / 0.15 h. *Not tried on the emulator:* Czech, dark theme, landscape, the values right after adding a beer / after 5 minutes / after the whole average time (covered by unit tests), the "Sober" state, TalkBack.
 
 ### Milestone 29 – Reminders of a missed beer
 

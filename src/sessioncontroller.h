@@ -9,6 +9,7 @@
 
 #include <QObject>
 #include <QString>
+#include <QTimer>
 #include <QVariant>
 #include <QtQmlIntegration/qqmlintegration.h>
 
@@ -46,6 +47,11 @@ class SessionController : public QObject
     // The current average beer consumption time of the guest in minutes, calculated from the guest and the beer records
     // (SPEC.MD 3.14); it drives the glass
     Q_PROPERTY(double averageBeerMinutes READ averageBeerMinutes NOTIFY changed FINAL)
+    // The alcohol concentration in per mille and the time (milliseconds since the epoch) at which the guest gets sober
+    // (SPEC.MD 3.15); calculated from the guest, the beer of the check and its beer records. Both are 0 / -1 without
+    // beer records: no estimate. At 0 per mille `soberAt` is the time of the calculation.
+    Q_PROPERTY(double alcoholPromile READ alcoholPromile NOTIFY alcoholChanged FINAL)
+    Q_PROPERTY(qint64 soberAt READ soberAt NOTIFY alcoholChanged FINAL)
 
 public:
     // The model shows the check of the current session (it is switched when the session changes)
@@ -63,6 +69,8 @@ public:
     BeerHistoryModel *beerHistory() const { return m_beerHistory; }
     qint64 lastBeerAt() const;
     double averageBeerMinutes() const { return m_averageBeerMinutes; }
+    double alcoholPromile() const { return m_alcoholPromile; }
+    qint64 soberAt() const { return m_soberAt; }
 
     // New -> Active with a standard check. `locationId` is the id of the chosen location (3.12): the session gets its name
     // as the address and is named "<location> - <date>"; -1 = no location. Returns false (nothing changes) in any other
@@ -82,12 +90,17 @@ public:
     // beer check) is deleted instead of closed (3.11.1). Returns false (nothing changes) in the New state.
     Q_INVOKABLE bool newSession();
 
+    // Calculates the alcohol concentration and the sober time again for the current time (also done once a minute)
+    Q_INVOKABLE void refreshAlcohol();
+
 public slots:
     // Calculates the average beer consumption time again (the guest was edited); emits changed() when it differs
     void refreshAverage();
 
 signals:
     void changed();
+    // alcoholPromile or soberAt changed
+    void alcoholChanged();
     // A session was closed (it is now the first one of the list of closed sessions); not emitted for a deleted
     // empty session
     void sessionClosed();
@@ -99,6 +112,8 @@ private:
     int entryCount() const;
     // The average beer consumption time of the guest of the current session with the current beer records
     double calculateAverage() const;
+    // The guest of the current session, if it exists
+    std::optional<Guest> currentGuest() const;
     // Reads the current session and its check from the database and gives the check to the model
     void load();
 
@@ -108,4 +123,7 @@ private:
     std::optional<GuestCheck> m_check;
     BeerHistoryModel *m_beerHistory;
     double m_averageBeerMinutes = Guest::defaultAvgBeerMinutes;
+    double m_alcoholPromile = 0;
+    qint64 m_soberAt = -1;
+    QTimer *m_alcoholTimer;
 };

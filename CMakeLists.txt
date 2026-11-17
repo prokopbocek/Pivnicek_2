@@ -67,6 +67,8 @@ set(PIVNICEK_CORE_SOURCES
     src/beerhistorymodel.cpp
     src/beerfill.h
     src/beerfill.cpp
+    src/alcoholcalculator.h
+    src/alcoholcalculator.cpp
     src/swiperecogniser.h
     src/swiperecogniser.cpp
 )

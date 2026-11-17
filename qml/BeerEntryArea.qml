@@ -10,7 +10,7 @@ import QtQuick.Layouts
 
 // The entry area at the top of the beer check screen (SPEC.MD 3.14). Row 1 looks and measures like an EntryRow of the
 // standard check without the category icon: [-] name (volume, alcohol) counter [+]. Row 2 has the animated glass on the
-// left, then the alcohol concentration and the sober time estimate (not shown yet, SPEC.MD milestone 28).
+// left, then the alcohol concentration and the sober time estimate (3.15).
 ColumnLayout {
     id: root
 
@@ -26,6 +26,7 @@ ColumnLayout {
     function isOnButton(point: point): bool {
         return minusButton.contains(minusButton.mapFromItem(root, point))
             || plusButton.contains(plusButton.mapFromItem(root, point))
+            || soberTime.contains(soberTime.mapFromItem(root, point))
     }
 
     spacing: 0
@@ -126,14 +127,140 @@ ColumnLayout {
             Layout.preferredWidth: 104 * 64 / 80 // the proportions of the drawing
         }
 
-        // The alcohol concentration (milestone 28)
-        Item {
+        // The alcohol concentration (3.15)
+        ColumnLayout {
+            id: concentration
+
+            spacing: 0
             Layout.fillWidth: true
+            Layout.preferredWidth: 1 // the two parts share the rest of the row equally
+            Layout.alignment: Qt.AlignVCenter
+            Accessible.role: Accessible.StaticText
+            Accessible.name: qsTr("Alcohol concentration: %1 per mille")
+                .arg(NumberFormat.revision >= 0 ? NumberFormat.number(root.sessionController.alcoholPromile, 2) : "")
+
+            Label {
+                text: qsTr("Alcohol")
+                font.pixelSize: 13
+                opacity: 0.7
+                horizontalAlignment: Text.AlignHCenter
+                Layout.fillWidth: true
+                Accessible.ignored: true
+            }
+            Label {
+                // The revision makes it evaluated again when the language changes
+                text: NumberFormat.revision >= 0 ? NumberFormat.promille(root.sessionController.alcoholPromile) : ""
+                font.pixelSize: 24
+                font.bold: true
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 14
+                horizontalAlignment: Text.AlignHCenter
+                Layout.fillWidth: true
+                Accessible.ignored: true
+            }
         }
 
-        // The sober time estimate (milestone 28)
-        Item {
+        // The sober time estimate (3.15): the date and time of getting sober, a touch toggles the remaining time
+        Control {
+            id: soberTime
+
+            // True while the remaining time is shown (not stored)
+            property bool showRemaining: false
+            // The time of the display in milliseconds since the epoch
+            property real now: Date.now()
+            readonly property real soberAt: root.sessionController.soberAt
+            // No estimate without beer records
+            readonly property bool hasEstimate: soberTime.soberAt >= 0
+            readonly property bool isSober: root.sessionController.alcoholPromile <= 0 || soberTime.soberAt <= soberTime.now
+            readonly property string valueText: {
+                if (!soberTime.hasEstimate)
+                    return "–" // not language dependent
+                if (soberTime.isSober)
+                    return qsTr("Sober")
+                if (soberTime.showRemaining)
+                    return NumberFormat.countdown(soberTime.soberAt - soberTime.now)
+                const sober = new Date(soberTime.soberAt)
+                // No date part when it is today
+                return sober.toDateString() === new Date(soberTime.now).toDateString()
+                    ? Qt.formatTime(sober, "HH:mm")
+                    : Qt.formatDateTime(sober, "yyyy-MM-dd HH:mm")
+            }
+
+            padding: 0
             Layout.fillWidth: true
+            Layout.preferredWidth: 1
+            Layout.alignment: Qt.AlignVCenter
+            Layout.minimumHeight: Style.touchTarget
+
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Sober time estimate: %1").arg(soberTime.valueText)
+            Accessible.onPressAction: soberTime.showRemaining = !soberTime.showRemaining
+
+            contentItem: ColumnLayout {
+                spacing: 0
+
+                Label {
+                    text: qsTr("Sober at")
+                    font.pixelSize: 13
+                    opacity: 0.7
+                    horizontalAlignment: Text.AlignHCenter
+                    Layout.fillWidth: true
+                    Accessible.ignored: true
+                }
+                Label {
+                    text: NumberFormat.revision >= 0 ? soberTime.valueText : ""
+                    font.pixelSize: 20
+                    font.bold: true
+                    wrapMode: Text.WordWrap
+                    horizontalAlignment: Text.AlignHCenter
+                    Layout.fillWidth: true
+                    Accessible.ignored: true
+                }
+            }
+
+            TapHandler {
+                onTapped: {
+                    if (soberTime.hasEstimate)
+                        soberTime.showRemaining = !soberTime.showRemaining
+                }
+            }
+
+            // The countdown ticks every second, only while it is visible
+            Timer {
+                interval: 1000
+                repeat: true
+                running: soberTime.showRemaining && soberTime.hasEstimate && !soberTime.isSober && root.visible
+                onTriggered: {
+                    soberTime.now = Date.now()
+                    // The countdown reached 0: the concentration is calculated again
+                    if (soberTime.now >= soberTime.soberAt)
+                        root.sessionController.refreshAlcohol()
+                }
+            }
+
+            Connections {
+                target: root.sessionController
+
+                function onAlcoholChanged() {
+                    soberTime.now = Date.now()
+                }
+            }
+        }
+    }
+
+    // The values are calculated again every time the screen appears and when the application returns to the front
+    // (the timers sleep in the background)
+    onVisibleChanged: {
+        if (root.visible)
+            root.sessionController.refreshAlcohol()
+    }
+
+    Connections {
+        target: Application
+
+        function onStateChanged() {
+            if (Application.state === Qt.ApplicationActive)
+                root.sessionController.refreshAlcohol()
         }
     }
 }

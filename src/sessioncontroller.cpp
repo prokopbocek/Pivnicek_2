@@ -3,6 +3,7 @@
 
 #include "sessioncontroller.h"
 
+#include "alcoholcalculator.h"
 #include "beerhistorymodel.h"
 #include "beerrecord.h"
 #include "checkmodel.h"
@@ -11,6 +12,7 @@
 #include <QDateTime>
 
 #include <algorithm>
+#include <cmath>
 #include <limits>
 
 SessionController::SessionController(Database *database, CheckModel *checkModel, QObject *parent)
@@ -18,7 +20,12 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     , m_database(database)
     , m_checkModel(checkModel)
     , m_beerHistory(new BeerHistoryModel(this))
+    , m_alcoholTimer(new QTimer(this))
 {
+    // While a beer is being consumed the concentration rises, and afterwards it falls: once a minute is enough (3.15)
+    m_alcoholTimer->setInterval(60 * 1000);
+    connect(m_alcoholTimer, &QTimer::timeout, this, &SessionController::refreshAlcohol);
+    m_alcoholTimer->start();
     load();
 }
 
@@ -59,6 +66,7 @@ bool SessionController::addBeer()
     m_beerHistory->addNewest(now);
     m_averageBeerMinutes = calculateAverage();
     emit changed();
+    refreshAlcohol();
     return true;
 }
 
@@ -83,6 +91,7 @@ bool SessionController::removeLastBeer()
     m_beerHistory->removeNewest();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
+    refreshAlcohol();
     return true;
 }
 
@@ -94,17 +103,44 @@ qint64 SessionController::lastBeerAt() const
 void SessionController::refreshAverage()
 {
     const double average = calculateAverage();
-    if (average == m_averageBeerMinutes)
+    if (average != m_averageBeerMinutes) {
+        m_averageBeerMinutes = average;
+        emit changed();
+    }
+    // The guest may have a new weight, height, age or gender as well
+    refreshAlcohol();
+}
+
+std::optional<Guest> SessionController::currentGuest() const
+{
+    return m_session ? m_database->guest(m_session->guestId) : std::nullopt;
+}
+
+void SessionController::refreshAlcohol()
+{
+    double promile = 0;
+    qint64 soberAt = -1;
+    const QList<qint64> times = m_beerHistory->timesOldestFirst();
+    if (isBeerCheck() && !times.isEmpty()) {
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        const Guest guest = currentGuest().value_or(Guest());
+        const double volumeMl = m_check->beer && m_check->beer->volumeMl ? *m_check->beer->volumeMl : 0.0;
+        const double alcoholPercent = m_check->beer && m_check->beer->alcohol ? *m_check->beer->alcohol : 0.0;
+        const AlcoholCalculator::Result result = AlcoholCalculator::estimate(guest, volumeMl, alcoholPercent, times,
+                                                                              m_averageBeerMinutes, now);
+        promile = result.concentration;
+        soberAt = now + std::llround(result.hoursToSober * 3600.0 * 1000.0);
+    }
+    if (promile == m_alcoholPromile && soberAt == m_soberAt)
         return;
-    m_averageBeerMinutes = average;
-    emit changed();
+    m_alcoholPromile = promile;
+    m_soberAt = soberAt;
+    emit alcoholChanged();
 }
 
 double SessionController::calculateAverage() const
 {
-    std::optional<Guest> guest;
-    if (m_session)
-        guest = m_database->guest(m_session->guestId);
+    const std::optional<Guest> guest = currentGuest();
     const double startValue = guest ? guest->avgBeerMinutes : Guest::defaultAvgBeerMinutes;
     const std::optional<qint64> editedAt = guest ? guest->avgEditedAt : std::nullopt;
     return BeerRecords::averageConsumptionMinutes(startValue, editedAt, m_beerHistory->timesOldestFirst());
@@ -198,4 +234,5 @@ void SessionController::load()
     m_beerHistory->setTimes(m_check ? m_database->beerRecordTimes(m_check->id) : QList<qint64>());
     m_averageBeerMinutes = calculateAverage();
     emit changed();
+    refreshAlcohol();
 }

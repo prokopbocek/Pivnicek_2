@@ -5,6 +5,8 @@
 
 #include <QStringList>
 
+#include <algorithm>
+
 NumberFormat::NumberFormat(QObject *parent)
     : QObject(parent)
 {
@@ -50,4 +52,20 @@ QString NumberFormat::details(const QVariant &volumeMl, const QVariant &alcohol)
     if (alcohol.isValid() && !alcohol.isNull())
         parts << tr("%1%").arg(number(alcohol, 2));
     return parts.join(QStringLiteral(" · "));
+}
+
+QString NumberFormat::promille(double value) const
+{
+    QLocale plain;
+    plain.setNumberOptions(QLocale::OmitGroupSeparator);
+    return tr("%1 ‰").arg(plain.toString(std::max(value, 0.0), 'f', 2));
+}
+
+QString NumberFormat::countdown(qint64 milliseconds)
+{
+    const qint64 seconds = std::max<qint64>(milliseconds, 0) / 1000;
+    return QStringLiteral("%1:%2:%3")
+        .arg(seconds / 3600, 2, 10, QLatin1Char('0'))
+        .arg(seconds / 60 % 60, 2, 10, QLatin1Char('0'))
+        .arg(seconds % 60, 2, 10, QLatin1Char('0'));
 }

@@ -1,7 +1,9 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
+#include "alcoholcalculator.h"
 #include "beerhistorymodel.h"
+#include "beerrecord.h"
 #include "beermodel.h"
 #include "checkmodel.h"
 #include "database.h"
@@ -17,6 +19,8 @@
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
+
+#include <cmath>
 
 namespace {
 
@@ -1220,6 +1224,80 @@ private slots:
         QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
         QVERIFY(controller.removeLastBeer());
         QCOMPARE(controller.lastBeerAt(), qint64(-1));
+    }
+
+    // ---- the alcohol estimate (milestone 28, SPEC.MD 3.15) ----
+
+    void theAlcoholEstimateFollowsTheRecords()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QCOMPARE(controller.soberAt(), qint64(-1));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QCOMPARE(controller.alcoholPromile(), 0.0); // no beer records: no estimate
+        QCOMPARE(controller.soberAt(), qint64(-1));
+
+        QSignalSpy spy(&controller, &SessionController::alcoholChanged);
+        const qint64 before = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(controller.addBeer());
+        QVERIFY(spy.count() >= 1);
+        QVERIFY(controller.alcoholPromile() < 0.01); // the beer is not consumed yet
+        QVERIFY(controller.soberAt() >= before);
+
+        // Taking it back removes the estimate again
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(controller.soberAt(), qint64(-1));
+    }
+
+    void theAlcoholEstimateOfOldRecordsSurvivesARestart()
+    {
+        qint64 checkId = -1;
+        QList<qint64> times;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(controller.startBeerCheck(beerId));
+            QVERIFY(controller.addBeer());
+            checkId = controller.checkId();
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        // Replace the record by three old ones: 4, 3 and 2 hours ago
+        const qint64 now = QDateTime::currentMSecsSinceEpoch();
+        QVERIFY(db.removeLastBeerRecord(checkId));
+        for (const qint64 hoursAgo : {4, 3, 2}) {
+            BeerRecord record;
+            record.checkId = checkId;
+            record.addedAt = now - hoursAgo * 3600 * 1000;
+            QVERIFY(db.insertBeerRecord(record) >= 0);
+            times << record.addedAt;
+        }
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(controller.beerHistory()->count(), 3);
+
+        const Guest guest = *db.firstGuest();
+        const AlcoholCalculator::Result expected = AlcoholCalculator::estimate(
+            guest, 500, 4.7, times, controller.averageBeerMinutes(), QDateTime::currentMSecsSinceEpoch());
+        QVERIFY(controller.alcoholPromile() > 0);
+        QVERIFY2(std::abs(controller.alcoholPromile() - expected.concentration) < 1e-3,
+                 qPrintable(QStringLiteral("%1 vs %2").arg(controller.alcoholPromile()).arg(expected.concentration)));
+        const qint64 expectedSoberAt = QDateTime::currentMSecsSinceEpoch() + std::llround(expected.hoursToSober * 3600e3);
+        QVERIFY(std::abs(controller.soberAt() - expectedSoberAt) < 5000);
+
+        // A guest who weighs more has a lower concentration (the guest dialog refreshes the controller)
+        const double before = controller.alcoholPromile();
+        Guest heavy = guest;
+        heavy.weightKg = 150;
+        QVERIFY(db.updateGuest(heavy));
+        controller.refreshAverage();
+        QVERIFY(controller.alcoholPromile() < before);
     }
 
     void editingTheGuestChangesTheAverageOfTheGlass()

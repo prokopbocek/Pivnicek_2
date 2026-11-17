@@ -1,0 +1,278 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#include "alcoholcalculator.h"
+#include "guest.h"
+#include "numberformat.h"
+
+#include <QtTest>
+
+#include <cmath>
+
+namespace {
+
+constexpr qint64 minute = 60 * 1000;
+constexpr qint64 hour = 60 * minute;
+
+using Gender = AlcoholCalculator::Gender;
+
+Guest guest(Guest::Gender gender, int age, double weightKg, int heightCm)
+{
+    Guest result;
+    result.gender = gender;
+    result.age = age;
+    result.weightKg = weightKg;
+    result.heightCm = heightCm;
+    return result;
+}
+
+bool near(double actual, double expected, double tolerance = 1e-3)
+{
+    return std::abs(actual - expected) <= tolerance;
+}
+
+}
+
+class TstAlcohol : public QObject
+{
+    Q_OBJECT
+
+private slots:
+    void init() { QLocale::setDefault(QLocale::c()); }
+    void cleanupTestCase() { QLocale::setDefault(QLocale::c()); }
+
+    void theExampleOfTheDocumentWithWatson()
+    {
+        // Male, 35, 80 kg, 180 cm, 2000 ml (4 beers), 5 %, drinking for 3 hours. By hand: ethanol 2000 * 0.05 * 0.8 = 80 g;
+        // total body water 2.447 - 3.2046 + 19.332 + 26.896 = 45.4704 l; r = 0.56838;
+        // 80 / (80 * 0.56838) - 0.15 * 3 = 1.30937 per mille; 1.30937 / 0.15 = 8.7291 hours
+        const AlcoholCalculator::Result result = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 2000, 5, 3);
+        QVERIFY(near(result.alcoholGrams, 80.0));
+        QVERIFY2(near(result.concentration, 1.30937), qPrintable(QString::number(result.concentration, 'f', 5)));
+        QVERIFY2(near(result.hoursToSober, 8.7291), qPrintable(QString::number(result.hoursToSober, 'f', 4)));
+    }
+
+    void theExampleOfTheDocumentWithTheFallbackFactor()
+    {
+        // Without the height the Widmark factor 0.70 is used: 80 / (80 * 0.7) - 0.45 = 0.97857; 0.97857 / 0.15 = 6.5238 hours
+        const AlcoholCalculator::Result result = AlcoholCalculator::calculate(Gender::Male, 35, 80, 0, 2000, 5, 3);
+        QVERIFY(near(result.alcoholGrams, 80.0));
+        QVERIFY2(near(result.concentration, 0.978571, 1e-5), qPrintable(QString::number(result.concentration, 'f', 6)));
+        QVERIFY2(near(result.hoursToSober, 6.523810, 1e-4), qPrintable(QString::number(result.hoursToSober, 'f', 6)));
+
+        // A negative height is the same as none
+        QCOMPARE(AlcoholCalculator::calculate(Gender::Male, 35, 80, -1, 2000, 5, 3).concentration, result.concentration);
+    }
+
+    void aFemaleCase()
+    {
+        // Female, 30, 65 kg, 165 cm, 1000 ml, 5 %, 2 hours: ethanol 40 g; total body water
+        // -2.097 + 17.6385 + 16.029 = 31.5705 l; r = 0.4857; 40 / (65 * 0.4857) - 0.12 * 2 = 1.02700; 1.027 / 0.12 = 8.5583 h
+        const AlcoholCalculator::Result result = AlcoholCalculator::calculate(Gender::Female, 30, 65, 165, 1000, 5, 2);
+        QVERIFY(near(result.alcoholGrams, 40.0));
+        QVERIFY2(near(result.concentration, 1.0270), qPrintable(QString::number(result.concentration, 'f', 5)));
+        QVERIFY2(near(result.hoursToSober, 8.5583), qPrintable(QString::number(result.hoursToSober, 'f', 4)));
+
+        // The fallback factor of a woman is 0.60: 40 / (65 * 0.6) - 0.24 = 0.78564
+        QVERIFY(near(AlcoholCalculator::calculate(Gender::Female, 30, 65, 0, 1000, 5, 2).concentration, 0.785641, 1e-5));
+    }
+
+    void theAgeOnlyMattersForMenWithWatson()
+    {
+        const double young = AlcoholCalculator::calculate(Gender::Male, 20, 80, 180, 1000, 5, 0).concentration;
+        const double old = AlcoholCalculator::calculate(Gender::Male, 80, 80, 180, 1000, 5, 0).concentration;
+        QVERIFY(old > young); // less body water, a higher concentration
+        QCOMPARE(AlcoholCalculator::calculate(Gender::Female, 20, 65, 165, 1000, 5, 0).concentration,
+                 AlcoholCalculator::calculate(Gender::Female, 80, 65, 165, 1000, 5, 0).concentration);
+    }
+
+    void aDrinkWithoutAlcoholGivesNothing()
+    {
+        const AlcoholCalculator::Result result = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 2000, 0, 1);
+        QCOMPARE(result.alcoholGrams, 0.0);
+        QCOMPARE(result.concentration, 0.0);
+        QCOMPARE(result.hoursToSober, 0.0);
+    }
+
+    void theConcentrationNeverFallsBelowZero()
+    {
+        // One 500 ml beer gives about 0.35 per mille, which the body eliminates in 3 hours: after 10 hours it is not negative
+        const AlcoholCalculator::Result result = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 500, 5, 10);
+        QCOMPARE(result.concentration, 0.0);
+        QCOMPARE(result.hoursToSober, 0.0);
+    }
+
+    void aWrongWeightDoesNotDivideByZero()
+    {
+        const AlcoholCalculator::Result result = AlcoholCalculator::calculate(Gender::Male, 35, 0, 180, 500, 5, 0);
+        QCOMPARE(result.concentration, 0.0);
+        QCOMPARE(result.hoursToSober, 0.0);
+    }
+
+    void hoursToSoberIsTheConcentrationOverTheEliminationRate()
+    {
+        const AlcoholCalculator::Result male = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 1000, 5, 1);
+        QVERIFY(male.concentration > 0);
+        QVERIFY(near(male.hoursToSober, male.concentration / 0.15, 1e-9));
+        const AlcoholCalculator::Result female = AlcoholCalculator::calculate(Gender::Female, 35, 60, 170, 1000, 5, 1);
+        QVERIFY(female.concentration > 0);
+        QVERIFY(near(female.hoursToSober, female.concentration / 0.12, 1e-9));
+    }
+
+    void theConsumedFractionOfTheExampleOfTheDocument()
+    {
+        // The average is 30 minutes and 5 minutes have elapsed: 1/6 of the beer
+        QVERIFY(near(AlcoholCalculator::consumedFraction(0, 5 * minute, 30), 1.0 / 6, 1e-12));
+    }
+
+    void theConsumedFractionIsClamped()
+    {
+        QCOMPARE(AlcoholCalculator::consumedFraction(0, 0, 30), 0.0);
+        QCOMPARE(AlcoholCalculator::consumedFraction(0, 30 * minute, 30), 1.0);
+        QCOMPARE(AlcoholCalculator::consumedFraction(0, 31 * minute, 30), 1.0);
+        QCOMPARE(AlcoholCalculator::consumedFraction(0, 100 * hour, 30), 1.0);
+        // A beer from the future (the clock was set back) is not consumed at all
+        QCOMPARE(AlcoholCalculator::consumedFraction(10 * minute, 0, 30), 0.0);
+        // No usable average: the whole beer
+        QCOMPARE(AlcoholCalculator::consumedFraction(0, 1, 0), 1.0);
+    }
+
+    void twoBeersOfDifferentAges()
+    {
+        // 500 ml beers added 15 and 5 minutes ago, average 30 minutes: 500 * (1/2 + 1/6)
+        const qint64 now = 100 * hour;
+        const QList<qint64> records{now - 15 * minute, now - 5 * minute};
+        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 30, now), 500 * (0.5 + 1.0 / 6), 1e-9));
+        // The same beers with the average of 60 minutes: 500 * (1/4 + 1/12)
+        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 60, now), 500 * (0.25 + 1.0 / 12), 1e-9));
+        // Old beers are consumed completely
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({now - 40 * minute, now - 31 * minute}, 500, 30, now), 1000.0);
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({}, 500, 30, now), 0.0);
+    }
+
+    void noRecordsGiveNoEstimate()
+    {
+        const AlcoholCalculator::Result result =
+            AlcoholCalculator::estimate(guest(Guest::Gender::Male, 35, 80, 180), 500, 5, {}, 30, 1000 * hour);
+        QCOMPARE(result.alcoholGrams, 0.0);
+        QCOMPARE(result.concentration, 0.0);
+        QCOMPARE(result.hoursToSober, 0.0);
+    }
+
+    void theEstimateUsesTheConsumedVolumeAndTheTimeSinceTheFirstBeer()
+    {
+        // Four 500 ml beers of 5 %, every hour, the last one added a while ago: all are consumed (average 30 minutes), the
+        // elimination counts from the first beer (3.5 hours ago)
+        const qint64 now = 1000 * hour;
+        const QList<qint64> records{now - 210 * minute, now - 150 * minute, now - 90 * minute, now - 40 * minute};
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const AlcoholCalculator::Result estimate = AlcoholCalculator::estimate(g, 500, 5, records, 30, now);
+        const AlcoholCalculator::Result expected = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 2000, 5, 3.5);
+        QCOMPARE(estimate.alcoholGrams, expected.alcoholGrams);
+        QCOMPARE(estimate.concentration, expected.concentration);
+        QCOMPARE(estimate.hoursToSober, expected.hoursToSober);
+        QVERIFY(estimate.concentration > 0.5);
+
+        // The order of the records does not matter
+        const QList<qint64> shuffled{records[2], records[0], records[3], records[1]};
+        QCOMPARE(AlcoholCalculator::estimate(g, 500, 5, shuffled, 30, now).concentration, estimate.concentration);
+    }
+
+    void aBeerRightAfterAddingCountsAsNothingYet()
+    {
+        const qint64 now = 1000 * hour;
+        const AlcoholCalculator::Result result =
+            AlcoholCalculator::estimate(guest(Guest::Gender::Male, 35, 80, 180), 500, 5, {now}, 30, now);
+        QCOMPARE(result.alcoholGrams, 0.0);
+        QCOMPARE(result.concentration, 0.0);
+    }
+
+    void aFemaleGuestIsCalculatedAsFemale()
+    {
+        const qint64 now = 1000 * hour;
+        const QList<qint64> records{now - 60 * minute};
+        const AlcoholCalculator::Result result =
+            AlcoholCalculator::estimate(guest(Guest::Gender::Female, 30, 65, 165), 1000, 5, records, 30, now);
+        const AlcoholCalculator::Result expected = AlcoholCalculator::calculate(Gender::Female, 30, 65, 165, 1000, 5, 1);
+        QCOMPARE(result.concentration, expected.concentration);
+    }
+
+    void theSoberTimeMovesLaterWhileABeerIsConsumedAndThenStays()
+    {
+        // The estimate answers "if I stop drinking now": the sober time is t + hoursToSober
+        const qint64 start = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const auto soberAt = [&](qint64 elapsedMs) {
+            const qint64 now = start + elapsedMs;
+            const AlcoholCalculator::Result r = AlcoholCalculator::estimate(g, 500, 5, {start}, 30, now);
+            return static_cast<double>(now) + r.hoursToSober * hour;
+        };
+
+        QVERIFY(soberAt(10 * minute) > soberAt(0));
+        QVERIFY(soberAt(20 * minute) > soberAt(10 * minute));
+        QVERIFY(soberAt(30 * minute) > soberAt(20 * minute));
+        // Once the beer is consumed the time stays (within a millisecond)
+        QVERIFY(std::abs(soberAt(40 * minute) - soberAt(30 * minute)) < 1);
+        QVERIFY(std::abs(soberAt(60 * minute) - soberAt(30 * minute)) < 1);
+        // A changed average changes how fast the beer is consumed: with a longer average the beer is less consumed at 10 minutes
+        const qint64 now = start + 10 * minute;
+        QVERIFY(AlcoholCalculator::estimate(g, 500, 5, {start}, 60, now).concentration
+                < AlcoholCalculator::estimate(g, 500, 5, {start}, 30, now).concentration);
+    }
+
+    void theConcentrationOfOneAndFourBeersAfterTheWholeAverage()
+    {
+        // By hand (male, 35 y, 75 kg default weight, 180 cm): total body water 2.447 - 3.2046 + 19.332 + 25.215 = 43.7894 l,
+        // r = 0.583859. One 500 ml beer of 5 % (20 g), 30 minutes after it: 20 / (75 * 0.583859) - 0.075 = 0.38175 per mille
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 75, 180);
+        const AlcoholCalculator::Result one = AlcoholCalculator::estimate(g, 500, 5, {now - 30 * minute}, 30, now);
+        QVERIFY2(near(one.concentration, 0.381743, 1e-4), qPrintable(QString::number(one.concentration, 'f', 6)));
+
+        // Four beers, one every 30 minutes, the last one 30 minutes ago: 80 g, 1.5 hours since the first
+        const QList<qint64> four{now - 120 * minute, now - 90 * minute, now - 60 * minute, now - 30 * minute};
+        const AlcoholCalculator::Result all = AlcoholCalculator::estimate(g, 500, 5, four, 30, now);
+        QVERIFY2(near(all.concentration, 80 / (75 * 0.583859) - 0.15 * 2.0, 1e-3), qPrintable(QString::number(all.concentration, 'f', 6)));
+    }
+
+    void promilleTextFollowsTheLanguage_data()
+    {
+        QTest::addColumn<QLocale>("locale");
+        QTest::addColumn<double>("value");
+        QTest::addColumn<QString>("expected");
+
+        const QLocale cs(QLocale::Czech, QLocale::CzechRepublic);
+        const QLocale en(QLocale::English, QLocale::UnitedStates);
+        QTest::newRow("cs") << cs << 0.45 << QStringLiteral("0,45 ‰");
+        QTest::newRow("en") << en << 0.45 << QStringLiteral("0.45 ‰");
+        QTest::newRow("cs two decimals are kept") << cs << 1.3 << QStringLiteral("1,30 ‰");
+        QTest::newRow("en rounded") << en << 0.456 << QStringLiteral("0.46 ‰");
+        QTest::newRow("zero") << en << 0.0 << QStringLiteral("0.00 ‰");
+        QTest::newRow("negative is zero") << en << -0.2 << QStringLiteral("0.00 ‰");
+    }
+
+    void promilleTextFollowsTheLanguage()
+    {
+        QFETCH(QLocale, locale);
+        QFETCH(double, value);
+        QFETCH(QString, expected);
+        QLocale::setDefault(locale);
+        NumberFormat format;
+        QCOMPARE(format.promille(value), expected);
+    }
+
+    void countdownText()
+    {
+        QCOMPARE(NumberFormat::countdown(0), QStringLiteral("00:00:00"));
+        QCOMPARE(NumberFormat::countdown(999), QStringLiteral("00:00:00"));
+        QCOMPARE(NumberFormat::countdown(1000), QStringLiteral("00:00:01"));
+        QCOMPARE(NumberFormat::countdown(61 * 1000), QStringLiteral("00:01:01"));
+        QCOMPARE(NumberFormat::countdown(8 * hour + 43 * minute + 29 * 1000), QStringLiteral("08:43:29"));
+        QCOMPARE(NumberFormat::countdown(100 * hour), QStringLiteral("100:00:00"));
+        QCOMPARE(NumberFormat::countdown(-5000), QStringLiteral("00:00:00"));
+    }
+};
+
+QTEST_GUILESS_MAIN(TstAlcohol)
+
+#include "tst_alcohol.moc"
