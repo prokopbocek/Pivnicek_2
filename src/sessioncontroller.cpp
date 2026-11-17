@@ -8,6 +8,7 @@
 
 #include <QDateTime>
 
+#include <algorithm>
 #include <limits>
 
 SessionController::SessionController(Database *database, CheckModel *checkModel, QObject *parent)
@@ -18,17 +19,17 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     load();
 }
 
-bool SessionController::startStandardCheck()
+bool SessionController::startStandardCheck(qint64 locationId)
 {
-    return start(CheckType::Standard, std::nullopt);
+    return start(CheckType::Standard, std::nullopt, locationId);
 }
 
-bool SessionController::startBeerCheck(qint64 menuItemId)
+bool SessionController::startBeerCheck(qint64 menuItemId, qint64 locationId)
 {
     std::optional<MenuItemData> beer = m_database->menuItem(menuItemId);
     if (!beer || beer->category != ItemCategory::Beer)
         return false;
-    return start(CheckType::Beer, beer);
+    return start(CheckType::Beer, beer, locationId);
 }
 
 bool SessionController::addBeer()
@@ -45,13 +46,22 @@ bool SessionController::removeLastBeer()
     return setBeerCount(m_check->beerCount - 1);
 }
 
-bool SessionController::start(CheckType type, const std::optional<MenuItemData> &beer)
+bool SessionController::start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId)
 {
     if (!m_session || !m_check)
         return false;
 
     Session session = *m_session;
     GuestCheck check = *m_check;
+    if (locationId >= 0) {
+        // The session keeps the name of the location as text, so the location can change or vanish later
+        const QList<Location> locations = m_database->locations();
+        const auto found = std::find_if(locations.cbegin(), locations.cend(),
+                                        [locationId](const Location &location) { return location.id == locationId; });
+        if (found == locations.cend())
+            return false;
+        session.address = found->name;
+    }
     if (!session.start(type, QDateTime::currentDateTime()))
         return false;
     check.type = type;
@@ -60,7 +70,9 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
 
     if (!m_database->beginTransaction())
         return false;
-    if (!m_database->updateSession(session) || !m_database->updateGuestCheck(check)) {
+    // Only a chosen location is remembered; skipping it leaves the last one as it was
+    if (!m_database->updateSession(session) || !m_database->updateGuestCheck(check)
+        || (locationId >= 0 && !m_database->setSetting(lastLocationKey(), QString::number(locationId)))) {
         m_database->rollbackTransaction();
         qWarning("Cannot start the session: %s", qPrintable(m_database->lastError()));
         return false;

@@ -3,9 +3,10 @@
 
 #include "session.h"
 
-QString Session::defaultName(const QDate &date)
+QString Session::defaultName(const QDate &date, const QString &location)
 {
-    return date.toString(QStringLiteral("yyyy-MM-dd"));
+    const QString day = date.toString(QStringLiteral("yyyy-MM-dd"));
+    return location.isEmpty() ? day : location + QStringLiteral(" - ") + day;
 }
 
 SessionState Session::stateFromInt(int value)
@@ -26,7 +27,7 @@ bool Session::start(CheckType type, const QDateTime &now)
         return false;
     date = now.date();
     if (name.isEmpty())
-        name = defaultName(date);
+        name = defaultName(date, address);
     startedAt = now;
     state = SessionState::Active;
     return true;

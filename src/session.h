@@ -28,8 +28,8 @@ struct Session
     QDateTime startedAt;
     QDateTime closedAt;
 
-    // The default name of a session: the date as yyyy-mm-dd
-    static QString defaultName(const QDate &date);
+    // The default name of a session: the date as yyyy-mm-dd, preceded by "<location> - " when there is a location
+    static QString defaultName(const QDate &date, const QString &location = QString());
     // The stored number of a state, or New for an unknown number
     static SessionState stateFromInt(int value);
 

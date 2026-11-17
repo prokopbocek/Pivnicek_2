@@ -52,11 +52,14 @@ public:
     QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
 
-    // New -> Active with a standard check. Returns false (nothing changes) in any other state.
-    Q_INVOKABLE bool startStandardCheck();
+    // New -> Active with a standard check. `locationId` is the id of the chosen location (3.12): the session gets its name
+    // as the address and is named "<location> - <date>"; -1 = no location. Returns false (nothing changes) in any other
+    // state, or when there is no such location.
+    Q_INVOKABLE bool startStandardCheck(qint64 locationId = -1);
     // New -> Active with a beer check of the beer with the given item id (a snapshot of the item is stored, the
-    // counter is 0). Returns false (nothing changes) in any other state, or when there is no such beer.
-    Q_INVOKABLE bool startBeerCheck(qint64 menuItemId);
+    // counter is 0), with the location as above. Returns false (nothing changes) in any other state, or when there is
+    // no such beer or location.
+    Q_INVOKABLE bool startBeerCheck(qint64 menuItemId, qint64 locationId = -1);
     // Counts one more beer of the beer check and stores the counter at once. False when there is no beer check.
     Q_INVOKABLE bool addBeer();
     // Takes the last counted beer back (the undo of 3.8 rule 5). False when there is no beer check or the counter is 0.
@@ -72,8 +75,8 @@ signals:
     void sessionClosed();
 
 private:
-    // New -> Active with the check type (and the beer of a beer check)
-    bool start(CheckType type, const std::optional<MenuItemData> &beer);
+    // New -> Active with the check type (and the beer of a beer check) and the location
+    bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
     // Stores the new value of the beer counter
     bool setBeerCount(int count);
     // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure

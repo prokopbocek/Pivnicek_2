@@ -80,6 +80,31 @@ ApplicationWindow {
             stack.push(aboutScreen)
     }
 
+    // The location chosen for the check that is being started (-1 = none); kept while the beer is being chosen
+    property int pendingLocationId: -1
+
+    // Starts a check of the chosen type: first the location (when there is one to choose), then for a beer check the beer
+    function startCheck(beerCheck) {
+        // With no beer in the menu the first one has to be configured; the check is started afterwards
+        if (beerCheck && root.beerModel.count === 0) {
+            root.chooseBeer()
+        } else if (root.locationModel.count > 0) {
+            locationChoice.beerCheck = beerCheck
+            locationChoice.show()
+        } else {
+            root.locationDecided(beerCheck, -1)
+        }
+    }
+
+    // The location is decided (-1 = none): starts a standard check, or goes on to the choice of the beer
+    function locationDecided(beerCheck, locationId) {
+        root.pendingLocationId = locationId
+        if (beerCheck)
+            root.chooseBeer()
+        else
+            root.sessionController.startStandardCheck(locationId)
+    }
+
     // Starts the choice of the beer of a beer check; with no beer in the menu the first one has to be configured
     function chooseBeer() {
         if (root.beerModel.count > 0) {
@@ -250,8 +275,8 @@ ApplicationWindow {
             NewSessionView {
                 anchors.fill: parent
                 visible: !root.sessionController.started
-                onBeerCheckChosen: root.chooseBeer()
-                onStandardCheckChosen: root.sessionController.startStandardCheck()
+                onBeerCheckChosen: root.startCheck(true)
+                onStandardCheckChosen: root.startCheck(false)
             }
         }
     }
@@ -354,7 +379,19 @@ ApplicationWindow {
         id: beerSelection
 
         beerModel: root.beerModel
-        onBeerChosen: itemId => root.sessionController.startBeerCheck(itemId)
+        onBeerChosen: itemId => root.sessionController.startBeerCheck(itemId, root.pendingLocationId)
+    }
+
+    // Cancelling it (Back, a tap outside) leaves the check screen in the new session state
+    LocationChoiceDialog {
+        id: locationChoice
+
+        // The type of the check that is being started
+        property bool beerCheck: false
+
+        locationModel: root.locationModel
+        onLocationChosen: locationId => root.locationDecided(locationChoice.beerCheck, locationId)
+        onSkipped: root.locationDecided(locationChoice.beerCheck, -1)
     }
 
     // Asked after a long press on a row of the check

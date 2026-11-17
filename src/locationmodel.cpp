@@ -180,6 +180,16 @@ int LocationModel::indexOfId(qint64 id) const
     return -1;
 }
 
+qint64 LocationModel::defaultLocationId() const
+{
+    if (m_locations.isEmpty())
+        return -1;
+    const std::optional<QString> stored = m_database->setting(lastLocationKey());
+    bool ok = false;
+    const qint64 last = stored ? stored->toLongLong(&ok) : -1;
+    return ok && indexOfId(last) >= 0 ? last : m_locations.first().id;
+}
+
 qint64 LocationModel::idAt(int row) const
 {
     return row >= 0 && row < m_locations.size() ? m_locations.at(row).id : -1;

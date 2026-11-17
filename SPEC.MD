@@ -1663,7 +1663,7 @@ the user interface.
 - **Decisions:** `LocationDialog` is a modal `Dialog` (OK is disabled while the name is empty or taken; the message appears under the field), placed in the upper part of the window so that the keyboard does not cover it; `LocationChoiceDialog` and `last_location` stay in milestone 24.
 - **Verified:** all 16 desktop tests pass (`tst_location`: 22 tests incl. migration 3 → 4 and 200 locations), `qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, upgrade of an existing database) in English and Czech: add, duplicate (case-insensitive) rejected, rename (re-sorted, stored after a restart), long press, select all, trash bin with the plural confirmation, *Clear all*. *Not tried:* dark theme and landscape of the new screens, TalkBack.
 
-### Milestone 24 – Choosing the location when a session starts
+### Milestone 24 – Choosing the location when a session starts *(done)*
 
 Goal: the "choice dialog" and the session name of 3.12.
 
@@ -1681,6 +1681,12 @@ back button.
 
 **Acceptance:** 3.12 "Choosing the location when a session starts" verified; a session named `U Fleků - 2026-11-17`
 appears in the Sessions screen.
+
+*Implementation Notes:*
+- **Files:** `src/sessioncontroller.{h,cpp}` (`startStandardCheck(locationId = -1)` / `startBeerCheck(menuItemId, locationId = -1)`: the session gets the location text as `address` and the name `<Location> - yyyy-mm-dd`; `last_location` is written in the same transaction, only for a chosen location; an unknown id fails and changes nothing), `src/session.{h,cpp}` (`defaultName(date, location)`), `src/location.h` (`lastLocationKey()`), `src/locationmodel.{h,cpp}` (`defaultLocationId()`: the last used location, else the first, else -1), `qml/LocationChoiceDialog.qml`, `qml/Main.qml` (`startCheck()` / `locationDecided()`: type → location → beer), `translations/*.ts`, `tests/tst_session.cpp` (7 new tests).
+- **`CMakeLists.txt`:** `qml/LocationChoiceDialog.qml` in the QML module; no new `QML_ELEMENT` types.
+- **Decisions:** the controller takes the location **id** (the setting stores an id, and the name is looked up in the database); *Skip* is a `ResetRole` button that emits `skipped()` and closes the dialog, so Back / a tap outside only rejects and starts nothing; a beer check with an empty beer menu skips the location dialog and goes straight to the beer configuration as before.
+- **Verified:** all 16 desktop tests pass, `all_qmllint` reports nothing for the new code (the old warnings of `Main.qml` remain); on the emulator (Debug x86_64, English): no location → the old flow, with two locations the dialog appears with the first one selected, OK → beer selection → Start gives the session `Zlaty - 2026-11-17`. *Not tried on the emulator:* Czech, Skip, Back, the standard check path, the remembered last location after a restart (the last three are covered by unit tests), dark theme, landscape.
 
 ### Milestone 25 – Guest dialog: pre-filled, new fields, new ranges
 

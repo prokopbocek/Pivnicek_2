@@ -61,6 +61,9 @@ public:
     // The location at the given row as a map with the role names as keys (empty when out of range)
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE int indexOfId(qint64 id) const;
+    // The location a session start offers (3.12): the one chosen by the previous start, or the first one when there is
+    // none or it was deleted; -1 when there are no locations
+    Q_INVOKABLE qint64 defaultLocationId() const;
 
 signals:
     void countChanged();

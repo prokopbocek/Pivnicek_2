@@ -4,6 +4,7 @@
 #include "beermodel.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "locationmodel.h"
 #include "menuitemmodel.h"
 #include "sessioncontroller.h"
 
@@ -668,6 +669,126 @@ private slots:
         QCOMPARE(db.currentCheck()->type, CheckType::Standard);
         QVERIFY(!controller.startStandardCheck()); // it cannot be started twice
         QCOMPARE(changed.count(), 1);
+    }
+
+    void startingWithALocationNamesTheSessionAfterIt()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 location = db.insertLocation(QStringLiteral("U Fleků"));
+
+        QVERIFY(controller.startStandardCheck(location));
+        const QString date = QDate::currentDate().toString(Qt::ISODate);
+        const QString suffix = QStringLiteral("U Fleků - ");
+        QVERIFY(controller.name().startsWith(suffix));
+        QCOMPARE(controller.name().size(), suffix.size() + date.size());
+        const std::optional<Session> session = db.currentSession();
+        QCOMPARE(session->address, QStringLiteral("U Fleků"));
+        QCOMPARE(session->name, controller.name());
+        QCOMPARE(db.setting(lastLocationKey()).value_or(QString()), QString::number(location));
+    }
+
+    void startingWithoutALocationKeepsTheDateOnlyName()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        db.insertLocation(QStringLiteral("U Fleků"));
+
+        QVERIFY(controller.startStandardCheck());
+        QCOMPARE(controller.name().size(), QDate::currentDate().toString(Qt::ISODate).size());
+        QVERIFY(db.currentSession()->address.isEmpty());
+        QVERIFY(!db.setting(lastLocationKey())); // skipping does not remember anything
+    }
+
+    void startingABeerCheckWithALocation()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 location = db.insertLocation(QStringLiteral("Pivnice"));
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+
+        QVERIFY(controller.startBeerCheck(beerId, location));
+        QVERIFY(controller.isBeerCheck());
+        QVERIFY(controller.name().startsWith(QStringLiteral("Pivnice - ")));
+        QCOMPARE(db.currentSession()->address, QStringLiteral("Pivnice"));
+        QCOMPARE(db.setting(lastLocationKey()).value_or(QString()), QString::number(location));
+    }
+
+    void skippingAfterAnOkLeavesTheLastLocation()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 location = db.insertLocation(QStringLiteral("Pivnice"));
+
+        QVERIFY(controller.startStandardCheck(location));
+        QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(controller.newSession());
+        QVERIFY(controller.startStandardCheck()); // Skip
+        QCOMPARE(db.setting(lastLocationKey()).value_or(QString()), QString::number(location));
+        QVERIFY(db.currentSession()->address.isEmpty());
+    }
+
+    void startingWithAnUnknownLocationChangesNothing()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+
+        QVERIFY(!controller.startStandardCheck(12345));
+        QVERIFY(!controller.startBeerCheck(beerId, 12345));
+        QVERIFY(!controller.isStarted());
+        QCOMPARE(db.currentSession()->state, SessionState::New);
+        QVERIFY(!db.setting(lastLocationKey()));
+    }
+
+    void theChoiceOffersTheLastLocationOrTheFirstOne()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        LocationModel locations(&db);
+        QCOMPARE(locations.defaultLocationId(), -1); // no locations: no dialog
+
+        const qint64 zlaty = locations.add(QStringLiteral("Zlatý tygr"));
+        const qint64 fleku = locations.add(QStringLiteral("U Fleků"));
+        QCOMPARE(locations.defaultLocationId(), fleku); // never chosen: the first one of the (sorted) list
+
+        QVERIFY(controller.startStandardCheck(zlaty));
+        QCOMPARE(locations.defaultLocationId(), zlaty); // the last chosen one
+
+        QVERIFY(locations.remove(zlaty));
+        QCOMPARE(locations.defaultLocationId(), fleku); // deleted: the first one again
+        QVERIFY(locations.remove(fleku));
+        QCOMPARE(locations.defaultLocationId(), -1);
+    }
+
+    void theLastLocationSurvivesARestart()
+    {
+        qint64 location = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            db.insertLocation(QStringLiteral("A"));
+            location = db.insertLocation(QStringLiteral("B"));
+            QVERIFY(controller.startStandardCheck(location));
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        LocationModel locations(&db);
+        QCOMPARE(locations.defaultLocationId(), location);
     }
 
     void fullCycleNewStandardNewSession()
