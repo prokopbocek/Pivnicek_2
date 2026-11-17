@@ -22,6 +22,13 @@ BeerModel::BeerModel(Database *database, MenuItemModel *menuItems, QObject *pare
 
 qint64 BeerModel::defaultItemId() const
 {
+    // The beer chosen last, also when its session was deleted for having no beer
+    if (const std::optional<QString> stored = m_database->setting(lastBeerKey())) {
+        bool ok = false;
+        const qint64 id = stored->toLongLong(&ok);
+        if (ok && indexOfId(id) >= 0)
+            return id;
+    }
     std::optional<GuestCheck> check = m_database->currentCheck();
     std::optional<Guest> guest = check ? m_database->guest(check->guestId) : m_database->firstGuest();
     if (guest) {

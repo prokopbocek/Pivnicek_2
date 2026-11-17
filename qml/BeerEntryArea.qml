@@ -124,7 +124,7 @@ ColumnLayout {
             lastBeerAt: root.sessionController.lastBeerAt
             averageMinutes: root.sessionController.averageBeerMinutes
             Layout.preferredHeight: 104
-            Layout.preferredWidth: 104 * 64 / 80 // the proportions of the drawing
+            Layout.preferredWidth: 104 * 96 / 80 // the proportions of the drawing (the mug and the sun)
         }
 
         // The alcohol concentration (3.15)
@@ -183,7 +183,7 @@ ColumnLayout {
                 // No date part when it is today
                 return sober.toDateString() === new Date(soberTime.now).toDateString()
                     ? Qt.formatTime(sober, "HH:mm")
-                    : Qt.formatDateTime(sober, "yyyy-MM-dd HH:mm")
+                    : NumberFormat.dateTime(sober)
             }
 
             padding: 0

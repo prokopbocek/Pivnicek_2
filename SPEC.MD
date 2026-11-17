@@ -122,6 +122,9 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   diacritics (UTF-8 everywhere).
 - Numbers are formatted according to the active locale (e.g. Czech decimal comma: `4,7 %`), and decimal input
   must accept both `,` and `.`.
+- **Dates** *(milestone 29a)* are written `DD-MM-YYYY` in Czech and `YYYY-MM-DD` in English (date and time: `DD-MM-YYYY HH:mm`, with seconds in the
+  beer history). This holds for what the application generates (the default name of a session, the beer history, the sober time estimate); what
+  the user typed or what was stored earlier is not changed.
 
 ### 2.2 Copyright notice in every file
 
@@ -466,7 +469,7 @@ A beer check is a check of **one beer only**, with a counter that is shown as nu
 marks.
 
 1. **Choosing the beer.** When a beer check is started, the user selects a beer (a dialog with the items of the
-   category *beer*). **Default selection:** the last beer used in a beer check by this guest; if that is not
+   category *beer*). **Default selection:** the last beer used in a beer check by this guest; *(Phase 3: remembered in the setting `last_beer` when a beer check starts, because a session without a beer is deleted with its check, 3.11.1)*; if that is not
    available (never used, or the item was deleted), the **first beer** of the menu (menu order: by name). If the menu
    has no beer, the menu configuration screen opens with a new beer item. The beer is stored in the check as a
    snapshot (like entries).
@@ -711,6 +714,9 @@ check** (3.3) and has the **same size**, with these differences:
 - the state is a pure function (`fillState(elapsed, average)`, unit-tested) of the stored times, so it is right after a
   restart; the display is refreshed at the moment of the next change of the state (a timer of `A × 60 / 19` seconds at
   most), not every frame;
+- **[29a]** the glass is drawn like the beer icon of the item configuration (a mug with a handle, ribs and a foam cap), and a **sun** in its top right
+  corner shows the state as the weather: smiling with 8 rays when full, a straight mouth at the half, a frown when nearly empty, the rays going one by one,
+  a cloud under 50 %, a second one under about 35 %, rain under 30 % and lightning under 15 %;
 - the glass is a new vector drawing (own copyright) with a liquid area whose height is the state (an SVG with a clip, or a
   QML `Shape`); the contrast in both themes follows the rules of milestone 8; its accessible name tells the fill in
   percent.
@@ -882,6 +888,7 @@ Pivnicek_2/
 │  ├─ SelectionBar.qml, SelectableRow.qml    # [22] shared selection mode (checkboxes, cancel / select all / trash bin)
 │  ├─ LocationsScreen.qml, LocationDialog.qml, LocationChoiceDialog.qml   # [23, 24]
 │  ├─ BeerEntryArea.qml, BeerGlass.qml       # [27] the entry area of the beer check and its animated glass
+│  ├─ LoadingScreen.qml                      # [29a] the loading animation at start (beer level 20 % → 70 % → 100 %)
 │  ├─ BeerHistory.qml                        # [26] the folding list of the beer records
 ├─ resources/icons/          # SVG icons (+ settings, info, guest, sessions, standard check [12-17]; cancel, select all, trash bin, pin [22-23]; beer glass [27])
 ├─ resources/marks/          # [18, done] mark1.svg … mark5.svg: the five hand-drawn tally marks
@@ -1803,7 +1810,7 @@ time) against a hand calculation, the toggle by touch, the countdown, Czech and 
 - **Decisions:** `soberAt` is `-1` without beer records ("–") and the time of the calculation at 0 per mille ("Sober"); the one-second countdown is a QML `Timer` that runs only while the remaining time is visible and calls `refreshAlcohol()` when it reaches 0; the sober time control is excluded from the counting gesture (`isOnButton()`); the "–" is not a translatable text.
 - **Verified:** all 19 desktop tests pass (`tst_alcohol` new: 26 test results incl. the example of the document, 1.30937 ‰ with Watson and 0.97857 ‰ with the fallback factor; `tst_session` 2 new), `all_qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, English, a running check of 3 beers): `1.25 ‰` matches the hand calculation, a touch toggles date and time ↔ `HH:MM:SS`, the countdown ticks every second and equals 1.25 / 0.15 h. *Not tried on the emulator:* Czech, dark theme, landscape, the values right after adding a beer / after 5 minutes / after the whole average time (covered by unit tests), the "Sober" state, TalkBack.
 
-### Milestone 29 – Reminders of a missed beer
+### Milestone 29 – Reminders of a missed beer *(done)*
 
 Goal: 3.16.
 
@@ -1831,6 +1838,44 @@ after the third, a new beer cancels and restarts the series, the series is resch
 *Not verifiable on the emulator:* the behaviour of a real phone in a long Doze (milestone 30 / a real phone).
 
 **Acceptance:** 3.16 verified; Release packages pass `build.ps1 -CheckLicenses` with the one new permission.
+
+*Implementation Notes:*
+- **Files:** `src/reminderschedule.{h,cpp}` (pure: `dueTime()`, `dueCount()`, `pendingTimes()`, grace 0 → one notification), `src/notifier.{h,cpp}` (JNI; `schedule()`, `cancel()`, `requestPermission()`), `android/src/cz/prokopbocek/pivnicek2/ReminderReceiver.java` (alarms, channel "Reminders", notification, tap → launcher intent, permission request), `android/AndroidManifest.xml` (`POST_NOTIFICATIONS`, the receiver), `src/sessioncontroller.{h,cpp}` (`rescheduleReminders()` at every beer, beer taken back, guest edit, language change, session start / end and application start), `src/main.cpp`, `src/localization.{h,cpp}` (`languageApplied`), `qml/AboutScreen.qml`, `tools/qt-module-allowlist.txt`, `tests/tst_reminders.cpp`, `tests/tst_licensing.cpp`, `tests/tst_session.cpp`, `translations/*.ts`.
+- **`CMakeLists.txt`:** `src/reminderschedule.{h,cpp}`, `src/notifier.{h,cpp}`; `tests/CMakeLists.txt`: `tst_reminders`. New `QML_ELEMENT` type: `Notifier` (`QML_SINGLETON`).
+- **Verified:** all 20 desktop tests pass. On the emulator (Debug x86_64, API 37) with an average of 1 minute and a grace period of 1 minute: the permission dialog appears at the first beer, three alarms are scheduled (`Scheduled 3 reminder(s)`, the alarms are listed by `dumpsys alarm` as `RTC_WAKEUP … .ReminderReceiver`), the receiver posted a notification while the application was in the background (the channel `reminders` exists with a notification time equal to the alarm). *Not verified:* tapping the notification, the screen off, the pause after the third notification, a process kill with reminders pending (another process kept reinstalling the application on the same emulator during the test).
+- **Found when the author's test failed:** the `bin/Debug-android_x86_64` package that was tested had been built **before** the milestone (it contained neither the receiver nor `POST_NOTIFICATIONS`): the build of the interrupted session never finished. The package was rebuilt and the notifications work in it. After every milestone the package in `bin/` must be rebuilt (`build-x86_64.ps1`) before it is tested.
+
+### Milestone 29a – Polish from the author's test (`Docs/3.1_pivnicek_phase_3_polish.txt`) *(done)*
+
+Goal: the six remarks of the author after testing milestones 21–29. Done before milestone 30.
+
+1. **Dates by language.** Czech shows dates as `DD-MM-YYYY`, English as `YYYY-MM-DD` (`NumberFormat::formatDate()` / `formatDateTime()`, also
+   QML `NumberFormat.date()` / `dateTime()`): the default name of a session, the beer history and the sober time estimate. The history
+   follows a change of the language at once (`BeerHistoryModel::refreshTexts()`). The stored values stay ISO; a name that was already stored
+   is data and is not changed. *(Changes 2.1, 3.7, 3.14, 3.15.)*
+2. **The glass looks like the beer icon of the item configuration** (`beer.svg`): a mug with a handle, ribs in the beer and a foam cap whose
+   bubbles rise above the rim when it is full (`resources/icons/beer_glass.svg`, `qml/BeerGlass.qml`). *(Changes 3.14.)*
+3. **The menu and the memory of the last choice.** The pre-configured menu of 3.1 is created only on a database without any item
+   (decided in milestone 11), so a database that already had items before the first start of Phase 2 keeps its own items; a fresh
+   installation was checked on the emulator: all 12 items are there, large before small. The real defect found: the last beer was remembered
+   only through the beer check of the guest, and since milestone 21 a session without a beer is **deleted with its check**, so the choice
+   was forgotten. The beer chosen last is now stored in the setting `last_beer` when a beer check starts (`BeerModel::defaultItemId()` reads it
+   first). *(Changes 3.8 rule 1.)* **Open:** the author says "just 2 items": if that is the *Choose a beer* dialog, two is right (only beers);
+   if it is the Menu or the item picker, the database of that device has to be looked at.
+4. **The fold / unfold button of the beer history works** (`BeerHistory.qml`: the button had no action of its own and the handler of the
+   whole section did not reach it; now the button toggles and the section handler leaves its area out).
+5. **Loading animation** (`qml/LoadingScreen.qml`, over the whole window when the application starts): a beer level that starts at 20 % of
+   the screen and sloshes and bubbles for 1.5 s, jumps to 70 % and stays there for 2 s, then rises to the top in 1 s (4.5 s together), and
+   fades out. It takes the touches while it is shown. It is only decoration: nothing waits for it.
+6. **The sun in the beer mug** (top right corner of the glass): with a full mug it smiles and has 8 rays; as the beer goes the smile becomes a
+   straight line (at the half) and a frown, and the rays go one by one (symmetrically); under 50 % a cloud comes (darker as it empties), under
+   about 35 % a second cloud, under 30 % rain, under 15 % flashes of lightning. The animations run only while the glass is visible.
+   *(Changes 3.14: the glass.)*
+
+*Implementation Notes:*
+- **Files:** `src/numberformat.{h,cpp}`, `src/session.cpp`, `src/beerhistorymodel.{h,cpp}`, `src/main.cpp`, `src/beermodel.{h,cpp}` (`lastBeerKey()`), `src/sessioncontroller.cpp`, `qml/BeerGlass.qml`, `qml/BeerEntryArea.qml`, `qml/BeerHistory.qml`, `qml/LoadingScreen.qml`, `qml/Main.qml`, `resources/icons/beer_glass.svg`, `translations/*.ts`, `tests/tst_numberformat.cpp`, `tests/tst_session.cpp`, `tests/tst_beerrecord.cpp`.
+- **`CMakeLists.txt`:** `qml/LoadingScreen.qml`. New QML type `LoadingScreen` (no C++ `QML_ELEMENT`). `BeerGlass` now imports `QtQuick.Shapes` (Qt Quick Shapes is on the allow-list of 2.5.1).
+- **Verified:** all 20 desktop tests pass (new: `datesFollowTheLanguage`, `theDefaultNameOfASessionHasTheDateOfTheLanguage`, `theDefaultBeerSurvivesASessionThatWasDeletedForHavingNoBeer`; the date tests of `tst_session` / `tst_beerrecord` now set the English locale instead of relying on the locale of the machine), `all_qmllint` reports nothing for the new or changed files (the warnings of `Main.qml` and of older files are those of before). On the emulator (Debug x86_64, English): the loading animation (stages at 20 %, 70 %, 100 % seen in screenshots), the mug with the foam and the sun in the states "half" and "empty" (cloud, rain, lightning), the fold / unfold button in both directions. *Not tried:* Czech on the emulator, the dark theme and landscape for the new glass and the loading animation, the full and the frowning sun states in screenshots, TalkBack. The emulator database had been cleared (`pm clear`) for the test.
 
 ### Milestone 30 – Phase 3 polish and verification
 

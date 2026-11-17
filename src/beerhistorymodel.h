@@ -42,6 +42,8 @@ public:
 
     // Replaces all records; the times are in the order in which the beers were added (oldest first)
     void setTimes(const QList<qint64> &oldestFirst);
+    // The language changed: the texts of the records are formatted again
+    void refreshTexts();
     // A beer was added now
     void addNewest(qint64 msSinceEpoch);
     // The last beer was taken back; does nothing when there is no record

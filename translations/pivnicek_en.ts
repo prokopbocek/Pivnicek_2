@@ -179,7 +179,7 @@
 <context>
     <name>BeerGlass</name>
     <message>
-        <location filename="../qml/BeerGlass.qml" line="34"/>
+        <location filename="../qml/BeerGlass.qml" line="50"/>
         <source>Beer glass, %1 % full</source>
         <translation>Beer glass, %1 % full</translation>
     </message>
@@ -437,6 +437,14 @@ Entries already on the check stay there.</translation>
         <location filename="../qml/ItemPickerDialog.qml" line="71"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>LoadingScreen</name>
+    <message>
+        <location filename="../qml/LoadingScreen.qml" line="44"/>
+        <source>Loading</source>
+        <translation>Loading</translation>
     </message>
 </context>
 <context>

@@ -147,6 +147,7 @@ qt_add_qml_module(pivnicek
         qml/BeerCheckView.qml
         qml/BeerEntryArea.qml
         qml/BeerGlass.qml
+        qml/LoadingScreen.qml
         qml/BeerHistory.qml
         qml/TallyMarks.qml
     RESOURCES

@@ -156,7 +156,12 @@ private slots:
     void historyTextHasTheDateAndTheTimeWithSeconds()
     {
         const QDateTime time(QDate(2026, 11, 17), QTime(21, 5, 7)); // local time
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
         QCOMPARE(BeerHistoryModel::format(time.toMSecsSinceEpoch()), QStringLiteral("2026-11-17 21:05:07"));
+        // Czech: day first
+        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+        QCOMPARE(BeerHistoryModel::format(time.toMSecsSinceEpoch()), QStringLiteral("17-11-2026 21:05:07"));
+        QLocale::setDefault(QLocale::c());
     }
 
     void historyAddsAndRemovesTheNewest()

@@ -5,6 +5,7 @@
 
 #include "alcoholcalculator.h"
 #include "beerhistorymodel.h"
+#include "beermodel.h"
 #include "beerrecord.h"
 #include "checkmodel.h"
 #include "database.h"
@@ -193,9 +194,11 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
 
     if (!m_database->beginTransaction())
         return false;
-    // Only a chosen location is remembered; skipping it leaves the last one as it was
+    // Only a chosen location is remembered; skipping it leaves the last one as it was. The beer is remembered for the
+    // next beer check even when this session is deleted for having no beer.
     if (!m_database->updateSession(session) || !m_database->updateGuestCheck(check)
-        || (locationId >= 0 && !m_database->setSetting(lastLocationKey(), QString::number(locationId)))) {
+        || (locationId >= 0 && !m_database->setSetting(lastLocationKey(), QString::number(locationId)))
+        || (beer && !m_database->setSetting(lastBeerKey(), QString::number(beer->id)))) {
         m_database->rollbackTransaction();
         qWarning("Cannot start the session: %s", qPrintable(m_database->lastError()));
         return false;

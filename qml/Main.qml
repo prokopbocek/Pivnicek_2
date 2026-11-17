@@ -417,4 +417,12 @@ ApplicationWindow {
         confirmText: qsTr("Close session")
         onConfirmed: root.sessionController.newSession()
     }
+
+    // The loading animation over everything (the window, the app bar and the dialogs), only when the application starts
+    LoadingScreen {
+        parent: Overlay.overlay
+        anchors.fill: parent
+        z: 100
+        title: root.appName
+    }
 }

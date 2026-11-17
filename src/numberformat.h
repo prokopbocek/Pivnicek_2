@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <QDate>
+#include <QDateTime>
 #include <QLocale>
 #include <QObject>
 #include <QString>
@@ -38,6 +40,14 @@ public:
 
     // A time span as "HH:MM:SS" (hours may exceed 99); a negative span is 0
     Q_INVOKABLE static QString countdown(qint64 milliseconds);
+
+    // Dates in the language of the application: DD-MM-YYYY in Czech, YYYY-MM-DD otherwise. The time part is HH:mm
+    // (HH:mm:ss with seconds).
+    Q_INVOKABLE QString date(const QDate &date) const;
+    Q_INVOKABLE QString dateTime(const QDateTime &dateTime, bool seconds = false) const;
+    static QString dateFormat(const QLocale &locale = QLocale());
+    static QString formatDate(const QDate &date, const QLocale &locale = QLocale());
+    static QString formatDateTime(const QDateTime &dateTime, bool seconds, const QLocale &locale = QLocale());
 
     static QString format(double value, int maxDecimals, const QLocale &locale = QLocale());
 

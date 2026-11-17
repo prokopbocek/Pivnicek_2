@@ -104,7 +104,12 @@ class TstSession : public QObject
     Q_OBJECT
 
 private slots:
-    void init() { QVERIFY(m_dir.isValid()); m_path = m_dir.filePath(QStringLiteral("test.db")); }
+    void init()
+    {
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates)); // the default name has a date
+        QVERIFY(m_dir.isValid());
+        m_path = m_dir.filePath(QStringLiteral("test.db"));
+    }
     void cleanup() { QFile::remove(m_path); }
 
     // ---- the state machine ----
@@ -1148,6 +1153,43 @@ private slots:
         // when that item is deleted the first beer of the menu is offered again
         QVERIFY(items.removeItem(kozel));
         QCOMPARE(beers.defaultItemId(), budvar);
+    }
+
+    void theDefaultNameOfASessionHasTheDateOfTheLanguage()
+    {
+        const QDate date(2026, 11, 17);
+        QCOMPARE(Session::defaultName(date), QStringLiteral("2026-11-17"));
+        QCOMPARE(Session::defaultName(date, QStringLiteral("U Fleků")), QStringLiteral("U Fleků - 2026-11-17"));
+        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+        QCOMPARE(Session::defaultName(date), QStringLiteral("17-11-2026"));
+        QCOMPARE(Session::defaultName(date, QStringLiteral("U Fleků")), QStringLiteral("U Fleků - 17-11-2026"));
+    }
+
+    void theDefaultBeerSurvivesASessionThatWasDeletedForHavingNoBeer()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        BeerModel beers(&db, &items);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 large = items.addItem(ItemCategory::Beer, QStringLiteral("Pils Large"), QVariant(), 500, 4.7);
+        const qint64 small = items.addItem(ItemCategory::Beer, QStringLiteral("Pils Small"), QVariant(), 300, 4.7);
+        QCOMPARE(beers.defaultItemId(), large);
+
+        // the small beer is chosen but no beer is added, so the session is deleted with its check
+        QVERIFY(controller.startBeerCheck(small));
+        QVERIFY(controller.newSession());
+        QCOMPARE(beers.defaultItemId(), small);
+
+        // a standard check does not change the memory
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(controller.newSession());
+        QCOMPARE(beers.defaultItemId(), small);
+
+        // the item is deleted: the first beer again
+        QVERIFY(items.removeItem(small));
+        QCOMPARE(beers.defaultItemId(), large);
     }
 
     void aDeletedBeerDoesNotChangeTheRunningBeerCheck()

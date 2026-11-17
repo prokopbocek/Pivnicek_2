@@ -3,9 +3,11 @@
 
 #include "session.h"
 
+#include "numberformat.h"
+
 QString Session::defaultName(const QDate &date, const QString &location)
 {
-    const QString day = date.toString(QStringLiteral("yyyy-MM-dd"));
+    const QString day = NumberFormat::formatDate(date);
     return location.isEmpty() ? day : location + QStringLiteral(" - ") + day;
 }
 

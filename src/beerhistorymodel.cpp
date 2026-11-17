@@ -3,6 +3,8 @@
 
 #include "beerhistorymodel.h"
 
+#include "numberformat.h"
+
 #include <QDateTime>
 
 BeerHistoryModel::BeerHistoryModel(QObject *parent)
@@ -12,7 +14,7 @@ BeerHistoryModel::BeerHistoryModel(QObject *parent)
 
 QString BeerHistoryModel::format(qint64 msSinceEpoch)
 {
-    return QDateTime::fromMSecsSinceEpoch(msSinceEpoch).toString(QStringLiteral("yyyy-MM-dd HH:mm:ss"));
+    return NumberFormat::formatDateTime(QDateTime::fromMSecsSinceEpoch(msSinceEpoch), true);
 }
 
 int BeerHistoryModel::rowCount(const QModelIndex &parent) const
@@ -49,6 +51,13 @@ void BeerHistoryModel::setTimes(const QList<qint64> &oldestFirst)
     m_times.assign(oldestFirst.crbegin(), oldestFirst.crend());
     endResetModel();
     emit countChanged(); // the newest text may have changed even when the count did not
+}
+
+void BeerHistoryModel::refreshTexts()
+{
+    if (!m_times.isEmpty())
+        emit dataChanged(index(0), index(m_times.size() - 1), {TextRole});
+    emit countChanged();
 }
 
 void BeerHistoryModel::addNewest(qint64 msSinceEpoch)

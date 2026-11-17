@@ -61,6 +61,33 @@ QString NumberFormat::promille(double value) const
     return tr("%1 ‰").arg(plain.toString(std::max(value, 0.0), 'f', 2));
 }
 
+QString NumberFormat::date(const QDate &date) const
+{
+    return formatDate(date);
+}
+
+QString NumberFormat::dateTime(const QDateTime &dateTime, bool seconds) const
+{
+    return formatDateTime(dateTime, seconds);
+}
+
+QString NumberFormat::dateFormat(const QLocale &locale)
+{
+    return locale.language() == QLocale::Czech ? QStringLiteral("dd-MM-yyyy") : QStringLiteral("yyyy-MM-dd");
+}
+
+QString NumberFormat::formatDate(const QDate &date, const QLocale &locale)
+{
+    return date.isValid() ? date.toString(dateFormat(locale)) : QString();
+}
+
+QString NumberFormat::formatDateTime(const QDateTime &dateTime, bool seconds, const QLocale &locale)
+{
+    if (!dateTime.isValid())
+        return {};
+    return dateTime.toString(dateFormat(locale) + (seconds ? QStringLiteral(" HH:mm:ss") : QStringLiteral(" HH:mm")));
+}
+
 QString NumberFormat::countdown(qint64 milliseconds)
 {
     const qint64 seconds = std::max<qint64>(milliseconds, 0) / 1000;

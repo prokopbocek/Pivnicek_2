@@ -98,6 +98,21 @@ private slots:
         QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
         QCOMPARE(formatter.details(500, 4.7), QStringLiteral("500 ml · 4,7%"));
     }
+
+    void datesFollowTheLanguage()
+    {
+        const QDate date(2026, 11, 17);
+        const QDateTime time(date, QTime(9, 5, 7));
+        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+        QCOMPARE(NumberFormat::formatDate(date), QStringLiteral("17-11-2026"));
+        QCOMPARE(NumberFormat::formatDateTime(time, false), QStringLiteral("17-11-2026 09:05"));
+        QCOMPARE(NumberFormat::formatDateTime(time, true), QStringLiteral("17-11-2026 09:05:07"));
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        QCOMPARE(NumberFormat::formatDate(date), QStringLiteral("2026-11-17"));
+        QCOMPARE(NumberFormat::formatDateTime(time, true), QStringLiteral("2026-11-17 09:05:07"));
+        QCOMPARE(NumberFormat::formatDate(QDate()), QString());
+        QCOMPARE(NumberFormat::formatDateTime(QDateTime(), false), QString());
+    }
 };
 
 QTEST_GUILESS_MAIN(TstNumberFormat)

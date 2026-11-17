@@ -180,7 +180,7 @@
 <context>
     <name>BeerGlass</name>
     <message>
-        <location filename="../qml/BeerGlass.qml" line="34"/>
+        <location filename="../qml/BeerGlass.qml" line="50"/>
         <source>Beer glass, %1 % full</source>
         <translation>Sklenice piva, %1 % plná</translation>
     </message>
@@ -439,6 +439,14 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
         <location filename="../qml/ItemPickerDialog.qml" line="71"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
+    </message>
+</context>
+<context>
+    <name>LoadingScreen</name>
+    <message>
+        <location filename="../qml/LoadingScreen.qml" line="44"/>
+        <source>Loading</source>
+        <translation>Načítání</translation>
     </message>
 </context>
 <context>

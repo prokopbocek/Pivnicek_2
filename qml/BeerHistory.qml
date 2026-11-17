@@ -126,8 +126,10 @@ Pane {
         Accessible.ignored: true
     }
 
-    // Shows the state; the touch itself is taken by the handlers below, so the button has no action of its own
+    // The fold / unfold button; a touch on it is its own, the handler of the whole section below leaves it out
     ToolButton {
+        id: chevron
+
         anchors.right: parent.right
         anchors.top: parent.top
         width: Style.touchTarget
@@ -136,11 +138,15 @@ Pane {
         focusPolicy: Qt.NoFocus
         icon.source: root.unfolded ? Icons.expand : Icons.collapse
         Accessible.ignored: true
+        onClicked: root.toggle()
     }
 
     // A touch folds or unfolds
     TapHandler {
-        onTapped: root.toggle()
+        onTapped: eventPoint => {
+            if (!chevron.visible || !chevron.contains(chevron.mapFromItem(root, eventPoint.position)))
+                root.toggle()
+        }
     }
 
     // A swipe up unfolds (a folded list does not scroll); once unfolded, a list that scrolls takes the swipes itself
