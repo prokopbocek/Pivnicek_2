@@ -341,6 +341,236 @@ private slots:
         QCOMPARE(model.rowCount(), 0);
     }
 
+    // Milestone 22: the selection of the selection mode (SPEC.MD 3.11.3)
+    void nothingIsSelectedAtStart()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 1), CheckType::Standard);
+        SessionModel model(&db);
+        QCOMPARE(model.selectedCount(), 0);
+        QVERIFY(!model.allSelected());
+        QVERIFY(!model.data(model.index(0), SessionModel::SelectedRole).toBool());
+        QCOMPARE(model.roleNames().value(SessionModel::SelectedRole), QByteArray("selected"));
+        QCOMPARE(model.get(0).value(QStringLiteral("selected")).toBool(), false);
+    }
+
+    void toggleSelectsAndDeselectsARow()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Beer);
+        SessionModel model(&db);
+        QSignalSpy selection(&model, &SessionModel::selectionChanged);
+        QSignalSpy data(&model, &QAbstractItemModel::dataChanged);
+
+        model.toggle(1); // the long press: the pressed row is selected
+        QCOMPARE(model.selectedCount(), 1);
+        QVERIFY(!model.data(model.index(0), SessionModel::SelectedRole).toBool());
+        QVERIFY(model.data(model.index(1), SessionModel::SelectedRole).toBool());
+        QVERIFY(!model.allSelected());
+        QCOMPARE(selection.size(), 1);
+        QCOMPARE(data.size(), 1);
+        QCOMPARE(data.at(0).at(0).toModelIndex().row(), 1);
+
+        model.toggle(0);
+        QCOMPARE(model.selectedCount(), 2);
+        QVERIFY(model.allSelected());
+
+        model.toggle(1);
+        QCOMPARE(model.selectedCount(), 1);
+        QVERIFY(!model.allSelected());
+
+        // Rows out of range are ignored
+        model.toggle(-1);
+        model.toggle(2);
+        QCOMPARE(model.selectedCount(), 1);
+        QCOMPARE(selection.size(), 3);
+    }
+
+    void selectAllSelectsAndThenDeselectsAll()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        for (int i = 0; i < 4; ++i)
+            addClosedSession(db, QStringLiteral("S%1").arg(i), QDate(2026, 5, 1 + i), CheckType::Standard);
+        SessionModel model(&db);
+
+        model.toggle(2);
+        model.selectAll(); // some are selected: select all
+        QCOMPARE(model.selectedCount(), 4);
+        QVERIFY(model.allSelected());
+        for (int row = 0; row < 4; ++row)
+            QVERIFY(model.data(model.index(row), SessionModel::SelectedRole).toBool());
+
+        model.selectAll(); // all are selected: deselect all
+        QCOMPARE(model.selectedCount(), 0);
+        QVERIFY(!model.allSelected());
+
+        model.selectAll(); // none are selected: select all
+        QCOMPARE(model.selectedCount(), 4);
+
+        QSignalSpy selection(&model, &SessionModel::selectionChanged);
+        model.clearSelection();
+        QCOMPARE(model.selectedCount(), 0);
+        QCOMPARE(selection.size(), 1);
+        model.clearSelection(); // nothing changes: no signal
+        QCOMPARE(selection.size(), 1);
+    }
+
+    void selectAllOfAnEmptyListSelectsNothing()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        SessionModel model(&db);
+        model.selectAll();
+        QCOMPARE(model.selectedCount(), 0);
+        QVERIFY(!model.allSelected());
+        QVERIFY(!model.removeSelected());
+        QVERIFY(!model.removeAll());
+    }
+
+    void theSelectionSurvivesReSorting()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 older = addClosedSession(db, QStringLiteral("Older"), QDate(2026, 5, 1), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("Newer"), QDate(2026, 5, 2), CheckType::Standard);
+        SessionModel model(&db);
+        model.toggle(model.indexOfId(older));
+        QVERIFY(model.updateSession(older, QStringLiteral("Older"), QStringLiteral("2026-06-01"), QString()));
+        QCOMPARE(model.indexOfId(older), 0);
+        QVERIFY(model.data(model.index(0), SessionModel::SelectedRole).toBool());
+        QCOMPARE(model.selectedCount(), 1);
+    }
+
+    void removeSelectedDeletesTheSelectedSessionsWithTheirData()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 4), CheckType::Standard);
+        const qint64 goneA = addClosedSession(db, QStringLiteral("GoneA"), QDate(2026, 5, 3), CheckType::Standard);
+        const qint64 goneB = addClosedSession(db, QStringLiteral("GoneB"), QDate(2026, 5, 2), CheckType::Beer);
+        const qint64 keepToo = addClosedSession(db, QStringLiteral("KeepToo"), QDate(2026, 5, 1), CheckType::Standard);
+        const qint64 goneACheck = db.guestCheckOf(goneA, db.firstGuest()->id)->id;
+        QVERIFY(db.insertCheckEntry(goneACheck, entry(QStringLiteral("Budvar"), 2)) > 0);
+        const qint64 keepCheck = db.guestCheckOf(keep, db.firstGuest()->id)->id;
+        QVERIFY(db.insertCheckEntry(keepCheck, entry(QStringLiteral("Kozel"), 1)) > 0);
+
+        SessionModel model(&db);
+        model.toggle(model.indexOfId(goneA));
+        model.toggle(model.indexOfId(goneB));
+        QSignalSpy count(&model, &SessionModel::countChanged);
+        QVERIFY(model.removeSelected());
+        QCOMPARE(names(model), (QStringList{QStringLiteral("Keep"), QStringLiteral("KeepToo")}));
+        QVERIFY(count.size() >= 1);
+        QCOMPARE(model.selectedCount(), 0); // the selection is cleared by the deletion
+        QVERIFY(!model.data(model.index(0), SessionModel::SelectedRole).toBool());
+
+        // Cascade: the sessions, their checks and entries are gone, the others and the current session are not
+        QVERIFY(!db.session(goneA).has_value());
+        QVERIFY(!db.session(goneB).has_value());
+        QVERIFY(!db.guestCheck(goneACheck).has_value());
+        QVERIFY(db.checkEntries(goneACheck).isEmpty());
+        QVERIFY(db.session(keep).has_value());
+        QVERIFY(db.session(keepToo).has_value());
+        QCOMPARE(db.checkEntryCount(keepCheck), 1);
+        QVERIFY(db.currentSession().has_value());
+
+        // Nothing is selected any more: nothing happens
+        QVERIFY(!model.removeSelected());
+        QCOMPARE(model.rowCount(), 2);
+
+        // The deletion is stored
+        SessionModel reopened(&db);
+        QCOMPARE(names(reopened), (QStringList{QStringLiteral("Keep"), QStringLiteral("KeepToo")}));
+    }
+
+    void removeAllDeletesEveryClosedSession()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 first = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Beer);
+        const qint64 check = db.guestCheckOf(first, db.firstGuest()->id)->id;
+        QVERIFY(db.insertCheckEntry(check, entry(QStringLiteral("Kozel"), 1)) > 0);
+        const qint64 current = db.currentSession()->id;
+
+        SessionModel model(&db);
+        QSignalSpy count(&model, &SessionModel::countChanged);
+        QVERIFY(model.removeAll());
+        QCOMPARE(model.rowCount(), 0);
+        QCOMPARE(model.selectedCount(), 0);
+        QVERIFY(count.size() >= 1);
+        QVERIFY(db.closedSessions().isEmpty());
+        QVERIFY(db.checkEntries(check).isEmpty());
+        // The current session and the guest are untouched
+        QCOMPARE(db.currentSession()->id, current);
+        QVERIFY(db.firstGuest().has_value());
+
+        SessionModel reopened(&db);
+        QCOMPARE(reopened.rowCount(), 0);
+    }
+
+    void aDeletedSessionLeavesTheSelection()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 a = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
+        addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Standard);
+        SessionModel model(&db);
+        model.selectAll();
+        QVERIFY(model.removeSession(a));
+        QCOMPARE(model.selectedCount(), 1);
+        QVERIFY(model.allSelected());
+    }
+
+    void reloadKeepsOnlyListedSessionsSelected()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 1), CheckType::Standard);
+        SessionModel model(&db);
+        model.toggle(0);
+        model.reload();
+        QCOMPARE(model.selectedCount(), 1);
+        QVERIFY(db.removeSession(id));
+        model.reload();
+        QCOMPARE(model.selectedCount(), 0);
+        QVERIFY(!model.allSelected());
+    }
+
+    void selectingAndDeletingAmongTwoHundredSessions()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const int sessions = 200;
+        for (int i = 0; i < sessions; ++i) {
+            const CheckType type = i % 2 == 0 ? CheckType::Beer : CheckType::Standard;
+            QVERIFY(addClosedSession(db, QStringLiteral("Session %1").arg(i), QDate(2026, 1, 1).addDays(i), type) > 0);
+        }
+        SessionModel model(&db);
+
+        QElapsedTimer timer;
+        timer.start();
+        model.selectAll();
+        QCOMPARE(model.selectedCount(), sessions);
+        QVERIFY(model.allSelected());
+        model.selectAll();
+        QCOMPARE(model.selectedCount(), 0);
+        for (int row = 0; row < sessions; row += 2)
+            model.toggle(row);
+        QCOMPARE(model.selectedCount(), sessions / 2);
+        QVERIFY(model.removeSelected());
+        QCOMPARE(model.rowCount(), sessions / 2);
+        QVERIFY(model.removeAll());
+        QCOMPARE(model.rowCount(), 0);
+        QVERIFY(db.closedSessions().isEmpty());
+        qInfo() << "200 sessions: selecting and deleting took" << timer.elapsed() << "ms";
+        QVERIFY2(timer.elapsed() < 5000, "selecting and deleting 200 sessions is too slow");
+    }
+
     void closingTheCurrentSessionAddsItToTheList()
     {
         Database db(m_path);

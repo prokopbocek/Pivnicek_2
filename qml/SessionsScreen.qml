@@ -8,8 +8,9 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The sessions screen: the closed sessions, newest first. Tapping a row opens the session dialog.
-Page {
+// The sessions screen: the closed sessions, newest first. Tapping a row opens the session dialog; a long press starts
+// the selection mode (delete selected sessions), the button at the bottom deletes all of them.
+SelectionPage {
     id: root
 
     required property SessionModel sessionModel
@@ -17,10 +18,29 @@ Page {
     // The row of the session with the given id was tapped
     signal sessionRequested(int sessionId)
 
-    title: qsTr("Sessions")
+    normalTitle: qsTr("Sessions")
+    selectedCount: root.sessionModel ? root.sessionModel.selectedCount : 0
+    allSelected: root.sessionModel ? root.sessionModel.allSelected : false
 
     leftPadding: SafeArea.margins.left
     rightPadding: SafeArea.margins.right
+
+    onSelectAllRequested: root.sessionModel.selectAll()
+    onDeleteRequested: {
+        if (root.sessionModel.selectedCount > 0) {
+            deleteSelectedDialog.count = root.sessionModel.selectedCount
+            deleteSelectedDialog.open()
+        }
+    }
+    // Leaving the mode (cancel, Back, after a deletion) leaves no selection behind; the model outlives the screen
+    onSelectingChanged: {
+        if (!root.selecting)
+            root.sessionModel.clearSelection()
+    }
+    Component.onDestruction: {
+        if (root.sessionModel)
+            root.sessionModel.clearSelection()
+    }
 
     ListView {
         id: list
@@ -28,13 +48,15 @@ Page {
         anchors.fill: parent
         clip: true
         model: root.sessionModel
-        bottomMargin: SafeArea.margins.bottom
+        // The footer with the safe area is shown with the Clear all button
+        bottomMargin: clearAllBar.visible ? 0 : SafeArea.margins.bottom
 
         ScrollBar.vertical: ScrollBar {}
 
-        delegate: ItemDelegate {
+        delegate: SelectableRow {
             id: row
 
+            required property int index
             required property int sessionId
             required property string name
             required property date sessionDate
@@ -42,6 +64,7 @@ Page {
             required property bool beerCheck
             required property int count
             required property string beerName
+            required property bool selected
 
             // "12 × Pilsner Urquell Velký"; a beer check without a beer and a standard check give just the number
             readonly property string summary: beerCheck
@@ -54,13 +77,15 @@ Page {
             }
 
             width: ListView.view.width
-            leftPadding: 16
-            rightPadding: 16
-            // One element for a screen reader: the three lines and the tap (the labels are not read separately)
-            Accessible.role: Accessible.Button
-            Accessible.name: row.name + ", " + row.dateAndAddress + ", " + row.summary
-            Accessible.onPressAction: row.clicked()
-            onClicked: root.sessionRequested(sessionId)
+            selecting: root.selecting
+            checked: row.selected
+            accessibleText: row.name + ", " + row.dateAndAddress + ", " + row.summary
+            onActivated: root.sessionRequested(row.sessionId)
+            onLongPressed: {
+                root.selecting = true
+                root.sessionModel.toggle(row.index)
+            }
+            onToggleRequested: root.sessionModel.toggle(row.index)
 
             contentItem: ColumnLayout {
                 spacing: 0
@@ -106,5 +131,51 @@ Page {
         wrapMode: Text.Wrap
         horizontalAlignment: Text.AlignHCenter
         opacity: 0.7
+    }
+
+    // Hidden while the list is empty and while the selection mode is on
+    footer: Pane {
+        id: clearAllBar
+
+        visible: root.sessionModel.count > 0 && !root.selecting
+        leftPadding: 12 + SafeArea.margins.left
+        rightPadding: 12 + SafeArea.margins.right
+        bottomPadding: 12 + SafeArea.margins.bottom
+
+        Button {
+            width: parent.width
+            text: qsTr("Clear all")
+            implicitHeight: Style.touchTarget
+            onClicked: {
+                clearAllDialog.count = root.sessionModel.count
+                clearAllDialog.open()
+            }
+        }
+    }
+
+    // The number is kept while the dialog is open (the deletion changes the model before the dialog has closed)
+    ConfirmDialog {
+        id: deleteSelectedDialog
+
+        property int count: 0
+
+        title: qsTr("Delete sessions")
+        message: qsTr("Delete %n session(s) with their checks?", "", count)
+        confirmText: qsTr("Delete")
+        onConfirmed: {
+            if (root.sessionModel.removeSelected())
+                root.cancelSelection()
+        }
+    }
+
+    ConfirmDialog {
+        id: clearAllDialog
+
+        property int count: 0
+
+        title: qsTr("Clear all")
+        message: qsTr("Delete all %n closed session(s) with their checks?", "", count)
+        confirmText: qsTr("Delete all")
+        onConfirmed: root.sessionModel.removeAll()
     }
 }

@@ -45,6 +45,8 @@ QVariant SessionModel::data(const QModelIndex &index, int role) const
         return row.beer ? ItemData::toVariant(row.beer->volumeMl) : QVariant();
     case BeerAlcoholRole:
         return row.beer ? ItemData::toVariant(row.beer->alcohol) : QVariant();
+    case SelectedRole:
+        return m_selected.contains(row.session.id);
     default:
         return {};
     }
@@ -62,6 +64,7 @@ QHash<int, QByteArray> SessionModel::roleNames() const
         {BeerNameRole, "beerName"},
         {BeerVolumeMlRole, "beerVolumeMl"},
         {BeerAlcoholRole, "beerAlcohol"},
+        {SelectedRole, "selected"},
     };
 }
 
@@ -107,11 +110,114 @@ bool SessionModel::removeSession(qint64 id)
         qWarning("Cannot delete the session: %s", qPrintable(m_database->lastError()));
         return false;
     }
+    const bool wasSelected = m_selected.remove(id);
     beginRemoveRows({}, row, row);
     m_rows.removeAt(row);
     endRemoveRows();
     emit countChanged();
+    if (wasSelected)
+        emit selectionChanged();
     return true;
+}
+
+int SessionModel::selectedCount() const
+{
+    return static_cast<int>(m_selected.size());
+}
+
+bool SessionModel::allSelected() const
+{
+    return !m_rows.isEmpty() && m_selected.size() == m_rows.size();
+}
+
+void SessionModel::toggle(int row)
+{
+    if (row < 0 || row >= m_rows.size())
+        return;
+    const qint64 id = m_rows.at(row).session.id;
+    if (!m_selected.remove(id))
+        m_selected.insert(id);
+    emitSelectionChanged({row});
+}
+
+void SessionModel::selectAll()
+{
+    const bool deselect = allSelected();
+    QList<int> changed;
+    for (int row = 0; row < m_rows.size(); ++row) {
+        const qint64 id = m_rows.at(row).session.id;
+        if (deselect ? m_selected.remove(id) : !m_selected.contains(id))
+            changed.append(row);
+        if (!deselect)
+            m_selected.insert(id);
+    }
+    emitSelectionChanged(changed);
+}
+
+void SessionModel::clearSelection()
+{
+    QList<int> changed;
+    for (int row = 0; row < m_rows.size(); ++row) {
+        if (m_selected.contains(m_rows.at(row).session.id))
+            changed.append(row);
+    }
+    m_selected.clear();
+    emitSelectionChanged(changed);
+}
+
+bool SessionModel::removeSelected()
+{
+    QList<int> rows;
+    for (int row = 0; row < m_rows.size(); ++row) {
+        if (m_selected.contains(m_rows.at(row).session.id))
+            rows.append(row);
+    }
+    return !rows.isEmpty() && removeRows(rows);
+}
+
+bool SessionModel::removeAll()
+{
+    QList<int> rows;
+    for (int row = 0; row < m_rows.size(); ++row)
+        rows.append(row);
+    return !rows.isEmpty() && removeRows(rows);
+}
+
+bool SessionModel::removeRows(const QList<int> &rows)
+{
+    // One change: when a write fails nothing is deleted
+    if (!m_database->beginTransaction())
+        return false;
+    for (const int row : rows) {
+        if (!m_database->removeSession(m_rows.at(row).session.id)) {
+            qWarning("Cannot delete the sessions: %s", qPrintable(m_database->lastError()));
+            m_database->rollbackTransaction();
+            return false;
+        }
+    }
+    if (!m_database->commitTransaction()) {
+        m_database->rollbackTransaction();
+        return false;
+    }
+
+    for (auto it = rows.crbegin(); it != rows.crend(); ++it) {
+        m_selected.remove(m_rows.at(*it).session.id);
+        beginRemoveRows({}, *it, *it);
+        m_rows.removeAt(*it);
+        endRemoveRows();
+    }
+    emit countChanged();
+    emit selectionChanged();
+    return true;
+}
+
+void SessionModel::emitSelectionChanged(const QList<int> &changedRows)
+{
+    if (changedRows.isEmpty())
+        return;
+    for (const int row : changedRows)
+        emit dataChanged(index(row), index(row), {SelectedRole});
+    emit selectionChanged();
 }
 
 QVariantMap SessionModel::get(int row) const
@@ -163,10 +269,17 @@ void SessionModel::reload()
         rows.append(row);
     }
 
+    // Only sessions that are still listed can stay selected
+    QSet<qint64> ids;
+    for (const Row &row : rows)
+        ids.insert(row.session.id);
+    m_selected.intersect(ids);
+
     beginResetModel();
     m_rows = rows;
     endResetModel();
     emit countChanged();
+    emit selectionChanged();
 }
 
 bool SessionModel::newer(const Row &a, const Row &b)

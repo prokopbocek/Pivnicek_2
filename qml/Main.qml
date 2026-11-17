@@ -36,6 +36,9 @@ ApplicationWindow {
             Qt.callLater(() => stack.forceActiveFocus())
     }
 
+    // The current screen when it has a selection mode (Sessions), otherwise null
+    readonly property SelectionPage selectionPage: stack.currentItem as SelectionPage
+
     // Opens the menu configuration screen (if it is not open yet)
     function openMenuConfiguration() {
         if (stack.depth === 1)
@@ -88,7 +91,10 @@ ApplicationWindow {
 
     // Back from a screen: the item configuration dialog goes to the check screen, the others one level up
     function goBack() {
-        if (stack.depth > 1 && stack.currentItem && stack.currentItem.backGoesToCheck)
+        // The selection mode is left first (SPEC.MD 3.11.3)
+        if (root.selectionPage && root.selectionPage.selecting)
+            root.selectionPage.cancelSelection()
+        else if (stack.depth > 1 && stack.currentItem && stack.currentItem.backGoesToCheck)
             stack.pop(null)
         else if (stack.depth > 1)
             stack.pop()
@@ -128,6 +134,15 @@ ApplicationWindow {
                 elide: Text.ElideRight
                 leftPadding: stack.depth > 1 ? 0 : 16
                 Layout.fillWidth: true
+            }
+
+            SelectionBar {
+                visible: root.selectionPage !== null && root.selectionPage.selecting
+                allSelected: root.selectionPage !== null && root.selectionPage.allSelected
+                deleteEnabled: root.selectionPage !== null && root.selectionPage.selectedCount > 0
+                onCancelRequested: root.selectionPage.cancelSelection()
+                onSelectAllRequested: root.selectionPage.selectAllRequested()
+                onDeleteRequested: root.selectionPage.deleteRequested()
             }
 
             ToolButton {

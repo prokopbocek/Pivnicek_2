@@ -23,6 +23,8 @@ QtObject {
     readonly property url minus: "qrc:/qt/qml/Pivnicek/icons/minus.svg"
     readonly property url back: "qrc:/qt/qml/Pivnicek/icons/back.svg"
     readonly property url remove: "qrc:/qt/qml/Pivnicek/icons/delete.svg"
+    readonly property url cancel: "qrc:/qt/qml/Pivnicek/icons/cancel.svg"
+    readonly property url selectAll: "qrc:/qt/qml/Pivnicek/icons/selectall.svg"
 
     // The icon of an ItemCategory value
     function forCategory(category: int): url {

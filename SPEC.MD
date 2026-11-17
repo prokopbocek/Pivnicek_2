@@ -1581,7 +1581,7 @@ previous version.
 The milestones 21, 22 and 25 are independent of each other; 23 → 24 and 26 → 27 → 28 follow each other. **The release
 (milestone 20) is postponed until after milestone 30** (decided, Q27).
 
-### Milestone 21 – Empty sessions, item order, haptic feedback of the drawn beer
+### Milestone 21 – Empty sessions, item order, haptic feedback of the drawn beer *(done)*
 
 Goal: the three small changes of 3.11 (points 1, 4, 5).
 
@@ -1603,7 +1603,13 @@ picker and the beer selection. The haptic click is judged on a real phone (miles
 
 **Acceptance:** 3.11 points 1, 4, 5 verified in Czech and English; all earlier tests pass.
 
-### Milestone 22 – Selection mode and *Clear all* in the Sessions screen
+*Implementation Notes:*
+- **Files:** `src/sessioncontroller.{h,cpp}` (`newSession()` deletes an empty session instead of closing it, one transaction, no `sessionClosed`; `entryCount()`), `src/item.{h,cpp}` (size-word constants, `ItemData::splitSizeWord()`), `src/menuitemmodel.cpp` (`lessThan` – Q20), `src/haptics.{h,cpp}` (`tick()` → `confirm()`: `CONFIRM`, `KEYBOARD_TAP` before Android 11), `qml/BeerCheckView.qml` (the click comes when the swipe is accepted and at the "+" button).
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
+- **Tests:** `tst_session`, `tst_menuitemmodel`, `tst_menuseeder`, `tst_item`, `tst_sessionmodel` extended; all 15 desktop tests pass.
+- **Verified in the milestone 22 session:** the desktop tests and, on the emulator, that *New session* on a beer check without a beer leaves the Sessions list empty. *Not tried:* the haptic click (a real phone, milestone 30).
+
+### Milestone 22 – Selection mode and *Clear all* in the Sessions screen *(done)*
 
 Goal: 3.11 points 2 and 3, built as a reusable mechanism (milestone 23 uses it again).
 
@@ -1624,6 +1630,12 @@ remove all, selection cleared after a deletion and when leaving; 200 sessions. E
 back leaves the mode, a restart leaves no selection, dark theme, landscape.
 
 **Acceptance:** 3.11.2 and 3.11.3 verified for the Sessions screen.
+
+*Implementation Notes:*
+- **Files:** `src/sessionmodel.{h,cpp}` (role `selected`, properties `selectedCount` / `allSelected`, `toggle()`, `selectAll()`, `clearSelection()`, `removeSelected()`, `removeAll()` – one transaction, the selection is a set of session ids and survives re-sorting), `qml/SessionsScreen.qml`, `qml/Main.qml` (the `SelectionBar` in the application bar, `goBack()` leaves the selection mode first), `qml/Icons.qml`, `translations/*.ts`, `tests/tst_sessionmodel.cpp` (11 new tests, 200 sessions).
+- **`CMakeLists.txt`:** `qml/SelectionPage.qml`, `qml/SelectionBar.qml`, `qml/SelectableRow.qml` in the QML module; icons `cancel` and `selectall` (own drawings; the trash bin is the existing `delete.svg`). No new `QML_ELEMENT` types.
+- **Shared mechanism for milestone 23:** `SelectionPage` (the base page: `selecting`, `selectedCount`, `allSelected`, `selectAllRequested` / `deleteRequested`, `cancelSelection()`, the title "Selected: N"), `SelectionBar` (three icons), `SelectableRow` (long press, checkbox, accessibility). A screen derives from `SelectionPage`, binds the counts to its model and clears the selection when the mode ends and when the screen is destroyed. `SelectableRow` has `focusPolicy: Qt.NoFocus`, otherwise the Android Back key does not reach the `StackView` after a tap on a row.
+- **Verified:** all 15 desktop tests pass, `qmllint` reports nothing for the new files (the warnings of `Main.qml` were there before); on the emulator (Debug x86_64) in English and Czech: long press, taps, select all / deselect all, trash bin with the plural confirmation, *Clear all*, Back leaves the mode first, rows read as "selected / not selected" in the accessibility tree, a restart leaves no selection. *Not tried:* dark theme and landscape of the new controls, 200 sessions on the emulator (only in the unit test), TalkBack itself, the haptic feedback of the long press.
 
 ### Milestone 23 – Locations
 

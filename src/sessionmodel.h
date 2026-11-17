@@ -8,6 +8,7 @@
 
 #include <QAbstractListModel>
 #include <QList>
+#include <QSet>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -20,12 +21,17 @@ class Database;
 // number of beers of a beer check, the number of entries of a standard check (SPEC.MD 3.9). The name, the date and the
 // address can be edited and a session can be deleted with its check; the contents of a closed session cannot be changed
 // (question Q13). The session that is not closed is not listed.
+// The model also keeps the selection of the selection mode of the Sessions screen (SPEC.MD 3.11.3): a set of session ids
+// that is not stored anywhere and is gone with the model.
 class SessionModel : public QAbstractListModel
 {
     Q_OBJECT
     QML_ELEMENT
     QML_UNCREATABLE("Created in C++")
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+    Q_PROPERTY(int selectedCount READ selectedCount NOTIFY selectionChanged)
+    // True when every row is selected (never with an empty list)
+    Q_PROPERTY(bool allSelected READ allSelected NOTIFY selectionChanged)
 
 public:
     enum Role {
@@ -38,6 +44,7 @@ public:
         BeerNameRole,   // beer check: the name of the beer, empty when none was chosen
         BeerVolumeMlRole,
         BeerAlcoholRole,
+        SelectedRole,   // true while the row is selected
     };
     Q_ENUM(Role)
 
@@ -64,6 +71,20 @@ public:
     // Deletes the closed session with its check and entries
     Q_INVOKABLE bool removeSession(qint64 id);
 
+    // Selection (the rows are identified by the ids of the sessions, so a re-sorting does not lose it)
+    int selectedCount() const;
+    bool allSelected() const;
+    // Selects the row, or deselects it when it is selected. Does nothing for a row out of range.
+    Q_INVOKABLE void toggle(int row);
+    // Selects all rows; when all of them are selected already, deselects all of them
+    Q_INVOKABLE void selectAll();
+    Q_INVOKABLE void clearSelection();
+    // Deletes the selected sessions with their checks in one change (nothing is deleted when the write fails) and
+    // clears the selection. False when nothing is selected or the write failed.
+    Q_INVOKABLE bool removeSelected();
+    // Deletes all closed sessions with their checks in one change. False when there are none or the write failed.
+    Q_INVOKABLE bool removeAll();
+
     // The session at the given row as a map with the role names as keys (empty when out of range)
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE int indexOfId(qint64 id) const;
@@ -76,6 +97,7 @@ public:
 
 signals:
     void countChanged();
+    void selectionChanged();
 
 private:
     struct Row
@@ -89,6 +111,11 @@ private:
 
     static bool newer(const Row &a, const Row &b);
 
+    // Deletes the sessions at the given rows (ascending, valid) from the database and from the list
+    bool removeRows(const QList<int> &rows);
+    void emitSelectionChanged(const QList<int> &changedRows);
+
     Database *m_database;
     QList<Row> m_rows;
+    QSet<qint64> m_selected;
 };

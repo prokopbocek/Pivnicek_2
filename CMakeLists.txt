@@ -68,7 +68,7 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt guest)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt guest cancel selectall)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
@@ -117,6 +117,9 @@ qt_add_qml_module(pivnicek
         qml/SettingsScreen.qml
         qml/AboutScreen.qml
         qml/GuestDialog.qml
+        qml/SelectionPage.qml
+        qml/SelectionBar.qml
+        qml/SelectableRow.qml
         qml/SessionsScreen.qml
         qml/SessionDialog.qml
         qml/DatePickerDialog.qml
