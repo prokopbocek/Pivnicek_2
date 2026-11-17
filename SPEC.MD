@@ -1637,7 +1637,7 @@ back leaves the mode, a restart leaves no selection, dark theme, landscape.
 - **Shared mechanism for milestone 23:** `SelectionPage` (the base page: `selecting`, `selectedCount`, `allSelected`, `selectAllRequested` / `deleteRequested`, `cancelSelection()`, the title "Selected: N"), `SelectionBar` (three icons), `SelectableRow` (long press, checkbox, accessibility). A screen derives from `SelectionPage`, binds the counts to its model and clears the selection when the mode ends and when the screen is destroyed. `SelectableRow` has `focusPolicy: Qt.NoFocus`, otherwise the Android Back key does not reach the `StackView` after a tap on a row.
 - **Verified:** all 15 desktop tests pass, `qmllint` reports nothing for the new files (the warnings of `Main.qml` were there before); on the emulator (Debug x86_64) in English and Czech: long press, taps, select all / deselect all, trash bin with the plural confirmation, *Clear all*, Back leaves the mode first, rows read as "selected / not selected" in the accessibility tree, a restart leaves no selection. *Not tried:* dark theme and landscape of the new controls, 200 sessions on the emulator (only in the unit test), TalkBack itself, the haptic feedback of the long press.
 
-### Milestone 23 – Locations
+### Milestone 23 – Locations *(done)*
 
 Goal: 3.12 without the choice at the session start.
 
@@ -1656,6 +1656,12 @@ selection, Clear all, restart, Czech / English.
 
 **Acceptance:** 3.12 (the screen, the dialog, the menu entry, the selection) verified; the word *address* appears nowhere in
 the user interface.
+
+*Implementation Notes:*
+- **Files:** `src/location.h`, `src/locationmodel.{h,cpp}` (`LocationModel`: `validate`, `add`, `rename`, `remove`, `removeSelected`, `removeAll`), `src/selectablelistmodel.{h,cpp}` (the shared selection moved out of `SessionModel`, which now derives from it; role `address` → `location`), `src/database.{h,cpp}` (migration 3 → 4, table `location`, `locations()` / `insertLocation()` / `updateLocation()` / `removeLocation()`), `src/main.cpp`, `qml/LocationsScreen.qml`, `qml/LocationDialog.qml`, `qml/Main.qml` (menu entry below Sessions), `qml/SessionDialog.qml` and `qml/SessionsScreen.qml` (*Address* → *Location* / *Podnik*), `qml/Icons.qml`, `translations/*.ts`, `tests/tst_location.cpp`.
+- **`CMakeLists.txt`:** the new sources, `qml/LocationsScreen.qml`, `qml/LocationDialog.qml`, icon `pin` (own drawing); `tests/CMakeLists.txt`: `tst_location`. New `QML_ELEMENT` type: `LocationModel` (uncreatable); `SelectableListModel` is `QML_ANONYMOUS`.
+- **Decisions:** `LocationDialog` is a modal `Dialog` (OK is disabled while the name is empty or taken; the message appears under the field), placed in the upper part of the window so that the keyboard does not cover it; `LocationChoiceDialog` and `last_location` stay in milestone 24.
+- **Verified:** all 16 desktop tests pass (`tst_location`: 22 tests incl. migration 3 → 4 and 200 locations), `qmllint` reports nothing for the new or changed files; on the emulator (Debug x86_64, upgrade of an existing database) in English and Czech: add, duplicate (case-insensitive) rejected, rename (re-sorted, stored after a restart), long press, select all, trash bin with the plural confirmation, *Clear all*. *Not tried:* dark theme and landscape of the new screens, TalkBack.
 
 ### Milestone 24 – Choosing the location when a session starts
 

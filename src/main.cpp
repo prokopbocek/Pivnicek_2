@@ -12,6 +12,7 @@
 #include "database.h"
 #include "guesteditor.h"
 #include "localization.h"
+#include "locationmodel.h"
 #include "menuitemmodel.h"
 #include "menuseeder.h"
 #include "sessioncontroller.h"
@@ -65,6 +66,7 @@ int main(int argc, char *argv[])
     SessionController session(&database, &check);
     GuestEditor guestEditor(&database);
     SessionModel sessions(&database);
+    LocationModel locations(&database);
     QObject::connect(&session, &SessionController::sessionClosed, &sessions, &SessionModel::reload);
     QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
@@ -84,6 +86,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
         {QStringLiteral("guestEditor"), QVariant::fromValue(&guestEditor)},
         {QStringLiteral("sessionModel"), QVariant::fromValue(&sessions)},
+        {QStringLiteral("locationModel"), QVariant::fromValue(&locations)},
     });
     engine.loadFromModule("Pivnicek", "Main");
 

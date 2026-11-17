@@ -8,7 +8,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The session dialog: edits the name, the date and the address of a closed session, deletes it, and shows what was on
+// The session dialog: edits the name, the date and the location of a closed session, deletes it, and shows what was on
 // its check (read-only)
 Page {
     id: root
@@ -56,7 +56,7 @@ Page {
         beerAlcohol = session.beerAlcohol
         entries = sessionModel.entries(sessionId)
         nameField.text = session.name
-        addressField.text = session.address
+        locationField.text = session.location
         dateText = Qt.formatDate(session.sessionDate, "yyyy-MM-dd")
     }
 
@@ -69,7 +69,7 @@ Page {
         showErrors = true
         if (errors !== 0)
             return
-        if (sessionModel.updateSession(sessionId, nameField.text, dateText, addressField.text))
+        if (sessionModel.updateSession(sessionId, nameField.text, dateText, locationField.text))
             finished()
     }
 
@@ -97,7 +97,7 @@ Page {
                 Layout.fillWidth: true
                 Material.accent: root.invalid(SessionModel.NameInvalid) ? Material.Red : Material.Amber
                 EnterKey.type: Qt.EnterKeyNext
-                onAccepted: addressField.forceActiveFocus()
+                onAccepted: locationField.forceActiveFocus()
             }
             ErrorLabel {
                 shown: root.invalid(SessionModel.NameInvalid)
@@ -120,9 +120,9 @@ Page {
             }
 
             TextField {
-                id: addressField
+                id: locationField
 
-                placeholderText: qsTr("Address")
+                placeholderText: qsTr("Location")
                 Layout.fillWidth: true
                 EnterKey.type: Qt.EnterKeyDone
                 onAccepted: root.save()

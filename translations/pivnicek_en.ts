@@ -368,6 +368,105 @@ Entries already on the check stay there.</translation>
     </message>
 </context>
 <context>
+    <name>LocationDialog</name>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="49"/>
+        <source>New location</source>
+        <translation>New location</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="49"/>
+        <source>Rename location</source>
+        <translation>Rename location</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="62"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="73"/>
+        <source>A location with this name already exists.</source>
+        <translation>A location with this name already exists.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="74"/>
+        <source>Enter a name.</source>
+        <translation>Enter a name.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="85"/>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationDialog.qml" line="89"/>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+</context>
+<context>
+    <name>LocationsScreen</name>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="19"/>
+        <source>Locations</source>
+        <translation>Locations</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="92"/>
+        <source>No locations yet. Add the first one with the + button.</source>
+        <translation>No locations yet. Add the first one with the + button.</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="107"/>
+        <source>Add location</source>
+        <translation>Add location</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="125"/>
+        <location filename="../qml/LocationsScreen.qml" line="160"/>
+        <source>Clear all</source>
+        <translation>Clear all</translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="146"/>
+        <source>Delete locations</source>
+        <translation>Delete locations</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/LocationsScreen.qml" line="147"/>
+        <source>Delete %n location(s)?
+The sessions that used them are not changed.</source>
+        <translation>
+            <numerusform>Delete %n location?
+The sessions that used it are not changed.</numerusform>
+            <numerusform>Delete %n locations?
+The sessions that used them are not changed.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="148"/>
+        <source>Delete</source>
+        <translation>Delete</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/LocationsScreen.qml" line="161"/>
+        <source>Delete all %n location(s)?
+The sessions that used them are not changed.</source>
+        <translation>
+            <numerusform>Delete %n location?
+The sessions that used it are not changed.</numerusform>
+            <numerusform>Delete all %n locations?
+The sessions that used them are not changed.</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../qml/LocationsScreen.qml" line="162"/>
+        <source>Delete all</source>
+        <translation>Delete all</translation>
+    </message>
+</context>
+<context>
     <name>Main</name>
     <message>
         <location filename="../qml/Main.qml" line="18"/>
@@ -376,68 +475,73 @@ Entries already on the check stay there.</translation>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
-        <location filename="../qml/Main.qml" line="321"/>
-        <location filename="../qml/Main.qml" line="359"/>
+        <location filename="../qml/Main.qml" line="340"/>
+        <location filename="../qml/Main.qml" line="378"/>
         <source>New session</source>
         <translation>New session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="124"/>
+        <location filename="../qml/Main.qml" line="130"/>
         <source>Back</source>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="157"/>
+        <location filename="../qml/Main.qml" line="163"/>
         <source>Main menu</source>
         <translation>Main menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="168"/>
+        <location filename="../qml/Main.qml" line="174"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="173"/>
+        <location filename="../qml/Main.qml" line="179"/>
         <source>Guest</source>
         <translation>Guest</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="178"/>
+        <location filename="../qml/Main.qml" line="184"/>
         <source>Sessions</source>
         <translation>Sessions</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="183"/>
+        <location filename="../qml/Main.qml" line="189"/>
+        <source>Locations</source>
+        <translation>Locations</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="194"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="188"/>
+        <location filename="../qml/Main.qml" line="199"/>
         <source>About</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="360"/>
+        <location filename="../qml/Main.qml" line="379"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Close the current session and start a new one? A closed session cannot be re-opened.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="361"/>
+        <location filename="../qml/Main.qml" line="380"/>
         <source>Close session</source>
         <translation>Close session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="349"/>
+        <location filename="../qml/Main.qml" line="368"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="350"/>
+        <location filename="../qml/Main.qml" line="369"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="351"/>
+        <location filename="../qml/Main.qml" line="370"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
@@ -494,12 +598,12 @@ Entries already on the check stay there.</translation>
 <context>
     <name>SelectableRow</name>
     <message>
-        <location filename="../qml/SelectableRow.qml" line="36"/>
+        <location filename="../qml/SelectableRow.qml" line="37"/>
         <source>selected</source>
         <translation>selected</translation>
     </message>
     <message>
-        <location filename="../qml/SelectableRow.qml" line="36"/>
+        <location filename="../qml/SelectableRow.qml" line="37"/>
         <source>not selected</source>
         <translation>not selected</translation>
     </message>
@@ -569,8 +673,8 @@ Entries already on the check stay there.</translation>
     </message>
     <message>
         <location filename="../qml/SessionDialog.qml" line="125"/>
-        <source>Address</source>
-        <translation>Address</translation>
+        <source>Location</source>
+        <translation>Location</translation>
     </message>
     <message>
         <location filename="../qml/SessionDialog.qml" line="132"/>

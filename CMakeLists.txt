@@ -41,7 +41,12 @@ set(PIVNICEK_CORE_SOURCES
     src/sessioncontroller.h
     src/sessioncontroller.cpp
     src/sessionmodel.h
+    src/selectablelistmodel.h
+    src/selectablelistmodel.cpp
     src/sessionmodel.cpp
+    src/locationmodel.h
+    src/locationmodel.cpp
+    src/location.h
     src/menuseeder.h
     src/menuseeder.cpp
     src/appsettings.h
@@ -68,7 +73,7 @@ qt_add_executable(pivnicek
 )
 
 # Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
-set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt guest cancel selectall)
+set(PIVNICEK_ICONS beer drink food menu edit plus minus back delete settings info expand collapse receipt guest cancel selectall pin)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
     set(icon_file resources/icons/${icon}.svg)
@@ -121,6 +126,8 @@ qt_add_qml_module(pivnicek
         qml/SelectionBar.qml
         qml/SelectableRow.qml
         qml/SessionsScreen.qml
+        qml/LocationsScreen.qml
+        qml/LocationDialog.qml
         qml/SessionDialog.qml
         qml/DatePickerDialog.qml
         qml/BeerSelectionDialog.qml

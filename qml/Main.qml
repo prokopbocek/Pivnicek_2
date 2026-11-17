@@ -27,7 +27,7 @@ ApplicationWindow {
     required property SessionController sessionController
     required property GuestEditor guestEditor
     required property SessionModel sessionModel
-
+    required property LocationModel locationModel
 
     // The Android back button is delivered to the focused item. After a page with the focus is closed (or a
     // dialog) no item would have it any more and Back would leave the application, so give it back to the stack.
@@ -36,7 +36,7 @@ ApplicationWindow {
             Qt.callLater(() => stack.forceActiveFocus())
     }
 
-    // The current screen when it has a selection mode (Sessions), otherwise null
+    // The current screen when it has a selection mode (Sessions, Locations), otherwise null
     readonly property SelectionPage selectionPage: stack.currentItem as SelectionPage
 
     // Opens the menu configuration screen (if it is not open yet)
@@ -61,6 +61,12 @@ ApplicationWindow {
     function openSessions() {
         if (stack.depth === 1)
             stack.push(sessionsScreen)
+    }
+
+    // Opens the locations screen (from the check screen)
+    function openLocations() {
+        if (stack.depth === 1)
+            stack.push(locationsScreen)
     }
 
     // Opens the session dialog of the closed session with the given id (from the sessions screen)
@@ -180,6 +186,11 @@ ApplicationWindow {
                         onTriggered: root.openSessions()
                     }
                     MenuItem {
+                        text: qsTr("Locations")
+                        icon.source: Icons.pin
+                        onTriggered: root.openLocations()
+                    }
+                    MenuItem {
                         text: qsTr("Settings")
                         icon.source: Icons.settings
                         onTriggered: root.openSettings()
@@ -280,6 +291,14 @@ ApplicationWindow {
         SessionsScreen {
             sessionModel: root.sessionModel
             onSessionRequested: sessionId => root.openSession(sessionId)
+        }
+    }
+
+    Component {
+        id: locationsScreen
+
+        LocationsScreen {
+            locationModel: root.locationModel
         }
     }
 

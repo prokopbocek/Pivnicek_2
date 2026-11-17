@@ -1,0 +1,81 @@
+// Copyright (c) 2026 Prokop Bocek. All rights reserved.
+// This file was created by Prokop Bocek.
+
+#pragma once
+
+#include "location.h"
+#include "selectablelistmodel.h"
+
+#include <QCollator>
+#include <QList>
+#include <QVariantMap>
+#include <QtQmlIntegration/qqmlintegration.h>
+
+class Database;
+
+// The locations (SPEC.MD 3.12): the names of the pubs, sorted by name. A name is required and unique (case-insensitive).
+// Deleting or renaming a location never changes a session: the session keeps the location as text.
+// The selection of the selection mode of the Locations screen (SPEC.MD 3.11.3) is kept by the base class.
+class LocationModel : public SelectableListModel
+{
+    Q_OBJECT
+    QML_ELEMENT
+    QML_UNCREATABLE("Created in C++")
+    Q_PROPERTY(int count READ rowCount NOTIFY countChanged)
+
+public:
+    enum Role {
+        IdRole = Qt::UserRole + 1,
+        NameRole,
+    };
+    Q_ENUM(Role)
+
+    // Bit flags returned by validate()
+    enum InvalidField {
+        NameMissing = 1, // empty after trimming
+        NameTaken = 2,   // another location has this name (case-insensitive)
+    };
+    Q_ENUM(InvalidField)
+
+    explicit LocationModel(Database *database, QObject *parent = nullptr);
+
+    int rowCount(const QModelIndex &parent = {}) const override;
+    QVariant data(const QModelIndex &index, int role) const override;
+    QHash<int, QByteArray> roleNames() const override;
+
+    // Checks a name for a new location, or for the location with id `ignoredId` (to rename it: its own name is not a
+    // duplicate). Returns 0 when it is valid, otherwise the InvalidField flags.
+    Q_INVOKABLE int validate(const QString &name, qint64 ignoredId = -1) const;
+
+    // Adds a location. Returns its id, or -1 when the name is not valid or the database write failed.
+    Q_INVOKABLE qint64 add(const QString &name);
+    // Renames the location; false when the name is not valid, there is no such location or the write failed
+    Q_INVOKABLE bool rename(qint64 id, const QString &name);
+    Q_INVOKABLE bool remove(qint64 id);
+    // Deletes the selected locations in one change (nothing is deleted when the write fails) and clears the selection.
+    // False when nothing is selected or the write failed.
+    Q_INVOKABLE bool removeSelected();
+    // Deletes all locations in one change. False when there are none or the write failed.
+    Q_INVOKABLE bool removeAll();
+
+    // The location at the given row as a map with the role names as keys (empty when out of range)
+    Q_INVOKABLE QVariantMap get(int row) const;
+    Q_INVOKABLE int indexOfId(qint64 id) const;
+
+signals:
+    void countChanged();
+
+protected:
+    qint64 idAt(int row) const override;
+
+private:
+    bool lessThan(const Location &a, const Location &b) const;
+    // The row a location would have among the others, ignoring the row `ignoredRow`
+    int sortedRow(const Location &location, int ignoredRow = -1) const;
+    // Deletes the locations at the given rows (ascending, valid) from the database and from the list
+    bool removeRows(const QList<int> &rows);
+
+    Database *m_database;
+    QList<Location> m_locations;
+    QCollator m_collator;
+};

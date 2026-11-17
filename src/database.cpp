@@ -93,6 +93,10 @@ const QList<QStringList> &migrations()
             QStringLiteral("ALTER TABLE check_entry ADD COLUMN check_id INTEGER REFERENCES guest_check(id) ON DELETE CASCADE"),
             QStringLiteral("CREATE INDEX check_entry_check ON check_entry(check_id)"),
         },
+        // 3 -> 4: locations (SPEC.MD 3.12). session.address stays and holds the text of the location.
+        {
+            QStringLiteral("CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)"),
+        },
     };
     return steps;
 }
@@ -850,6 +854,60 @@ bool Database::setBeerCount(qint64 checkId, int count)
         return fail(query.lastError().text());
     if (query.numRowsAffected() != 1)
         return fail(QStringLiteral("Check %1 is not a beer check").arg(checkId));
+    return true;
+}
+
+QList<Location> Database::locations() const
+{
+    QList<Location> result;
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(QStringLiteral("SELECT id, name FROM location ORDER BY id"))) {
+        fail(query.lastError().text());
+        return result;
+    }
+    while (query.next()) {
+        Location location;
+        location.id = query.value(0).toLongLong();
+        location.name = query.value(1).toString();
+        result.append(location);
+    }
+    return result;
+}
+
+qint64 Database::insertLocation(const QString &name)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("INSERT INTO location (name) VALUES (?)"));
+    query.addBindValue(name);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.lastInsertId().toLongLong();
+}
+
+bool Database::updateLocation(const Location &location)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("UPDATE location SET name = ? WHERE id = ?"));
+    query.addBindValue(location.name);
+    query.addBindValue(location.id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Location %1 does not exist").arg(location.id));
+    return true;
+}
+
+bool Database::removeLocation(qint64 id)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("DELETE FROM location WHERE id = ?"));
+    query.addBindValue(id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Location %1 does not exist").arg(id));
     return true;
 }
 

@@ -60,7 +60,7 @@ SelectionPage {
             required property int sessionId
             required property string name
             required property date sessionDate
-            required property string address
+            required property string location
             required property bool beerCheck
             required property int count
             required property string beerName
@@ -71,15 +71,15 @@ SelectionPage {
                 ? (beerName !== "" ? count + " × " + beerName : qsTr("%n beer(s)", "", count))
                 : qsTr("%n entry(ies)", "", count)
             // "sobota 15. listopadu 2026 · U Fleků"
-            readonly property string dateAndAddress: {
+            readonly property string dateAndLocation: {
                 const date = sessionDate.toLocaleDateString(Qt.locale(), Locale.LongFormat)
-                return address !== "" ? date + " · " + address : date
+                return row.location !== "" ? date + " · " + row.location : date
             }
 
             width: ListView.view.width
             selecting: root.selecting
             checked: row.selected
-            accessibleText: row.name + ", " + row.dateAndAddress + ", " + row.summary
+            accessibleText: row.name + ", " + row.dateAndLocation + ", " + row.summary
             onActivated: root.sessionRequested(row.sessionId)
             onLongPressed: {
                 root.selecting = true
@@ -98,7 +98,7 @@ SelectionPage {
                     Accessible.ignored: true
                 }
                 Label {
-                    text: row.dateAndAddress
+                    text: row.dateAndLocation
                     font.pixelSize: 13
                     opacity: 0.7
                     elide: Text.ElideRight

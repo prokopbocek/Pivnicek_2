@@ -6,6 +6,7 @@
 #include "guest.h"
 #include "guestcheck.h"
 #include "item.h"
+#include "location.h"
 #include "session.h"
 
 #include <QList>
@@ -92,6 +93,13 @@ public:
     // The configured item of the last beer check of the guest (the one with the highest id that has a beer), or
     // nothing when the guest never had one or that item was deleted.
     std::optional<MenuItemData> lastBeer(qint64 guestId) const;
+
+    // Locations (by id). Returns the new id, or -1 on failure
+    QList<Location> locations() const;
+    qint64 insertLocation(const QString &name);
+    bool updateLocation(const Location &location);
+    // Deletes only the location: the sessions keep its name as their text
+    bool removeLocation(qint64 id);
 
     // Key / value settings
     std::optional<QString> setting(const QString &key) const;

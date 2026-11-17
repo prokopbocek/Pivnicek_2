@@ -234,7 +234,7 @@ private slots:
                                         QStringLiteral(" U Fleků, Praha ")));
             QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), QStringLiteral("New name"));
             QCOMPARE(model.data(model.index(0), SessionModel::DateRole).toDate(), QDate(2026, 6, 2));
-            QCOMPARE(model.data(model.index(0), SessionModel::AddressRole).toString(), QStringLiteral("U Fleků, Praha"));
+            QCOMPARE(model.data(model.index(0), SessionModel::LocationRole).toString(), QStringLiteral("U Fleků, Praha"));
         }
         // After a restart
         Database db(m_path);
@@ -243,7 +243,7 @@ private slots:
         QCOMPARE(model.rowCount(), 1);
         QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), QStringLiteral("New name"));
         QCOMPARE(model.data(model.index(0), SessionModel::DateRole).toDate(), QDate(2026, 6, 2));
-        QCOMPARE(model.data(model.index(0), SessionModel::AddressRole).toString(), QStringLiteral("U Fleků, Praha"));
+        QCOMPARE(model.data(model.index(0), SessionModel::LocationRole).toString(), QStringLiteral("U Fleků, Praha"));
         QCOMPARE(db.session(id)->state, SessionState::Closed); // the state and the check are not touched
         QVERIFY(db.guestCheckOf(id, db.firstGuest()->id).has_value());
     }
@@ -256,7 +256,7 @@ private slots:
         SessionModel model(&db);
         QVERIFY(model.updateSession(id, QStringLiteral("S"), QStringLiteral("2026-05-01"), QStringLiteral("Pub")));
         QVERIFY(model.updateSession(id, QStringLiteral("S"), QStringLiteral("2026-05-01"), QStringLiteral("  ")));
-        QCOMPARE(model.data(model.index(0), SessionModel::AddressRole).toString(), QString());
+        QCOMPARE(model.data(model.index(0), SessionModel::LocationRole).toString(), QString());
         QCOMPARE(db.session(id)->address, QString());
     }
 
