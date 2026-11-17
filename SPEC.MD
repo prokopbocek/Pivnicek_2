@@ -22,6 +22,11 @@ The work is divided into two phases:
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
+- **Phase 3** (milestones 21–30, see section 5; planned): management of closed sessions (selection mode, *Clear all*),
+  **locations** of the pub, a reworked guest dialog, and the "advanced beer functionality" of the beer check: beer
+  history, average beer consumption time, an animated glass, the alcohol concentration and sober time estimate, and
+  reminders of a missed beer. Its requirements come from the author's document `Docs/3.0_Pivnicek_phase_3.txt`, which is
+  merged into this specification (sections 3.11–3.16).
 
 The terminology of section 2.4 is used throughout this document (the text of the finished milestones 0–8 uses the
 earlier names; section 2.4 maps them).
@@ -173,7 +178,13 @@ the author's Phase 2 document.
 | **Check** | A runtime entity representing a real check in a pub. There are two types: **standard check** (the current functionality: multiple entries, each with a counter) and **beer check** (one beer only, advanced beer functionality, see 3.8). |
 | **Entry** | A runtime entity: an instance of an item on a check (with a counter). |
 | **Guest** | A configuration entity representing the owner of a check; it belongs to a session. At least one guest exists implicitly in the system. A guest can have one or more checks of one or both types. |
-| **Session** | A runtime entity representing a whole event in the pub, like one evening; it can consist of one or more guests. It has a **date**, an optional **address** and a **name**. At least one active session exists implicitly in the system (see below). |
+| **Session** | A runtime entity representing a whole event in the pub, like one evening; it can consist of one or more guests. It has a **date**, an optional **location** and a **name**. At least one active session exists implicitly in the system (see below). |
+| **Location** *(Phase 3; Czech: **Podnik**)* | A configuration entity: the name of a pub (or another place). It replaces the term *address* of Phase 2 everywhere in the user interface (3.12). The location of a session is stored as text, so editing or deleting a location never changes an existing session. |
+| **Beer record** *(Phase 3)* | A runtime entity: the date and time at which one beer was added to a beer check (3.14). |
+| **Alcohol concentration** *(Phase 3; Czech: hladina alkoholu)* | The estimated amount of alcohol in the blood of the guest, in **per mille (‰)** (3.15). |
+| **Sober time estimate** *(Phase 3; Czech: odhad vystřízlivění)* | The time needed to get sober if the guest stops drinking right now (3.15). |
+| **Average beer consumption time** *(Phase 3; Czech: průměrná doba vypití piva)* | The average time between two beer additions for a particular guest, in minutes (3.14). |
+| **Beer grace period** *(Phase 3; Czech: tolerance pro přidání piva)* | If *last beer record time + average beer consumption time + beer grace period* elapses, the guest is notified that a beer has probably been forgotten (3.16). |
 
 **Session states.**
 
@@ -286,6 +297,8 @@ These were found while turning the free licence into rules; they are included in
 
 Sections 3.1–3.6 describe the application as it is after milestones 9–13 (Phase 1 behaviour plus the changes of the
 Phase 2 document); sections 3.7–3.9 describe the guest / session / beer check functionality of milestones 14–19.
+Sections 3.11–3.16 describe the changes of **Phase 3** (milestones 21–30, planned); where they change something in
+3.1–3.10, the older text carries a note **[Phase 3: …]**.
 Changes to the behaviour implemented in milestones 0–8 are marked **[changed]**, new functionality **[new]**.
 
 ### 3.1 Categories and items
@@ -325,6 +338,9 @@ back).
 | food  | Hamburger             | –      | –     | Hamburger |
 
 *(The document spells the beer "Plisner"; the brand is spelled "Pilsner", which is used here: question Q2.)*
+
+**[Phase 3: order of the sizes.]** In every list of items (the menu configuration screen, the item picker, the beer
+selection) the **large variant precedes the small variant** of the same name (3.11, question Q20).
 
 ### 3.2 Menu configuration screen and item configuration dialog
 
@@ -374,6 +390,7 @@ appears when its milestone is implemented):
 | **About** / O aplikaci  | info | About screen (3.6) | 13 |
 | **Guest** / Host        | person | guest dialog (3.9) | 16 |
 | **Sessions** / Posezení | list / history | list of closed sessions (3.9) | 17 |
+| **Locations** / Podniky *(Phase 3)* | pin | list of locations (3.12); **below Sessions** | 23 |
 
 *(The Czech word for "session" was confirmed by the author; question Q9.)* The accessible name of the hamburger button is
 "Main menu" / "Hlavní nabídka".
@@ -437,6 +454,7 @@ several guests / checks per session, but the user interface offers only one.
   and creates a new session in the new session state**. (It asks for a confirmation, question Q10; it is not shown
   in the new session state, where there is nothing to close.) Nothing is deleted: the closed session, its check and
   its entries are kept (3.9).
+  **[Phase 3: a session without any entry is not kept; see 3.11.]**
 - **Closed sessions** are listed in the Sessions screen (3.9), where they can be edited or deleted.
 - **Upgrade from Phase 1:** the entries of the existing check are kept: they become the standard check of an active
   session (named by the date of the upgrade). If the old check is empty, the application starts in the new session
@@ -481,6 +499,7 @@ marks.
 6. **Advanced beer functionality** is announced in the Phase 2 document but not defined (the guest's age, gender and
    weight suggest an estimate of the alcohol in the blood). It is **out of scope** for now (question Q15); the data
    is stored so that it can be added later.
+   **[Phase 3: it is now in scope, see 3.14–3.16. The top of the beer check screen is reworked into an entry area (3.14).]**
 
 ### 3.9 Guest dialog and closed sessions [new, Phase 2]
 
@@ -493,11 +512,14 @@ marks.
 | Gender | *not specified* (default) / *male* / *female* / *other* |
 | Weight | kg, decimal 1–500, **may be empty**; a decimal comma and a decimal point are both accepted |
 
+**[Phase 3: the guest dialog is reworked, see 3.13: new fields, defaults, new ranges.]**
+
 **Sessions screen** (main menu → *Sessions*): the list of **closed sessions**, newest first. A row shows the name,
 the date, the address (if any) and a short summary (beer check: "12 × Pilsner Urquell Velký"; standard check: the
 number of entries). Tapping a row opens the **session dialog**, where the user can **edit** the name, the date and
 the address, or **delete** the session (with a confirmation; the check and its entries are deleted with it). The
 contents of a closed session are not editable (question Q13).
+**[Phase 3: *address* is called *location*; the list gets a selection mode and a *Clear all* button, see 3.11.]**
 
 ### 3.10 Persistence
 
@@ -556,6 +578,217 @@ CREATE TABLE guest_check (
 -- check_entry gets: check_id INTEGER REFERENCES guest_check(id) ON DELETE CASCADE
 ```
 
+- **Planned for Phase 3** (sketch; each migration is added by the milestone named in the comment, 3.11–3.16):
+
+```sql
+-- version 4 (milestone 23): locations. session.address stays as it is and holds the location text (the UI calls it Location)
+CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
+-- setting 'last_location' = id of the location chosen last (milestone 24)
+
+-- version 5 (milestone 25): the new guest fields; the old rows are brought into the new ranges (3.13)
+ALTER TABLE guest ADD COLUMN height_cm INTEGER;
+ALTER TABLE guest ADD COLUMN avg_beer_minutes REAL;     -- average beer consumption time; the current value (3.14)
+ALTER TABLE guest ADD COLUMN beer_grace_minutes INTEGER;
+-- UPDATE: gender not in (1, 2) -> 1; age / weight / height / the two times: NULL or outside the range -> the default
+
+-- version 6 (milestone 26): the beer history
+CREATE TABLE beer_record (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    check_id INTEGER NOT NULL REFERENCES guest_check(id) ON DELETE CASCADE,
+    added_at INTEGER NOT NULL,                  -- milliseconds since the epoch, UTC (time zone and DST safe)
+    avg_before_minutes REAL NOT NULL);          -- the average consumption time before this beer; taking the beer back restores it
+-- the reminders (3.16) need no table: their times are computed from the last record, the average and the grace period
+```
+
+Existing beer checks (Phase 2) have a `beer_count` but no records; they get none (3.14 describes what is shown).
+
+### 3.11 Sessions: empty sessions, selection mode, item order [new, Phase 3]
+
+Requirements from `Docs/3.0_Pivnicek_phase_3.txt`, "Changes to current behavior". The numbers of the questions that
+interpret them are given in brackets.
+
+1. **A session without any entry is not saved** when *New session* is pressed. "Without any entry" means: a standard
+   check with no entry (row), or a beer check with no beer (Q19). Such a session is **deleted** (with its check) instead
+   of being closed, and a fresh session in the *new session* state is created as usual. The confirmation of *New
+   session* (Q10) is still asked. It does not count as the "last used location" (3.12) either. **[changes 3.7: "Nothing
+   is deleted".]**
+2. **Clear all** button at the bottom of the Sessions screen: after a confirmation it deletes **all closed sessions**
+   (with their checks and entries). It is hidden while the list is empty and while the selection mode is on.
+3. **Selection mode** (Sessions screen; the Locations screen of 3.12 works the same way, so the mechanism is one shared
+   component):
+   - a **long press** on a row starts the selection mode; the pressed row is **selected by default**;
+   - **checkboxes** appear on the **right side** of every row; in the selection mode a tap on a row toggles its checkbox
+     (it does not open the session dialog);
+   - three icons appear at the **top right of the application bar**: **cancel** (leaves the selection mode, nothing is
+     deleted), **select all** and **trash bin**; the Android back button also leaves the selection mode (Q21);
+   - **select all** *selects* all rows, and when all rows are already selected it *deselects* all of them
+     (the author's text says "deselect" twice; this is the obvious intention). Leaving the mode is only by *cancel*, back,
+     or after a deletion;
+   - **trash bin** deletes the selected rows after a confirmation that names their number ("Delete 3 sessions?", with
+     Czech plural forms); it is disabled while nothing is selected. After the deletion the selection mode ends;
+   - the title of the bar shows the number of selected rows while the mode is on.
+4. **Big before small.** In all lists of items the large variant of the same name precedes the small variant (3.1).
+   Rule (Q20): items are sorted by category, then by the **name without a trailing size word**, then **large before
+   small**, then by the rest of the name; the size words are *Velký / Velká / Large* (large) and *Malý / Malá / Small*
+   (small), compared case-insensitively. Items that carry no size word are sorted as before (by name). The default beer
+   of 3.8 ("the first beer of the menu") follows this order.
+5. **Haptic feedback when a beer is added by drawing a bar.** `Haptics.tick()` is called by `BeerCheckView.countBeer()`
+   since milestone 18 but was never tried on a phone. The feedback must come **at the moment the beer is accepted**
+   (when the finger is lifted and the line appears, not after the 0.25 s fade) and must be perceptible: a short click of
+   the standard constant `CONFIRM` / `VIRTUAL_KEY` (Android 11+, else `KEYBOARD_TAP`) instead of a weak tick. It is also
+   given by the "+" button. Not testable with `adb`; judged on a real phone (milestone 30 / 20).
+
+### 3.12 Locations [new, Phase 3]
+
+- **Terminology:** *address* of a session becomes **Location** (Czech: **Podnik**) in all texts: the session dialog, the
+  Sessions list, accessibility texts. The database column `session.address` is kept (3.10).
+- **Main menu entry "Locations" / "Podniky"** (pin icon), **below "Sessions"**.
+- **Locations screen:** a list of the locations (sorted by name) with a **"+" button** at its end, like the menu
+  configuration screen. The "+" opens a **dialog with a text field for the name** and the buttons **OK** and **Cancel**.
+  A tap on a location opens the same dialog to rename it (Q21). The name is required (trimmed, not empty) and must be
+  unique (case-insensitive); the message is localized.
+- At the bottom: a **Clear all** button (confirmation; hidden while the list is empty or the selection mode is on) and
+  the **selection mode** of 3.11 (long press, checkboxes, cancel / select all / trash bin) for deleting selected
+  locations. Deleting a location never changes the sessions that used it.
+- **Choosing the location when a session starts.** After the user chooses the check type (standard or beer) **and there
+  is at least one location**, a dialog with the locations appears (a radio list) with the buttons **OK** and **Skip**:
+  - the **last used location** is selected by default (the one chosen by the previous session start; the setting
+    `last_location`); if there is none or it was deleted, the **first location** of the list;
+  - **OK** → the session gets that location (stored in `session.address`) and its **name becomes
+    `<Location> - <Date>`**, the date being `yyyy-mm-dd` as in 3.7 (example: `U Fleků - 2026-11-17`);
+  - **Skip** → no location; the name is the date only, as before;
+  - with **no location** configured the dialog is not shown;
+  - the **Back** button / tapping outside cancels the start: the check screen stays in the *new session* state (Q21);
+  - for a beer check the order is **type → location → beer selection** (3.8 rule 1).
+- A location chosen at the start can be changed later in the session dialog of the closed session (a text field, as
+  before).
+
+### 3.13 Guest dialog [changed, Phase 3]
+
+The guest dialog (3.9) is **pre-filled** and gets new fields. The fields, defaults and ranges:
+
+| Field | Default | Range | Notes |
+|-------|---------|-------|-------|
+| Name | "Guest" / "Host" | not empty | as before |
+| Gender | male | male / female | **two radio buttons** (the values *not specified* and *other* disappear; existing guests with those values become *male*) |
+| Age | 35 | 18 – 100 years | whole number |
+| Weight | 75 kg | 40 – 400 kg | decimal comma and point |
+| **Height** *(new)* | 180 cm | 140 – 220 cm | whole number |
+| **Beer grace period** *(new)* | 10 minutes | 10 – 1000 minutes | whole number (3.16) |
+| **Average beer consumption time** *(new)* | 30 minutes | 1 – 1000 minutes | whole number; it shows the **current** value, which is recalculated while beers are added (3.14); a value typed here **overrides** it |
+
+- **A value that does not pass the check when the dialog is confirmed is replaced by its default** (an empty or
+  non-numeric field counts as not passing; there is no error text and no blocking). The dialog then stays open and shows the
+  replaced values with the info line "Values out of range were reset to the defaults." so that the user sees what happened;
+  pressing *Save* again leaves it (Q22).
+- **Upgrade:** a guest saved by Phase 2 keeps every value that is inside the new range; every other value (empty, out of
+  range) becomes the default (migration 5, 3.10).
+- The age and the weight now matter: together with the gender and the height they are the inputs of the alcohol
+  concentration (3.15).
+
+### 3.14 Beer check: entry area, beer history, average consumption time, glass [new, Phase 3]
+
+**Entry area (the top of the beer check screen).** It is reworked so that it looks like an **entry of the standard
+check** (3.3) and has the **same size**, with these differences:
+
+- **Row 1:** the **"−" button** (which was missing), the name of the beer with its volume and alcohol as secondary text,
+  the **counter** and the "+" button, exactly like `EntryRow`; **without the category icon**. The "−" removes the last
+  beer (and its beer record) after the same confirmation as the long press on the counter (Q12); at counter 0 it is
+  disabled (the beer is chosen once; it is not removed like an entry). The former big counter is replaced by the counter
+  of the row. The tally area below stays as in 3.8 and takes the rest of the screen.
+- **Row 2:** three parts, from left to right:
+  - on the **left the big beer glass**, bigger than the icon of a normal entry, which is **animated** (below);
+  - in the **middle the alcohol concentration** in ‰ with its sign, e.g. `0,45 ‰` (3.15);
+  - on the **right the sober time estimate** (3.15).
+- In landscape the area is on the left as before (3.8 / milestone 19).
+
+**The glass.** A beer glass whose content has **20 states**, `0` (empty) … `19` (full):
+
+- when a beer is added the glass is **full** (19); it **empties as time passes** according to the average beer
+  consumption time *A* and the time *t* since the last beer record: `state = round(19 × (1 − min(t / A, 1)))`, so it is
+  empty after *A*; with no beer record yet (or a Phase 2 check without records) it is **empty**;
+- the state is a pure function (`fillState(elapsed, average)`, unit-tested) of the stored times, so it is right after a
+  restart; the display is refreshed at the moment of the next change of the state (a timer of `A × 60 / 19` seconds at
+  most), not every frame;
+- the glass is a new vector drawing (own copyright) with a liquid area whose height is the state (an SVG with a clip, or a
+  QML `Shape`); the contrast in both themes follows the rules of milestone 8; its accessible name tells the fill in
+  percent.
+
+**Beer history** (a section at the **bottom** of the beer check screen):
+
+- a list of the **date and time records** (`yyyy-mm-dd HH:mm:ss`, newest first), one per added beer (also from the "+"
+  button); **only the last record is shown** while the section is folded;
+- **touch or a swipe up** unfolds it **up to the middle of the screen**, showing all records (with a scroll bar when
+  they do not fit); **touch or a swipe down** folds it back. A swipe down inside the unfolded list scrolls the list when
+  it is not at its top, and folds the section when it is (Q25); the section is **not** part of the area of the
+  counting gesture (3.8 rule 4), so these swipes never count a beer;
+- taking a beer back (the "−" button, the long press) deletes the last record;
+- a Phase 2 check that has beers but no records shows an empty history, and the glass and 3.15 treat it as having no
+  time information.
+
+**Average beer consumption time** (per guest, in minutes; `guest.avg_beer_minutes`; Q23):
+
+- the value of the guest dialog (3.13, default 30) is the starting value *A₀*;
+- **1st beer** of a check: the average is *A₀*; **2nd beer:** `A = (A₀ + d₁) / 2` with *d₁* = the minutes between the 1st
+  and the 2nd beer; **every next beer:** `A = (A_previous + d) / 2` with *d* = the minutes between the **last two** beers,
+  i.e. it is recalculated from the last two beer records; the result is kept between 1 and 1000;
+- the new value is stored in the guest at once and the record keeps the value from before (`avg_before_minutes`), so
+  that taking the beer back restores it; the guest dialog shows and can override the current value;
+- the value belongs to the guest, so it also is the starting value of the next beer check.
+
+### 3.15 Alcohol concentration and sober time estimate [new, Phase 3]
+
+Both are shown in the second row of the entry area (3.14) and computed from the **formula of the author** (`Docs/3.0_Pivnicek_phase_3.txt`,
+"Formula to calculate Alcohol concentration and Sober time estimate"; the code of the document is a C++ function with
+Czech names, which is translated into a C++ class `AlcoholCalculator` with English names, same arithmetic, same constants):
+
+```
+alcoholGrams  = volumeMl × (alcoholPercent / 100) × 0.8                   // density of ethanol, g/ml
+r, beta       = male: 0.70, 0.15   female: 0.60, 0.12                     // beta in per mille per hour
+if height > 0 and weight > 0:                                             // Watson: total body water in litres
+    tbw = male:   2.447 − 0.09156·age + 0.1074·height + 0.3362·weight
+          female: −2.097 + 0.1069·height + 0.2466·weight
+    r   = tbw / weight
+concentration = max(0, alcoholGrams / (weight · r) − beta · hoursSinceStart)   // per mille
+hoursToSober  = concentration > 0 ? concentration / beta : 0
+```
+
+- **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = *number of beer records × volume of the
+  beer*; `alcoholPercent` = alcohol of the beer (both from the snapshot of the beer check); `hoursSinceStart` = the time
+  since the **first** beer record, in hours (the formula assumes an even consumption). Without any beer record (or for a
+  Phase 2 check without records) the concentration is 0 and the estimate shows "–".
+- **Alcohol concentration:** shown in per mille with two decimals in the locale format and the sign **‰**: `0,45 ‰`
+  (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute**.
+- **Sober time estimate:** *by default the date and time at which the guest gets sober* (`now + hoursToSober`, shown as
+  `yyyy-mm-dd HH:mm`, with no date part when it is today: `23:40`); **a touch changes it to the remaining time
+  `HH:MM:SS`** (counted down every second); **another touch returns it** to the date and time. When the concentration is
+  0 it shows "Sober" / "Střízlivý" in both states. The choice of the view is not stored.
+- **Limits of the model** (Q24): the formula treats all beers as one even drink since the first beer, so a long break
+  followed by new beers is underestimated. The estimate is a rough calculation, **not a measurement and not a statement
+  that driving is safe**; the About screen (3.6) gets a sentence saying so (milestone 28).
+
+### 3.16 Reminders of a missed beer [new, Phase 3]
+
+If **`last beer record time + average beer consumption time + beer grace period`** elapses (the values of 3.14 and 3.13), the
+application **notifies the guest that a beer has probably been forgotten** ("Did you forget to add a beer?" /
+"Nezapomněl(a) jsi přidat pivo?"):
+
+- the **second** notification comes after **another beer grace period**, the **third** after one more; **after the third
+  the reminders are paused until another beer is added** (a new beer starts the series again). With a grace period of 0
+  only one notification is produced (the author's text says "if it is not 0"; the validated minimum is 10, Q26);
+- the reminders exist only in an **active beer check with at least one beer record**; closing the session or removing the
+  last beer cancels them; the average and the grace period are those of the guest at the time of the check;
+- **How it is notified (Q26):** an Android system notification (channel "Reminders", default importance, tapping it opens
+  the application) posted through JNI like `Haptics`; the permission `POST_NOTIFICATIONS` (Android 13+) is requested with
+  `QCoreApplication::requestPermission` the first time a beer check gets its first beer; without the permission the
+  reminders are not sent and the application does not ask again until the next first beer. The permission is added to the
+  allow-list of the audit (2.5.2) and to the data note of the About screen. The times are kept by a timer of the running
+  process and are evaluated again when the application returns to the foreground; a series that is overdue at that moment
+  is **not** replayed (only the notifications that are still due are sent). **A reminder while the process is frozen by
+  Android is not guaranteed** (it would need `AlarmManager`; open for the author, Q26).
+- **Pure logic:** `ReminderSchedule` (due time of the *k*-th notification, how many are due, pausing) is C++ without
+  Qt Android types and is unit-tested.
+
 ## 4. Architecture
 
 Files that exist today are listed plainly; planned files carry the number of the milestone that creates them.
@@ -591,7 +824,13 @@ Pivnicek_2/
 │  ├─ sessionmodel.{h,cpp}   # [17, done] closed sessions
 │  ├─ swiperecogniser.{h,cpp}# [18, done] recogniser of the swipe down (pure logic, unit-tested)
 │  ├─ beermodel.{h,cpp}      # [18, done] the beers of the menu (filter of MenuItemModel), the default beer
-│  └─ beermarks.{h,cpp}      # [18, done] which of the 5 shapes a mark has (deterministic), size of a mark
+│  ├─ beermarks.{h,cpp}      # [18, done] which of the 5 shapes a mark has (deterministic), size of a mark
+│  ├─ locationmodel.{h,cpp}  # [23] locations (QAbstractListModel), last used location
+│  ├─ beerrecord.{h,cpp}     # [26] beer record, the average beer consumption time recalculation (pure logic)
+│  ├─ beerfill.{h,cpp}       # [27] the state 0..19 of the glass from the elapsed time (pure logic)
+│  ├─ alcoholcalculator.{h,cpp}  # [28] the formula of 3.15 (pure logic)
+│  ├─ reminderschedule.{h,cpp}   # [29] due times of the missed-beer reminders (pure logic)
+│  └─ notifier.{h,cpp}       # [29] Android notifications through JNI and the permission (QML singleton Notifier)
 ├─ qml/
 │  ├─ Main.qml               # window, application bar, main menu, navigation
 │  ├─ CheckScreen.qml        # (was CheckPage) new session view / standard check / beer check
@@ -606,12 +845,17 @@ Pivnicek_2/
 │  ├─ GuestDialog.qml        # [16, done]
 │  ├─ SessionsScreen.qml, SessionDialog.qml    # [17]
 │  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml   # [18, done]
-├─ resources/icons/          # SVG icons (+ settings, info, guest, sessions, standard check [12-17])
+│  ├─ SelectionBar.qml, SelectableRow.qml    # [22] shared selection mode (checkboxes, cancel / select all / trash bin)
+│  ├─ LocationsScreen.qml, LocationDialog.qml, LocationChoiceDialog.qml   # [23, 24]
+│  ├─ BeerEntryArea.qml, BeerGlass.qml       # [27] the entry area of the beer check and its animated glass
+│  ├─ BeerHistory.qml                        # [26] the folding list of the beer records
+├─ resources/icons/          # SVG icons (+ settings, info, guest, sessions, standard check [12-17]; cancel, select all, trash bin, pin [22-23]; beer glass [27])
 ├─ resources/marks/          # [18, done] mark1.svg … mark5.svg: the five hand-drawn tally marks
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
-                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18, done], tst_beermarks [18, done]
+                             # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18, done], tst_beermarks [18, done];
+                             # Phase 3: tst_location [23], tst_beerrecord [26], tst_beerfill [27], tst_alcohol [28], tst_reminders [29]
 ```
 
 ## 5. Milestones
@@ -860,7 +1104,8 @@ the keyboard.
 
 **Implementation plan for Phase 2 (milestones 9–20)**
 
-**Milestones 0–19 are done.** Milestone 20 is planned. Every milestone follows the rules of the
+**Milestones 0–19 are done.** Milestone 20 is planned. Phase 3 (milestones 21–30) follows the Phase 2 plan below; its overview is
+in *Implementation plan for Phase 3* after milestone 20. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -1271,6 +1516,241 @@ picture is identical after a restart; 100+ marks stay readable and fast.
 **Acceptance:** the signed `arm64-v8a` package installs and runs on a physical phone and the whole functional
 specification (section 3) is verified on it.
 
+---
+
+**Implementation plan for Phase 3 (milestones 21–30)**
+
+Source: `Docs/3.0_Pivnicek_phase_3.txt`; the requirements are merged into sections 2.4, 3.11–3.16 and the schema of 3.10.
+The rules of Phase 2 apply unchanged: copyright header in new files (2.2); new texts in Czech and English (2.1, guarded by
+`tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; all earlier tests keep
+passing; the licence rules of 2.5 hold (a new Android permission is added to the audit allow-list in milestone 29).
+Schema changes are new migrations, never edits of old ones (3.10); each one is tested with a fixture database of the
+previous version.
+
+| # | Milestone | Size | Needs (questions) | Depends on |
+|---|-----------|------|-------------------|------------|
+| 21 | Empty sessions are not saved; big before small; haptic feedback of the drawn beer | S | Q19, Q20 | 19 |
+| 22 | Selection mode and *Clear all* in the Sessions screen | M | Q21 | 17 |
+| 23 | Locations (screen, dialog, menu entry, terminology) | M | Q21 | 22 |
+| 24 | Choosing the location when a session starts | S | Q21 | 15, 23 |
+| 25 | Guest dialog: pre-filled, new fields, new ranges | M | Q22 | 16 |
+| 26 | Beer records, beer history, average beer consumption time | L | Q23, Q25 | 18, 25 |
+| 27 | Beer check entry area and the animated glass | M | Q12 | 26 |
+| 28 | Alcohol concentration and sober time estimate | M | Q24 | 25, 27 |
+| 29 | Reminders of a missed beer | M | Q26 | 26 |
+| 30 | Phase 3 polish and verification | M | – | 21–29 |
+
+The milestones 21, 22 and 25 are independent of each other; 23 → 24 and 26 → 27 → 28 follow each other. The release
+(milestone 20) does not depend on Phase 3; whether it comes before or after it is the author's call (question Q27).
+
+### Milestone 21 – Empty sessions, item order, haptic feedback of the drawn beer
+
+Goal: the three small changes of 3.11 (points 1, 4, 5).
+
+- **Empty session (3.11.1):** `SessionController::newSession()` checks whether the current check has no entry (standard
+  check: no row; beer check: `beer_count` 0). If so it **deletes** the session and its check (cascade) instead of closing it,
+  and creates the new session in the *new session* state in the same transaction; `sessionClosed` is not emitted (nothing
+  new in the list). The confirmation texts stay.
+- **Order of the sizes (3.11.4):** `MenuItemModel::lessThan` uses the rule of Q20 (category, name without a trailing size word,
+  large before small, rest of the name); the size words *Velký / Velká / Large* and *Malý / Malá / Small* are constants
+  in `item.{h,cpp}`. `BeerModel` (the filter) inherits the order; the default beer is the first one in the new order.
+- **Haptics (3.11.5):** `Haptics.tick()` is replaced by a clearer constant (`CONFIRM`, with `KEYBOARD_TAP` before Android 11)
+  and is called at the moment the swipe is accepted (`BeerCheckView` when the line appears), not when the beer is committed.
+
+**Tests:** `tst_session` – a new session with an empty standard check / beer check is deleted (no closed session appears,
+ids do not pile up), one with a single entry / beer is closed as before; `tst_menuitemmodel` – "Pilsner Urquell Velký"
+before "Malý" and "… Large" before "… Small", other names unchanged, three variants of one name; the seeded menu in
+both languages. Emulator: New session on an empty check does not create a row in Sessions; the order in the menu, the
+picker and the beer selection. The haptic click is judged on a real phone (milestone 30).
+
+**Acceptance:** 3.11 points 1, 4, 5 verified in Czech and English; all earlier tests pass.
+
+### Milestone 22 – Selection mode and *Clear all* in the Sessions screen
+
+Goal: 3.11 points 2 and 3, built as a reusable mechanism (milestone 23 uses it again).
+
+- **Shared QML components:** `SelectionBar` (the cancel / select all / trash bin icons at the top right of the application bar, and
+  the title "Selected: N") and `SelectableRow` (a row with a long press and a checkbox on the right); the selection itself
+  (a set of ids and the "all selected" rule) is C++ in the models, so it is tested: `SessionModel` gets
+  `selected` roles, `toggle(row)`, `selectAll()` (selects all, or deselects all when all are selected), `clearSelection()`,
+  `selectedCount`, `removeSelected()` and `removeAll()`.
+- **Sessions screen:** the long press starts the mode with the pressed row selected; taps toggle; cancel / back leave it;
+  select all and the trash bin work as in 3.11.3; the trash bin and *Clear all* ask for a confirmation with the number of
+  sessions (Czech plural forms); *Clear all* is a button at the bottom (hidden while empty and while selecting).
+- New icons (own drawings): cancel, select all, trash bin. The Android back button leaves the selection mode first
+  (`Main.goBack()`).
+- Accessibility: a row announces "selected / not selected"; the long press has an accessible action.
+
+**Tests:** `tst_sessionmodel` – long press selection state, toggle, select all (all → none), delete selected (cascade),
+remove all, selection cleared after a deletion and when leaving; 200 sessions. Emulator: the whole flow in Czech and English,
+back leaves the mode, a restart leaves no selection, dark theme, landscape.
+
+**Acceptance:** 3.11.2 and 3.11.3 verified for the Sessions screen.
+
+### Milestone 23 – Locations
+
+Goal: 3.12 without the choice at the session start.
+
+- **Migration to schema version 4** (3.10): table `location`.
+- **`LocationModel`** (`QML_ELEMENT`, uncreatable, created in `main.cpp` and handed to `Main.qml` as the required property
+  `locationModel`): sorted by name, `add`, `rename`, `remove`, `validate` (required, unique, case-insensitive), the selection
+  functions of milestone 22 (the same interface; a small C++ base class or helper if it avoids duplication), `removeAll`.
+- **`LocationsScreen`** (list + "+" button at its end + *Clear all* + the selection mode) and **`LocationDialog`** (name,
+  OK / Cancel; also used to rename); **main menu entry "Locations" / "Podniky"** below "Sessions", pin icon.
+- **Terminology:** *address* → *Location* / *Podnik* in the session dialog and the Sessions list (the model role `address`
+  may be renamed `location`; the column stays).
+
+**Tests:** `tst_location` – add, rename, duplicates, empty name, ordering, delete, select, remove all, persistence;
+migration 3 → 4 keeps the data; the session text of a deleted location is unchanged. Emulator: add, rename, delete,
+selection, Clear all, restart, Czech / English.
+
+**Acceptance:** 3.12 (the screen, the dialog, the menu entry, the selection) verified; the word *address* appears nowhere in
+the user interface.
+
+### Milestone 24 – Choosing the location when a session starts
+
+Goal: the "choice dialog" and the session name of 3.12.
+
+- **`LocationChoiceDialog`** (radio list, **OK** / **Skip**); shown after the choice of the check type when the menu of locations has
+  at least one entry; the last used location (setting `last_location`) is selected, else the first.
+- **`SessionController`:** `startStandardCheck(location)` / `startBeerCheck(...)` take the chosen location (or none); the
+  session gets `address = location` and the name `<Location> - yyyy-mm-dd`; the setting `last_location` is updated by OK
+  (not by Skip). For a beer check the order is type → location → beer selection; cancelling the location dialog or the beer
+  selection keeps the *new session* state.
+- No location configured: the flow is unchanged.
+
+**Tests:** `tst_session` – name with and without location, `last_location` after OK and after Skip, a deleted last location
+→ the first one, an empty location list; both check types. Emulator: Czech and English, the order with the beer check, the
+back button.
+
+**Acceptance:** 3.12 "Choosing the location when a session starts" verified; a session named `U Fleků - 2026-11-17`
+appears in the Sessions screen.
+
+### Milestone 25 – Guest dialog: pre-filled, new fields, new ranges
+
+Goal: 3.13.
+
+- **Migration to schema version 5** (3.10): `height_cm`, `avg_beer_minutes`, `beer_grace_minutes`; old rows are brought into the
+  new ranges by `UPDATE` statements (an existing guest outside a range gets the default; gender 0 and 3 → male).
+- **`Guest` / `GuestEditor`** (`guest.{h,cpp}`, `guesteditor.{h,cpp}`): the gender enum shrinks to male / female (the values 1 and
+  2 are kept), new fields with the defaults and ranges of 3.13; `validate()` returns the fields that are out of range and
+  `save()` **replaces them with their defaults** (Q22); the dialog shows the replaced values with the info line.
+- **`GuestDialog.qml`:** gender as two radio buttons, the height, the beer grace period and the average beer consumption time
+  fields, every field pre-filled; numbers accept comma and point where decimals are allowed (the weight).
+- The default of a guest created implicitly (`ensureCurrentSession`) is the new default set.
+
+**Tests:** `tst_guest` is rewritten for the new ranges (boundaries 17 / 18 / 100 / 101, weight 39,9 / 40 / 400 / 400,1, height 139 / 140
+/ 220 / 221, grace 9 / 10 / 1000 / 1001, average 0 / 1 / 1000 / 1001, empty and text → default); migration 4 → 5 with a Phase 2 fixture
+(empty age, gender "other", weight 501) and with valid values that must survive. Emulator: Czech and English, the reset
+info line, restart.
+
+**Acceptance:** 3.13 verified; an upgraded guest keeps its valid values.
+
+### Milestone 26 – Beer records, beer history, average beer consumption time
+
+Goal: the data and the screen section of 3.14 that do not need the new entry area.
+
+- **Migration to schema version 6** (3.10): table `beer_record`.
+- **`BeerRecord`** and the **recalculation of the average** (`beerrecord.{h,cpp}`, pure logic): given the starting value, the
+  previous average and the two last times, the new average (3.14, Q23), clamped to 1–1000. `SessionController::addBeer()` writes the
+  record (time `QDateTime::currentMSecsSinceEpoch()`, `avg_before_minutes`) and the new `guest.avg_beer_minutes`
+  in the same transaction as `beer_count`; `removeLastBeer()` deletes the last record and restores the average.
+- **`BeerHistory.qml`** at the bottom of `BeerCheckView`: shows the last record folded; touch / swipe up unfolds it to the
+  middle of the screen with a scroll bar; touch / swipe down folds it (Q25). The area of the counting gesture excludes it
+  (`isOnButton()` is extended). A model of the records of the current check (`BeerHistoryModel`, roles `time` and text) is
+  exposed by `SessionController` or created in C++.
+- The guest dialog shows the current average (it is the field of milestone 25) and an override is stored.
+- A Phase 2 beer check without records works (empty history).
+
+**Tests:** `tst_beerrecord` – the first beer keeps *A₀*; the second gives `(A₀ + d₁)/2`; the next ones `(A + d)/2`; clamping;
+taking a beer back restores the previous value; an override in the guest dialog is used by the next beer;
+`tst_session` – records written and deleted with the check; migration 5 → 6; a check with 500 records. Emulator: the history
+folds and unfolds by touch and swipe, a swipe down in the history counts no beer, the records survive a process kill,
+Czech and English.
+
+**Acceptance:** 3.14 "Beer history" and "Average beer consumption time" verified; a swipe in the history never counts a beer.
+
+### Milestone 27 – Beer check entry area and the animated glass
+
+Goal: 3.14 "Entry area" and "The glass".
+
+- **`BeerEntryArea.qml`** replaces the beer name / counter / "+" block of `BeerCheckView`: row 1 looks like `EntryRow` (the
+  `−` button added, without the category icon, same height), row 2 has the big glass on the left and, for now, placeholders for the
+  alcohol concentration (middle) and the sober time estimate (right), which milestone 28 fills. `−` removes the last beer with the
+  confirmation of the long press and is disabled at 0. Landscape layout kept.
+- **`BeerGlass.qml`** and the C++ function `BeerFill::state(elapsedMs, averageMinutes)` → 0…19 (`beerfill.{h,cpp}`, pure
+  logic) with a timer that wakes at the next change of the state; a new vector drawing `resources/icons/beer_glass.svg`
+  (own copyright); an accessible name with the fill in percent.
+- The state is computed from the last beer record and the average (3.14); empty without a record.
+
+**Tests:** `tst_beerfill` – full at 0, empty at and after *A*, every one of the 20 states reachable, monotone, the
+boundaries, *A* = 1, a negative elapsed time (clock change) → full. Emulator: the glass is full after a beer, empties over
+time (a short average set in the guest dialog for the test), the right state after a restart, both themes, landscape, `−`
+and the confirmation.
+
+**Acceptance:** the entry area looks and measures like an entry of the standard check (compared on a screenshot); the glass
+shows 20 states.
+
+### Milestone 28 – Alcohol concentration and sober time estimate
+
+Goal: 3.15.
+
+- **`AlcoholCalculator`** (`alcoholcalculator.{h,cpp}`, pure C++): the formula of the author with English names (`Gender`,
+  `Result{ alcoholGrams, concentration, hoursToSober }`), same constants; the Czech identifiers of the source document are
+  not copied.
+- **Display:** the middle of row 2 of the entry area (concentration with `‰`, `NumberFormat`) and its right part (the sober
+  time estimate: date and time ↔ remaining `HH:MM:SS` by touch, "Sober" at 0, "–" without records). Inputs are read from
+  the guest, the check snapshot and the beer records; refresh at every beer, once a minute, and each second for the countdown.
+- The About screen gets the sentence that the estimate is not a measurement (3.15).
+
+**Tests:** `tst_alcohol` – the example of the document (male, 35, 80 kg, 180 cm, 2000 ml, 5 %, 3 h) with both Watson and the
+fallback Widmark factor (`height ≤ 0`), a female case, 0 % alcohol, concentration never below 0, `hoursToSober`, the
+sober-time constancy between beers, `NumberFormat` of `0,45 ‰` / `0.45 ‰`. Emulator: values after 1 and 4 beers against
+a hand calculation, the toggle by touch, the countdown, Czech and English.
+
+**Acceptance:** 3.15 verified against the hand-calculated values; the formula test passes.
+
+### Milestone 29 – Reminders of a missed beer
+
+Goal: 3.16.
+
+- **`ReminderSchedule`** (pure C++): due time of the *k*-th notification (k = 1…3), the number of due notifications at a given
+  time, pausing after the third, grace 0 → one notification; tested.
+- **`Notifier`** (`QML_ELEMENT` singleton; JNI like `Haptics`, a no-op on other platforms): a notification channel, `post(text)`,
+  the permission `POST_NOTIFICATIONS` through `QCoreApplication::requestPermission`; tapping the notification opens the app.
+  **Manifest and audit:** `POST_NOTIFICATIONS` is added to `android/AndroidManifest.xml` and to `tools/qt-module-allowlist.txt`
+  (a permission entry), the About data note and the privacy text of milestone 20 mention it; `tst_licensing` and the audit are
+  updated.
+- **`SessionController`** owns a timer that is rearmed at every beer, a beer taken back, the start / end of the session and
+  the return of the application to the foreground; overdue series are not replayed.
+- The texts are localized; the notification does not show the name of the guest.
+
+**Tests:** `tst_reminders` – the times with several averages and graces, three notifications and then silence, a new beer
+restarting the series, grace 0, clock changes; the audit passes with the new permission and still fails for any other
+one. Emulator: a short average and the minimum grace set for the test (the unit test covers the 10-minute minimum), the notifications
+appear three times, the permission dialog, denying the permission, pausing after the third, a new beer restarts it.
+*Not verifiable on the emulator:* a reminder while the phone sleeps (milestone 30 / a real phone).
+
+**Acceptance:** 3.16 verified; Release packages pass `build.ps1 -CheckLicenses` with the one new permission.
+
+### Milestone 30 – Phase 3 polish and verification
+
+- Landscape, dark theme, cutouts, touch targets ≥ 48 dp and contrast (milestone 8 rules) for every new screen and dialog:
+  selection mode, Locations, the location choice, the reworked guest dialog, the entry area, the history, the glass.
+- Accessibility: the selection state, the fill of the glass, the concentration (read as "0,45 per mille"), the sober time
+  estimate, the history.
+- Life cycle: kill the process in every state, also with reminders pending and with the history unfolded; the change of the
+  language and the theme at run time on every new screen.
+- Performance: 200 sessions with selection; 500 beer records; the screen with a timer for the glass, the concentration and the
+  countdown does not redraw more than needed.
+- **Upgrade test:** install the milestone 19 package, create data (beer check with beers, guests with Phase 2 values, sessions), install
+  the Phase 3 build over it and verify that nothing is lost and the migrations 3 → 6 are right.
+- Review of all translations (Czech proof-reading of the new texts), the update of `ACCEPTANCE.MD` for sections 3.11–3.16,
+  and the regression run of the earlier acceptance criteria.
+
+**Acceptance:** the written checklist of sections 3.11–3.16 passes on the emulator in both languages and themes; what needs a
+real phone (the haptic click, the feel of the gesture and of the glass, reminders while the phone sleeps) is listed for milestone 20.
+
 ## 6. Decisions and open questions
 
 ### 6.1 Decisions of Phase 1 (confirmed by the author) and their status
@@ -1309,14 +1789,32 @@ or silent.
 | Q12 | Beer check details: undo of a mark, tally layout when the area is full, exact swipe recognition, an alternative to the gesture for accessibility, changing the beer after the start. | Long-press on the counter removes the last mark; when the area is full all marks shrink together (rescaling), no overlap; thresholds of 3.8; a visible "+" button next to the counter; the beer is chosen once. | 18 |
 | Q13 | What can be edited in a closed session? Can its content be viewed? | Name, date, address; the content is shown read-only in the session dialog; delete with confirmation. | 17 |
 | Q14 | Guest fields: gender values, units, ranges, defaults, which are mandatory. | As in the table of 3.9; only the name is mandatory. | 16 |
-| Q15 | What is the "advanced beer functionality" (alcohol-in-blood estimate from age / gender / weight?). | Out of scope now; the data is stored. | 18 |
+| Q15 | What is the "advanced beer functionality" (alcohol-in-blood estimate from age / gender / weight?). | Out of scope now; the data is stored. **Superseded by Phase 3:** it is specified in 3.14–3.16 (milestones 26–29). | 18 |
 | Q16 | Is "Phase 1.1" (milestones 9–13) released first, or only after Phase 2? | Release after milestone 13 as a checkpoint, then the final release after 19. | 20 |
 | Q17 | What happens to the check of an existing installation when Phase 2 arrives? | It becomes the standard check of an active session named by the date of the upgrade; an empty check → new session state. | 14 |
 | Q18 | The freeware terms: wording, whether copying / redistribution is allowed, a contact address, a privacy statement. | The draft of 3.6, no contact address. | 9, 13 |
+
+### 6.3 Open questions of Phase 3 (proposals, **awaiting the author's confirmation**)
+
+The Phase 3 document (`Docs/3.0_Pivnicek_phase_3.txt`) is ambiguous or silent in the places below. Each row is the proposal
+that the text of 3.11–3.16 and the milestones already use; if the author decides otherwise, those places change.
+*(Proposed 2026-11-17.)*
+
+| # | Question | Proposal (used in this specification) | Needed by |
+|---|----------|----------------------------------------|-----------|
+| Q19 | "A session with zero items": what is an item? | Zero **entries** (rows) of a standard check, or zero beers of a beer check; an entry with counter 0 still counts as an entry. Such a session is deleted, not closed. | 21 |
+| Q20 | "Big variants precede small variants of the same name": how are they recognised, when the names are "Pilsner Urquell Velký" / "… Malý" (alphabetically small first) and user items are free text? | By the size word at the end of the name (*Velký/Velká/Large*, *Malý/Malá/Small*); sort by category, base name, large before small. No size word → as before. (The alternative, sorting by volume descending within the same base name, would also order 500 ml before 300 ml, but would not help a user item "Rum 0,04 l".) | 21 |
+| Q21 | Details of the location flow and the selection mode that the document does not give: Back from the location dialog; renaming a location; duplicate names; Back in the selection mode; the title of the bar; what *Clear all* does in the selection mode. | Back cancels the start of the session (stays in *new session*); a tap renames a location; names are unique (case-insensitive); Back leaves the selection mode; the bar shows "Selected: N"; *Clear all* is hidden in the selection mode. | 22, 23, 24 |
+| Q22 | "If any value does not pass the check upon confirmation it will be reset to its default": is the dialog closed, and is there a message? | The values are replaced and saved; the dialog stays open and shows an info line, *Save* again leaves it. | 25 |
+| Q23 | "Recalculated according to the last 2 beer records … the second beer: the configuration value and the value between the 2 beers": the exact formula; is the learned value kept for the next check? | First beer: the starting value *A₀*. Second: `(A₀ + d₁)/2`. Next: `(previous + d)/2` with *d* = interval of the last two beers (clamped 1–1000). The average belongs to the guest and is the starting value of the next beer check; taking a beer back restores the previous value; an override in the guest dialog replaces the current value. | 26 |
+| Q24 | The formula assumes one even drink since the first beer. Is that enough for a night of many beers with long pauses? Does the application need a disclaimer? | Use the formula as given (`hoursSinceStart` = time since the first beer); the About screen says it is a rough estimate, not a measurement and not a statement that driving is safe. A stepwise model (every beer with its own time) is possible later. | 28 |
+| Q25 | The beer history "unfolds by swipe up and folds by swipe down", but a swipe down is also the beer drawing gesture and the unfolded list scrolls. | The history is outside the gesture area; an unfolded list scrolls first, and a swipe down folds it only at the top; a touch folds it. | 26 |
+| Q26 | How is "you will get notified" delivered, and what if the validated minimum of the grace period (10) contradicts "if it is not 0"? | An Android system notification while the process is alive (JNI, permission `POST_NOTIFICATIONS`); reminders while Android freezes the process need `AlarmManager` and are **not** promised (a further milestone if the author wants them). Grace 0 is not possible by the validation; the code still handles it as "one notification". | 29 |
+| Q27 | Is the release (milestone 20) done before or after Phase 3? | After milestone 30 (a release of "Phase 2" is possible earlier; milestone 20 does not depend on Phase 3). | 20 |
 
 ## 7. Out of scope (for now)
 
 - iOS and a desktop version of the app (a desktop toolset is used only for unit tests), cloud sync, statistics,
   export, **several guests / several checks at a time** (the data model allows it, the user interface does not),
-  the "advanced beer functionality" (estimates of the alcohol in the blood), totals of prices.
+  totals of prices. *(The "advanced beer functionality" of Phase 2 is in scope since Phase 3: 3.14–3.16.)*
 - *(Moved into scope by the Phase 2 document: history of sessions, an in-app language switch.)*
