@@ -1688,7 +1688,7 @@ appears in the Sessions screen.
 - **Decisions:** the controller takes the location **id** (the setting stores an id, and the name is looked up in the database); *Skip* is a `ResetRole` button that emits `skipped()` and closes the dialog, so Back / a tap outside only rejects and starts nothing; a beer check with an empty beer menu skips the location dialog and goes straight to the beer configuration as before.
 - **Verified:** all 16 desktop tests pass, `all_qmllint` reports nothing for the new code (the old warnings of `Main.qml` remain); on the emulator (Debug x86_64, English): no location → the old flow, with two locations the dialog appears with the first one selected, OK → beer selection → Start gives the session `Zlaty - 2026-11-17`. *Not tried on the emulator:* Czech, Skip, Back, the standard check path, the remembered last location after a restart (the last three are covered by unit tests), dark theme, landscape.
 
-### Milestone 25 – Guest dialog: pre-filled, new fields, new ranges
+### Milestone 25 – Guest dialog: pre-filled, new fields, new ranges *(done)*
 
 Goal: 3.13.
 
@@ -1707,6 +1707,12 @@ Goal: 3.13.
 info line, restart.
 
 **Acceptance:** 3.13 verified; an upgraded guest keeps its valid values.
+
+*Implementation Notes:*
+- **Files:** `src/guest.{h,cpp}` (non-optional values with `default...` constants, `Gender` = male / female, new fields incl. `avgEditedAt`), `src/guesteditor.{h,cpp}` (`validate()` and `save()` take the seven values; `save()` replaces wrong values by their defaults and returns the `InvalidField` flags of the replaced ones, `SaveFailed` (-1) on failure), `src/database.{h,cpp}` (migration 4 → 5, guest columns, `defaultGuestName()`), `qml/GuestDialog.qml`, `translations/*.ts`, `tests/tst_guest.cpp`, `tst_session.cpp`, `tst_location.cpp` (the 3 → 4 fixture also drops the new guest columns).
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
+- **Decisions:** the dialog has no per-field error texts any more; after a save that replaced values it refills the fields and shows the info line, and the next *Save* (nothing to replace) leaves it. `save()` does not touch `avg_edited_at` – setting it for a changed average belongs to milestone 26, together with the calculated value.
+- **Verified:** all 16 desktop tests pass (`tst_guest` rewritten: all boundaries, 4 → 5 migration with a Phase 2 fixture and with valid values kept), `qmllint` reports nothing for `GuestDialog.qml`; on the emulator (Debug x86_64, upgraded database, English): the dialog is pre-filled with the defaults, age 5 + *Save* shows the reset info line with 35 in the field, *Save* again leaves. *Not tried:* Czech, dark theme, landscape, a restart.
 
 ### Milestone 26 – Beer records, beer history, average beer consumption time
 

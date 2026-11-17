@@ -13,9 +13,11 @@
 
 class Database;
 
-// Reads, validates and saves the guest of the current session for the guest dialog (SPEC.MD 3.9). The rules:
-// the name is required; the age is a whole number of years 1-120 and may be empty; the weight is 1-500 kg and may
-// be empty ("70,5" and "70.5" are both accepted); the gender is one of the Guest::Gender values.
+// Reads, validates and saves the guest of the current session for the guest dialog (SPEC.MD 3.13). The rules:
+// the name is required; the age is a whole number of years 18-100; the weight is 40-400 kg ("70,5" and "70.5" are
+// both accepted); the height is a whole number of cm 140-220; the beer grace period is a whole number of minutes
+// 0-1000; the average beer consumption time is a whole number of minutes 1-1000; the gender is male or female.
+// Nothing may be empty: a value that does not pass is replaced by its default when saving.
 class GuestEditor : public QObject
 {
     Q_OBJECT
@@ -23,44 +25,61 @@ class GuestEditor : public QObject
     QML_UNCREATABLE("Created in C++")
 
 public:
-    // Bit flags returned by validate()
+    // Bit flags returned by validate() and save()
     enum InvalidField {
         NameInvalid = 1,
         AgeInvalid = 2,
         GenderInvalid = 4,
         WeightInvalid = 8,
+        HeightInvalid = 16,
+        BeerGraceInvalid = 32,
+        AvgBeerInvalid = 64,
     };
     Q_ENUM(InvalidField)
 
     // The gender values of the dialog (the numbers of Guest::Gender)
     enum Gender {
-        NotSpecified = static_cast<int>(Guest::Gender::NotSpecified),
         Male = static_cast<int>(Guest::Gender::Male),
         Female = static_cast<int>(Guest::Gender::Female),
-        Other = static_cast<int>(Guest::Gender::Other),
     };
     Q_ENUM(Gender)
 
-    static constexpr int minAge = 1;
-    static constexpr int maxAge = 120;
-    static constexpr double minWeightKg = 1;
-    static constexpr double maxWeightKg = 500;
+    // Returned by save() when nothing could be saved
+    static constexpr int SaveFailed = -1;
+
+    static constexpr int minAge = 18;
+    static constexpr int maxAge = 100;
+    static constexpr double minWeightKg = 40;
+    static constexpr double maxWeightKg = 400;
+    static constexpr int minHeightCm = 140;
+    static constexpr int maxHeightCm = 220;
+    static constexpr int minBeerGraceMinutes = 0;
+    static constexpr int maxBeerGraceMinutes = 1000;
+    static constexpr int minAvgBeerMinutes = 1;
+    static constexpr int maxAvgBeerMinutes = 1000;
 
     explicit GuestEditor(Database *database, QObject *parent = nullptr);
 
-    // The guest of the current session as {name, age, gender, weightKg}; age and weightKg are null when not set
+    // The guest of the current session as {name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes}
     Q_INVOKABLE QVariantMap guest() const;
 
-    // Checks the values of the dialog. Returns 0 when they are valid, otherwise the InvalidField flags of the wrong
-    // values. Age and weight are numbers or text; an empty one is valid.
-    Q_INVOKABLE int validate(const QString &name, const QVariant &age, int gender, const QVariant &weightKg) const;
+    // Checks the values of the dialog (the numbers are numbers or text). Returns 0 when they are valid, otherwise the
+    // InvalidField flags of the values that are wrong; an empty number is wrong.
+    Q_INVOKABLE int validate(const QString &name, const QVariant &age, int gender, const QVariant &weightKg,
+                             const QVariant &heightCm, const QVariant &beerGraceMinutes,
+                             const QVariant &avgBeerMinutes) const;
 
-    // Same parameters as validate(). Stores the values in the guest of the current session. Returns false when they
-    // are not valid or the database write failed.
-    Q_INVOKABLE bool save(const QString &name, const QVariant &age, int gender, const QVariant &weightKg);
+    // Same parameters as validate(). Stores the values in the guest of the current session; every value that is not
+    // valid is replaced by its default (SPEC.MD 3.13). Returns the InvalidField flags of the replaced values (0 = all
+    // stored as entered), or SaveFailed when there is no session or the database write failed.
+    Q_INVOKABLE int save(const QString &name, const QVariant &age, int gender, const QVariant &weightKg,
+                         const QVariant &heightCm, const QVariant &beerGraceMinutes, const QVariant &avgBeerMinutes);
 
-    // Parses the values of the dialog into the guest (its id is left as it is) and returns the InvalidField flags
-    static int parse(Guest &guest, const QString &name, const QVariant &age, int gender, const QVariant &weightKg);
+    // Parses the values of the dialog into the guest (its id and avgEditedAt are left as they are); every value that
+    // is not valid is replaced by its default. Returns the InvalidField flags of the replaced values.
+    static int parse(Guest &guest, const QString &defaultName, const QString &name, const QVariant &age, int gender,
+                     const QVariant &weightKg, const QVariant &heightCm, const QVariant &beerGraceMinutes,
+                     const QVariant &avgBeerMinutes);
 
 signals:
     void guestChanged();

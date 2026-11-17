@@ -11,20 +11,32 @@
 struct Guest
 {
     enum class Gender {
-        NotSpecified = 0,
         Male = 1,
         Female = 2,
-        Other = 3,
     };
+
+    // The defaults of the values (SPEC.MD 3.13); a value that is missing or out of its range becomes the default
+    static constexpr int defaultAge = 35;
+    static constexpr double defaultWeightKg = 75;
+    static constexpr int defaultHeightCm = 180;
+    static constexpr int defaultBeerGraceMinutes = 10;
+    static constexpr double defaultAvgBeerMinutes = 30;
 
     qint64 id = -1; // -1 = not stored yet
     QString name;
-    std::optional<int> age;        // years; empty = not set
-    Gender gender = Gender::NotSpecified;
-    std::optional<double> weightKg; // empty = not set
+    int age = defaultAge; // years
+    Gender gender = Gender::Male;
+    double weightKg = defaultWeightKg;
+    int heightCm = defaultHeightCm;
+    int beerGraceMinutes = defaultBeerGraceMinutes;
+    // The average beer consumption time as configured in the guest dialog: the starting value of the calculation
+    // from the beer records (SPEC.MD 3.14)
+    double avgBeerMinutes = defaultAvgBeerMinutes;
+    // When avgBeerMinutes was last edited (milliseconds since the epoch, UTC); empty = never
+    std::optional<qint64> avgEditedAt;
 
     // The name of the implicit guest: "Host" for the language "cs", "Guest" otherwise (the name is data, created once)
     static QString defaultName(const QString &language);
-    // The stored number of a gender, or NotSpecified for an unknown number
+    // The stored number of a gender, or Male for an unknown number
     static Gender genderFromInt(int value);
 };

@@ -198,67 +198,62 @@
 <context>
     <name>GuestDialog</name>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="26"/>
+        <location filename="../qml/GuestDialog.qml" line="27"/>
         <source>Guest</source>
         <translation>Guest</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="73"/>
+        <location filename="../qml/GuestDialog.qml" line="81"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="81"/>
-        <source>Enter a name.</source>
-        <translation>Enter a name.</translation>
+        <location filename="../qml/GuestDialog.qml" line="97"/>
+        <source>Male</source>
+        <translation>Male</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="87"/>
+        <location filename="../qml/GuestDialog.qml" line="104"/>
+        <source>Female</source>
+        <translation>Female</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="137"/>
+        <source>Height (cm)</source>
+        <translation>Height (cm)</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="148"/>
+        <source>Beer grace period (minutes)</source>
+        <translation>Beer grace period (minutes)</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="159"/>
+        <source>Average beer consumption time (minutes)</source>
+        <translation>Average beer consumption time (minutes)</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="169"/>
+        <source>Values out of range were reset to the defaults.</source>
+        <translation>Values out of range were reset to the defaults.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="115"/>
         <source>Age (years)</source>
         <translation>Age (years)</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="96"/>
-        <source>Enter the age as a whole number from 1 to 120, or leave it empty.</source>
-        <translation>Enter the age as a whole number from 1 to 120, or leave it empty.</translation>
-    </message>
-    <message>
-        <location filename="../qml/GuestDialog.qml" line="104"/>
+        <location filename="../qml/GuestDialog.qml" line="93"/>
         <source>Gender</source>
         <translation>Gender</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="108"/>
-        <source>Gender: not specified</source>
-        <translation>Gender: not specified</translation>
-    </message>
-    <message>
-        <location filename="../qml/GuestDialog.qml" line="109"/>
-        <source>Gender: male</source>
-        <translation>Gender: male</translation>
-    </message>
-    <message>
-        <location filename="../qml/GuestDialog.qml" line="110"/>
-        <source>Gender: female</source>
-        <translation>Gender: female</translation>
-    </message>
-    <message>
-        <location filename="../qml/GuestDialog.qml" line="111"/>
-        <source>Gender: other</source>
-        <translation>Gender: other</translation>
-    </message>
-    <message>
-        <location filename="../qml/GuestDialog.qml" line="118"/>
+        <location filename="../qml/GuestDialog.qml" line="126"/>
         <source>Weight (kg)</source>
         <translation>Weight (kg)</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="127"/>
-        <source>Enter the weight in kg from 1 to 500, or leave it empty.</source>
-        <translation>Enter the weight in kg from 1 to 500, or leave it empty.</translation>
-    </message>
-    <message>
-        <location filename="../qml/GuestDialog.qml" line="131"/>
+        <location filename="../qml/GuestDialog.qml" line="178"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>

@@ -61,6 +61,8 @@ public:
     bool updateGuest(const Guest &guest);
     // The implicit guest: the first one
     std::optional<Guest> firstGuest() const;
+    // The default name of a guest in the language of the application (the stored setting, else the system language)
+    QString defaultGuestName() const;
 
     // Sessions (by id). Returns the new id, or -1 on failure
     qint64 insertSession(const Session &session);

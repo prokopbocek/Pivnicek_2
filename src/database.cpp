@@ -97,6 +97,19 @@ const QList<QStringList> &migrations()
         {
             QStringLiteral("CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)"),
         },
+        // 4 -> 5: the new guest fields (SPEC.MD 3.13). The old rows are brought into the new ranges: a value that is
+        // empty or out of its range gets the default, the gender "not specified" and "other" become male. The
+        // literals are the Guest::default... values at the time of this migration; they must not follow later changes.
+        {
+            QStringLiteral("ALTER TABLE guest ADD COLUMN height_cm INTEGER"),
+            QStringLiteral("ALTER TABLE guest ADD COLUMN avg_beer_minutes REAL"),
+            QStringLiteral("ALTER TABLE guest ADD COLUMN avg_edited_at INTEGER"),
+            QStringLiteral("ALTER TABLE guest ADD COLUMN beer_grace_minutes INTEGER"),
+            QStringLiteral("UPDATE guest SET gender = 1 WHERE gender NOT IN (1, 2)"),
+            QStringLiteral("UPDATE guest SET age = 35 WHERE age IS NULL OR age < 18 OR age > 100"),
+            QStringLiteral("UPDATE guest SET weight_kg = 75 WHERE weight_kg IS NULL OR weight_kg < 40 OR weight_kg > 400"),
+            QStringLiteral("UPDATE guest SET height_cm = 180, avg_beer_minutes = 30, beer_grace_minutes = 10"),
+        },
     };
     return steps;
 }
@@ -156,17 +169,35 @@ MenuItemData readItem(const QSqlQuery &query, int first)
     return item;
 }
 
-const QString guestColumns = QStringLiteral("id, name, age, gender, weight_kg");
+const QString guestColumns = QStringLiteral(
+    "id, name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at");
 
 Guest readGuest(const QSqlQuery &query)
 {
     Guest guest;
     guest.id = query.value(0).toLongLong();
     guest.name = query.value(1).toString();
-    guest.age = optionalInt(query.value(2));
+    guest.age = query.value(2).toInt();
     guest.gender = Guest::genderFromInt(query.value(3).toInt());
-    guest.weightKg = optionalDouble(query.value(4));
+    guest.weightKg = query.value(4).toDouble();
+    guest.heightCm = query.value(5).toInt();
+    guest.beerGraceMinutes = query.value(6).toInt();
+    guest.avgBeerMinutes = query.value(7).toDouble();
+    guest.avgEditedAt = query.value(8).isNull() ? std::nullopt : std::optional<qint64>(query.value(8).toLongLong());
     return guest;
+}
+
+// Binds name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at of a guest
+void bindGuest(QSqlQuery &query, const Guest &guest)
+{
+    query.addBindValue(guest.name);
+    query.addBindValue(guest.age);
+    query.addBindValue(static_cast<int>(guest.gender));
+    query.addBindValue(guest.weightKg);
+    query.addBindValue(guest.heightCm);
+    query.addBindValue(guest.beerGraceMinutes);
+    query.addBindValue(guest.avgBeerMinutes);
+    query.addBindValue(toSql(guest.avgEditedAt));
 }
 
 const QString sessionColumns = QStringLiteral("id, name, date, address, state, guest_id, started_at, closed_at");
@@ -542,11 +573,10 @@ bool Database::removeCheckEntry(qint64 id)
 qint64 Database::insertGuest(const Guest &guest)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("INSERT INTO guest (name, age, gender, weight_kg) VALUES (?, ?, ?, ?)"));
-    query.addBindValue(guest.name);
-    query.addBindValue(toSql(guest.age));
-    query.addBindValue(static_cast<int>(guest.gender));
-    query.addBindValue(toSql(guest.weightKg));
+    query.prepare(QStringLiteral(
+        "INSERT INTO guest (name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"));
+    bindGuest(query, guest);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -580,14 +610,20 @@ std::optional<Guest> Database::firstGuest() const
     return readGuest(query);
 }
 
+QString Database::defaultGuestName() const
+{
+    const QString language = AppSettings::resolveLanguage(
+        QLocale::system().name(), setting(AppSettings::languageKey()).value_or(QStringLiteral("system")));
+    return Guest::defaultName(language);
+}
+
 bool Database::updateGuest(const Guest &guest)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("UPDATE guest SET name = ?, age = ?, gender = ?, weight_kg = ? WHERE id = ?"));
-    query.addBindValue(guest.name);
-    query.addBindValue(toSql(guest.age));
-    query.addBindValue(static_cast<int>(guest.gender));
-    query.addBindValue(toSql(guest.weightKg));
+    query.prepare(QStringLiteral(
+        "UPDATE guest SET name = ?, age = ?, gender = ?, weight_kg = ?, height_cm = ?, beer_grace_minutes = ?, "
+        "avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?"));
+    bindGuest(query, guest);
     query.addBindValue(guest.id);
     if (!query.exec())
         return fail(query.lastError().text());
@@ -729,10 +765,8 @@ bool Database::ensureCurrentSession()
         if (const std::optional<Guest> first = firstGuest()) {
             guestId = first->id;
         } else {
-            const QString language = AppSettings::resolveLanguage(
-                QLocale::system().name(), setting(AppSettings::languageKey()).value_or(QStringLiteral("system")));
             Guest guest;
-            guest.name = Guest::defaultName(language);
+            guest.name = defaultGuestName();
             guestId = insertGuest(guest);
             if (guestId < 0)
                 return false;

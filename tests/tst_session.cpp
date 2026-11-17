@@ -161,7 +161,9 @@ private slots:
     {
         QCOMPARE(Session::stateFromInt(7), SessionState::New);
         QCOMPARE(GuestCheck::typeFromInt(7), CheckType::Unknown);
-        QCOMPARE(Guest::genderFromInt(7), Guest::Gender::NotSpecified);
+        QCOMPARE(Guest::genderFromInt(7), Guest::Gender::Male);
+        QCOMPARE(Guest::genderFromInt(0), Guest::Gender::Male);
+        QCOMPARE(Guest::genderFromInt(3), Guest::Gender::Male);
         QCOMPARE(Guest::genderFromInt(2), Guest::Gender::Female);
     }
 
@@ -177,9 +179,13 @@ private slots:
         const std::optional<Guest> guest = db.firstGuest();
         QVERIFY(guest);
         QVERIFY(guest->name == Guest::defaultName(QStringLiteral("cs")) || guest->name == Guest::defaultName(QStringLiteral("en")));
-        QVERIFY(!guest->age);
-        QVERIFY(!guest->weightKg);
-        QCOMPARE(guest->gender, Guest::Gender::NotSpecified);
+        QCOMPARE(guest->age, 35);
+        QCOMPARE(guest->weightKg, 75.0);
+        QCOMPARE(guest->heightCm, 180);
+        QCOMPARE(guest->beerGraceMinutes, 10);
+        QCOMPARE(guest->avgBeerMinutes, 30.0);
+        QVERIFY(!guest->avgEditedAt);
+        QCOMPARE(guest->gender, Guest::Gender::Male);
 
         QCOMPARE(db.sessions().size(), 1);
         const std::optional<Session> session = db.currentSession();
@@ -335,22 +341,28 @@ private slots:
         Guest guest = *db.firstGuest();
         guest.name = QStringLiteral("Prokop");
         guest.age = 42;
-        guest.gender = Guest::Gender::Male;
+        guest.gender = Guest::Gender::Female;
         guest.weightKg = 81.5;
+        guest.heightCm = 171;
+        guest.beerGraceMinutes = 0;
+        guest.avgBeerMinutes = 45;
+        guest.avgEditedAt = 1763400000000;
         QVERIFY(db.updateGuest(guest));
 
         const std::optional<Guest> loaded = db.guest(guest.id);
         QVERIFY(loaded);
         QCOMPARE(loaded->name, QStringLiteral("Prokop"));
-        QCOMPARE(loaded->age, std::optional<int>(42));
-        QCOMPARE(loaded->gender, Guest::Gender::Male);
-        QCOMPARE(loaded->weightKg, std::optional<double>(81.5));
+        QCOMPARE(loaded->age, 42);
+        QCOMPARE(loaded->gender, Guest::Gender::Female);
+        QCOMPARE(loaded->weightKg, 81.5);
+        QCOMPARE(loaded->heightCm, 171);
+        QCOMPARE(loaded->beerGraceMinutes, 0);
+        QCOMPARE(loaded->avgBeerMinutes, 45.0);
+        QCOMPARE(loaded->avgEditedAt, std::optional<qint64>(1763400000000));
 
-        guest.age.reset();
-        guest.weightKg.reset();
+        guest.avgEditedAt.reset();
         QVERIFY(db.updateGuest(guest));
-        QVERIFY(!db.guest(guest.id)->age);
-        QVERIFY(!db.guest(guest.id)->weightKg);
+        QVERIFY(!db.guest(guest.id)->avgEditedAt);
     }
 
     // ---- deleting ----

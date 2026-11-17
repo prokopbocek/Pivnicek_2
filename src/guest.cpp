@@ -10,13 +10,5 @@ QString Guest::defaultName(const QString &language)
 
 Guest::Gender Guest::genderFromInt(int value)
 {
-    switch (static_cast<Gender>(value)) {
-    case Gender::Male:
-    case Gender::Female:
-    case Gender::Other:
-        return static_cast<Gender>(value);
-    case Gender::NotSpecified:
-        break;
-    }
-    return Gender::NotSpecified;
+    return value == static_cast<int>(Gender::Female) ? Gender::Female : Gender::Male;
 }
