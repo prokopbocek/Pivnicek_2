@@ -29,7 +29,7 @@ Changes to current behavior - session with zero items is not saved when new sess
                             - all guest configuration fields will be validated - age (minimum 18, maximum 100)
                                                                                - weight (minimum 40, maximum 400)
                                                                                - height (minimum 140, maximum 220)
-                                                                               - beer grace time (minimum 10, maximum 1000)
+                                                                               - beer grace time (minimum 0, maximum 1000)
                                                                                - average beer consumption time (minimum 1, maximum 1000)
                                                                                - if any of the values does not pass check upon confirmation, it will be reset to it's default
                             
@@ -43,7 +43,7 @@ Formula to calculate Alcohol concentration and Sober time estimate:
 
             #include <iostream>
             #include <algorithm> // pro std::max
-            #include <iomanip>   // pro formátování výstupu
+            #include <iomanip>   // pro form tov n  v stupu
 
             enum class Pohlavi {
                 Muz,
@@ -57,15 +57,15 @@ Formula to calculate Alcohol concentration and Sober time estimate:
             };
 
             /**
-             * Vypoèítá aktuální hladinu alkoholu (BAC) a dobu do vystøízlivìní.
+             * Vypo  t  aktu ln  hladinu alkoholu (BAC) a dobu do vyst  zliv n .
              * 
              * @param pohlavi          Pohlavi::Muz nebo Pohlavi::Zena
-             * @param vek              Vìk v letech
-             * @param hmotnostKg       Tìlesná hmotnost v kg
-             * @param vyskaCm          Výška v cm (pro Watsonùv vzorec zohledòující vìk; pokud zadáte <= 0, použije se standardní Widmarkùv faktor)
-             * @param objemMl          Celkový objem vypitého nápoje v ml
-             * @param procentaAlkoholu Obsah alkoholu v nápoji v % (napø. 5.0 pro pivo, 40.0 pro lihoviny)
-             * @param dobaPitiHodiny   Doba od zaèátku pití v hodinách (pøedpokládá se rovnomìrné popíjení)
+             * @param vek              V k v letech
+             * @param hmotnostKg       T lesn  hmotnost v kg
+             * @param vyskaCm          V  ka v cm (pro Watson v vzorec zohled uj c  v k; pokud zad te <= 0, pou ije se standardn  Widmark v faktor)
+             * @param objemMl          Celkov  objem vypit ho n poje v ml
+             * @param procentaAlkoholu Obsah alkoholu v n poji v % (nap . 5.0 pro pivo, 40.0 pro lihoviny)
+             * @param dobaPitiHodiny   Doba od za  tku pit  v hodin ch (p edpokl d  se rovnom rn  pop jen )
              */
             VysledekAlkoholu vypocitejAlkohol(
                 Pohlavi pohlavi,
@@ -76,16 +76,16 @@ Formula to calculate Alcohol concentration and Sober time estimate:
                 double procentaAlkoholu,
                 double dobaPitiHodiny
             ) {
-                // 1. Výpoèet gramù èistého etanolu (hustota = 0.8 g/ml)
+                // 1. V po et gram   ist ho etanolu (hustota = 0.8 g/ml)
                 double cistyAlkohol = objemMl * (procentaAlkoholu / 100.0) * 0.8;
 
-                // 2. Urèení redukèního faktoru r a rychlosti odbourávání beta
+                // 2. Ur en  reduk n ho faktoru r a rychlosti odbour v n  beta
                 double r = (pohlavi == Pohlavi::Muz) ? 0.70 : 0.60;
-                double beta = (pohlavi == Pohlavi::Muz) ? 0.15 : 0.12; // Prùmìrná rychlost v promile/hod
+                double beta = (pohlavi == Pohlavi::Muz) ? 0.15 : 0.12; // Pr m rn  rychlost v promile/hod
 
-                // Pokud známe výšku, zpøesníme faktor r pomocí Watsonova vzorce (zahrnuje vìk)
+                // Pokud zn me v  ku, zp esn me faktor r pomoc  Watsonova vzorce (zahrnuje v k)
                 if (vyskaCm > 0.0 && hmotnostKg > 0.0) {
-                    double tbw = 0.0; // Celková tìlesná voda v litrech
+                    double tbw = 0.0; // Celkov  t lesn  voda v litrech
                     if (pohlavi == Pohlavi::Muz) {
                         tbw = 2.447 - (0.09156 * vek) + (0.1074 * vyskaCm) + (0.3362 * hmotnostKg);
                     } else {
@@ -94,19 +94,19 @@ Formula to calculate Alcohol concentration and Sober time estimate:
                     r = tbw / hmotnostKg;
                 }
 
-                // 3. Aktuální hladina alkoholu v krvi (v promile)
-                // std::max zajistí, že výsledek neklesne pod 0, pokud tìlo odbourává rychleji, než èlovìk pije
+                // 3. Aktu ln  hladina alkoholu v krvi (v promile)
+                // std::max zajist ,  e v sledek neklesne pod 0, pokud t lo odbour v  rychleji, ne   lov k pije
                 double bac = (cistyAlkohol / (hmotnostKg * r)) - (beta * dobaPitiHodiny);
                 bac = std::max(0.0, bac);
 
-                // 4. Doba do úplného vystøízlivìní (v hodinách od aktuálního okamžiku)
+                // 4. Doba do  pln ho vyst  zliv n  (v hodin ch od aktu ln ho okam iku)
                 double dobaVystrizliveni = (bac > 0.0) ? (bac / beta) : 0.0;
 
                 return {cistyAlkohol, bac, dobaVystrizliveni};
             }
 
             int main() {
-                // Pøíklad použití: Muž, 35 let, 80 kg, 180 cm, 2000 ml (4 piva), 5 %, pije 3 hodiny
+                // P  klad pou it : Mu , 35 let, 80 kg, 180 cm, 2000 ml (4 piva), 5 %, pije 3 hodiny
                 VysledekAlkoholu vysledek = vypocitejAlkohol(
                     Pohlavi::Muz,
                     35,
