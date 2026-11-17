@@ -715,8 +715,10 @@ check** (3.3) and has the **same size**, with these differences:
   restart; the display is refreshed at the moment of the next change of the state (a timer of `A × 60 / 19` seconds at
   most), not every frame;
 - **[29a]** the glass is drawn like the beer icon of the item configuration (a mug with a handle, ribs and a foam cap), and a **sun** in its top right
-  corner shows the state as the weather: smiling with 8 rays when full, a straight mouth at the half, a frown when nearly empty, the rays going one by one,
-  a cloud under 50 %, a second one under about 35 %, rain under 30 % and lightning under 15 %;
+  corner shows the state as the weather: smiling when full, a straight mouth at the half, a frown when nearly empty; the 8 rays stay in all directions
+  and only get shorter; under 50 % a first cloud appears far from the sun, then a second one, and both come closer as the beer goes until they cover
+  the sun (under 15 %), when the lightning appears; rain under 30 %. **[29b]** The mug is a bellied "puclak" and its curved shading (a gradient and
+  ribs that follow the bulge) is drawn at any fill, also when the mug is (half) empty;
 - the glass is a new vector drawing (own copyright) with a liquid area whose height is the state (an SVG with a clip, or a
   QML `Shape`); the contrast in both themes follows the rules of milestone 8; its accessible name tells the fill in
   percent.
@@ -1868,9 +1870,12 @@ Goal: the six remarks of the author after testing milestones 21–29. Done befor
    the screen and sloshes and bubbles for 1.5 s, jumps to 70 % and stays there for 2 s, then rises to the top in 1 s (4.5 s together), and
    fades out. It takes the touches while it is shown. It is only decoration: nothing waits for it.
 6. **The sun in the beer mug** (top right corner of the glass): with a full mug it smiles and has 8 rays; as the beer goes the smile becomes a
-   straight line (at the half) and a frown, and the rays go one by one (symmetrically); under 50 % a cloud comes (darker as it empties), under
-   about 35 % a second cloud, under 30 % rain, under 15 % flashes of lightning. The animations run only while the glass is visible.
-   *(Changes 3.14: the glass.)*
+   straight line (at the half) and a frown, and the rays get shorter (they stay in all directions); under 50 % a cloud comes far from the sun
+   (darker as it empties), later a second one, both approach the sun and cover it at 15 %, where the flashes of lightning start; rain under 30 %.
+   The animations run only while the glass is visible. *(Changes 3.14: the glass.)*
+7. **Polish of the glass (29b).** The mug is a bellied "puclak" drawn entirely in QML (`qml/BeerGlass.qml`: the body outline is computed, the beer
+   and the foam follow it, so the shading is the same at any fill); the old `beer_glass.svg` and `Icons.beerGlass` are removed. The sun keeps its
+   8 rays (shorter instead of fewer) and the clouds come closer in stages instead of appearing in place.
 
 *Implementation Notes:*
 - **Files:** `src/numberformat.{h,cpp}`, `src/session.cpp`, `src/beerhistorymodel.{h,cpp}`, `src/main.cpp`, `src/beermodel.{h,cpp}` (`lastBeerKey()`), `src/sessioncontroller.cpp`, `qml/BeerGlass.qml`, `qml/BeerEntryArea.qml`, `qml/BeerHistory.qml`, `qml/LoadingScreen.qml`, `qml/Main.qml`, `resources/icons/beer_glass.svg`, `translations/*.ts`, `tests/tst_numberformat.cpp`, `tests/tst_session.cpp`, `tests/tst_beerrecord.cpp`.

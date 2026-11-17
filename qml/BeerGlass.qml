@@ -25,23 +25,84 @@ Item {
     // 0 ... 1
     readonly property real level: root.fillState / BeerFill.maxState
 
-    // The scene is drawn in units of 96 x 80 (the mug, resources/icons/beer_glass.svg, is 64 x 80 of it) and scaled
+    // The level that is drawn: it follows the state with a short animation
+    property real shownLevel: root.level
+
+    Behavior on shownLevel {
+        NumberAnimation {
+            duration: 250
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    // The scene is drawn in units of 96 x 80 (the mug is 64 x 80 of it) and scaled. The mug is a bellied "puclak": the
+    // body bulges in the middle, its outline is the centre line of the stroke (mugTop ... mugBottom) and the beer fills
+    // the interior (interiorTop ... interiorBottom) following the same outline.
     readonly property real scaleFactor: root.height / 80
     readonly property real interiorTop: 18
     readonly property real interiorBottom: 70
-    readonly property real interiorLeft: 10
-    readonly property real interiorRight: 40
+    readonly property real mugTop: 16
+    readonly property real mugBottom: 72
+    readonly property real mugCenter: 25
+    readonly property real strokeWidth: 2.5
+    readonly property color strokeColor: "#A06A00"
+    readonly property list<point> bodyOutline: {
+        const outline = root.slice(root.mugTop, root.mugBottom, 0)
+        outline.push(outline[0])
+        return outline
+    }
+    readonly property real beerTop: root.interiorBottom - (root.interiorBottom - root.interiorTop) * root.shownLevel
+    readonly property list<point> beerShape: root.slice(root.beerTop, root.mugBottom - 0.5, 0.6)
+    readonly property list<point> foamShape: root.slice(root.beerTop, Math.min(root.beerTop + 6, root.mugBottom - 0.5), 0.6)
 
     // The weather: how much of each part is shown
     readonly property real smile: (root.level - 0.5) * 2 // 1 = a smile, -1 = a frown
-    readonly property int rayCount: root.fillState === 0 ? 0 : Math.max(1, Math.round(root.level * 8))
-    readonly property real cloudAmount: Math.max(0, Math.min(1, (0.5 - root.level) / 0.2))
-    readonly property real smallCloudAmount: Math.max(0, Math.min(1, (0.35 - root.level) / 0.15))
+    // The rays never go (the sun keeps them in all directions), they only get shorter
+    readonly property real rayLength: 1.5 + 4 * root.level
+    // 0 = no clouds (the half of the mug and more) ... 1 = the sun is covered (the last phase, 15 % of the mug)
+    readonly property real storm: Math.max(0, Math.min(1, (0.5 - root.level) / 0.35))
+    // The first cloud comes at once, the second one later; both come closer to the sun as the storm grows
+    readonly property real firstCloud: root.storm
+    readonly property real secondCloud: Math.max(0, Math.min(1, (root.storm - 0.3) / 0.7))
     readonly property real rainAmount: Math.max(0, Math.min(1, (0.3 - root.level) / 0.1))
     readonly property bool lightning: root.level < 0.15
     // Light grey clouds that turn dark as the mug empties
-    readonly property color cloudColor: Qt.rgba(0.69 - 0.3 * root.cloudAmount, 0.75 - 0.27 * root.cloudAmount,
-                                                0.78 - 0.2 * root.cloudAmount, 1)
+    readonly property color cloudColor: Qt.rgba(0.69 - 0.3 * root.storm, 0.75 - 0.27 * root.storm,
+                                                0.78 - 0.2 * root.storm, 1)
+
+    // The half width of the body at the height y (the bulge of the belly and the rounded bottom)
+    function halfWidth(y: real): real {
+        const t = Math.max(0, Math.min(1, (y - root.mugTop) / (root.mugBottom - root.mugTop)))
+        let width = 13 + t + 7 * Math.sin(Math.PI * t)
+        const corner = 6
+        const dy = Math.min(y, root.mugBottom) - (root.mugBottom - corner)
+        if (dy > 0)
+            width -= corner - Math.sqrt(corner * corner - dy * dy)
+        return width
+    }
+
+    // The outline of the body between two heights, a little inside of it by the inset: down the left side, up the right one
+    function slice(yTop: real, yBottom: real, inset: real): list<point> {
+        const points = []
+        const steps = Math.max(2, Math.ceil((yBottom - yTop) / 0.6))
+        for (let i = 0; i <= steps; ++i) {
+            const y = yTop + (yBottom - yTop) * i / steps
+            points.push(Qt.point(root.mugCenter - root.halfWidth(y) + inset, y))
+        }
+        for (let i = steps; i >= 0; --i) {
+            const y = yTop + (yBottom - yTop) * i / steps
+            points.push(Qt.point(root.mugCenter + root.halfWidth(y) - inset, y))
+        }
+        return points
+    }
+
+    // A line on the glass at the fraction side (-1 left edge ... 1 right edge) of the half width, following the bulge
+    function rib(side: real): list<point> {
+        const points = []
+        for (let y = 30; y <= 62; y += 2)
+            points.push(Qt.point(root.mugCenter + side * (root.halfWidth(y) - 3.5), y))
+        return points
+    }
 
     implicitWidth: 96 * root.scaleFactor
     implicitHeight: 96
@@ -77,6 +138,30 @@ Item {
         onTriggered: root.update()
     }
 
+    // A cloud that comes from a far place (approach 0) to the place over the sun (approach 1)
+    component Cloud: Item {
+        id: cloud
+
+        property real approach: 0
+        property real farX: 0
+        property real farY: 0
+        property real nearX: 0
+        property real nearY: 0
+        property real cloudSize: 1
+        property color color: "grey"
+
+        x: cloud.farX + (cloud.nearX - cloud.farX) * cloud.approach
+        y: cloud.farY + (cloud.nearY - cloud.farY) * cloud.approach
+        scale: cloud.cloudSize
+        transformOrigin: Item.TopLeft
+        opacity: Math.min(1, cloud.approach * 4)
+        visible: cloud.opacity > 0
+
+        Rectangle { x: 0; y: 8; width: 26; height: 8; radius: 4; color: cloud.color }
+        Rectangle { x: 3; y: 3; width: 11; height: 11; radius: 5.5; color: cloud.color }
+        Rectangle { x: 10; y: 0; width: 14; height: 14; radius: 7; color: cloud.color }
+    }
+
     Item {
         id: scene
 
@@ -85,68 +170,118 @@ Item {
         scale: root.scaleFactor
         transformOrigin: Item.TopLeft
 
-        // The beer in the interior of the mug
-        Rectangle {
-            id: beer
+        // The handle, behind the body
+        Shape {
+            preferredRendererType: Shape.CurveRenderer
 
-            x: root.interiorLeft
-            width: root.interiorRight - root.interiorLeft
-            height: (root.interiorBottom - root.interiorTop) * root.level
-            y: root.interiorBottom - height
-            visible: root.fillState > 0
-            color: "#F5B301"
-            bottomLeftRadius: 4
-            bottomRightRadius: 4
-            clip: true
+            ShapePath {
+                strokeColor: root.strokeColor
+                strokeWidth: root.strokeWidth
+                fillColor: "transparent"
+                capStyle: ShapePath.RoundCap
+                startX: root.mugCenter + root.halfWidth(28) - 1
+                startY: 28
 
-            Behavior on height {
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutCubic
+                PathCubic {
+                    x: root.mugCenter + root.halfWidth(58) - 1
+                    y: 58
+                    control1X: root.mugCenter + root.halfWidth(28) + 19
+                    control1Y: 24
+                    control2X: root.mugCenter + root.halfWidth(58) + 19
+                    control2Y: 62
                 }
             }
+        }
 
-            // The ribs of the beer icon
-            Repeater {
-                model: 3
+        // The glass: the shading of the curved body is across its whole height, empty or full
+        Shape {
+            preferredRendererType: Shape.CurveRenderer
 
-                Rectangle {
-                    required property int index
+            ShapePath {
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: root.mugCenter - 20
+                    y1: 0
+                    x2: root.mugCenter + 20
+                    y2: 0
 
-                    x: 5 + index * 8
-                    y: 9
-                    width: 2.4
-                    height: 28
-                    radius: 1.2
-                    color: "#FFD866"
+                    GradientStop { position: 0; color: "#30A06A00" }
+                    GradientStop { position: 0.3; color: "#40FFFFFF" }
+                    GradientStop { position: 0.65; color: "#0AFFFFFF" }
+                    GradientStop { position: 1; color: "#38A06A00" }
+                }
+
+                PathPolyline { path: root.bodyOutline }
+            }
+        }
+
+        // The beer in the interior of the mug, shaded like a cylinder: darker at the edges, a highlight on the left
+        Shape {
+            visible: root.fillState > 0
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: "transparent"
+                fillGradient: LinearGradient {
+                    x1: root.mugCenter - 20
+                    y1: 0
+                    x2: root.mugCenter + 20
+                    y2: 0
+
+                    GradientStop { position: 0; color: "#D08F00" }
+                    GradientStop { position: 0.3; color: "#FFC72E" }
+                    GradientStop { position: 0.6; color: "#F5B301" }
+                    GradientStop { position: 1; color: "#C98400" }
+                }
+
+                PathPolyline { path: root.beerShape }
+            }
+        }
+
+        // The ribs of the beer icon: reflections that follow the curve of the glass, also when it is (half) empty
+        Repeater {
+            model: [-0.62, -0.08, 0.5]
+
+            Shape {
+                id: ribShape
+
+                required property real modelData
+
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: "#CCFFE9A6"
+                    strokeWidth: 2.4
+                    fillColor: "transparent"
+                    capStyle: ShapePath.RoundCap
+
+                    PathPolyline { path: root.rib(ribShape.modelData) }
                 }
             }
         }
 
         // The foam: a cap on the beer with bubbles on its top that rise above the rim when the mug is full
         Item {
-            x: root.interiorLeft
-            y: beer.y - 3
-            width: beer.width
-            height: 9
             visible: root.fillState > 0
 
-            Rectangle {
-                y: 3
-                width: parent.width
-                height: 6
-                color: "#FFF8E1"
-                bottomLeftRadius: 1
-                bottomRightRadius: 1
+            Shape {
+                preferredRendererType: Shape.CurveRenderer
+
+                ShapePath {
+                    strokeColor: "transparent"
+                    fillColor: "#FFF8E1"
+
+                    PathPolyline { path: root.foamShape }
+                }
             }
             Repeater {
-                model: [{"x": 0, "d": 9}, {"x": 8, "d": 12}, {"x": 19, "d": 11}, {"x": 24, "d": 6}]
+                model: [{"x": -10.5, "d": 9}, {"x": -1, "d": 12}, {"x": 9.5, "d": 11}, {"x": 12, "d": 6}]
 
                 Rectangle {
                     required property var modelData
 
-                    x: modelData.x
-                    y: 3.5 - modelData.d / 2
+                    x: root.mugCenter + modelData.x * root.halfWidth(root.beerTop) / 15 - modelData.d / 2
+                    y: Math.min(root.beerTop + 0.5, 70.5 - modelData.d / 2) - modelData.d / 2
                     width: modelData.d
                     height: modelData.d
                     radius: modelData.d / 2
@@ -155,11 +290,18 @@ Item {
             }
         }
 
-        Image {
-            width: 64
-            height: 80
-            source: Icons.beerGlass
-            sourceSize: Qt.size(256, 320)
+        // The outline of the body, over the beer
+        Shape {
+            preferredRendererType: Shape.CurveRenderer
+
+            ShapePath {
+                strokeColor: root.strokeColor
+                strokeWidth: root.strokeWidth
+                fillColor: "transparent"
+                joinStyle: ShapePath.RoundJoin
+
+                PathPolyline { path: root.bodyOutline }
+            }
         }
 
         // The sun in the top right corner
@@ -168,25 +310,25 @@ Item {
 
             x: 79
             y: 15
+            // The clouds cover it in the last phase
+            opacity: 1 - Math.max(0, Math.min(1, (root.storm - 0.8) / 0.2))
 
-            // The rays are taken away alternately, so that the sun stays symmetric
+            // The rays go in all 8 directions; they get shorter as the beer goes
             Repeater {
-                model: [0, 4, 2, 6, 1, 5, 3, 7]
+                model: 8
 
                 Item {
                     id: ray
 
                     required property int index
-                    required property int modelData
 
-                    visible: ray.index < root.rayCount
-                    rotation: ray.modelData * 45
+                    rotation: ray.index * 45
 
                     Rectangle {
                         x: -1
-                        y: -15
+                        y: -10 - root.rayLength
                         width: 2
-                        height: 5
+                        height: root.rayLength
                         radius: 1
                         color: "#E69500"
                     }
@@ -242,26 +384,25 @@ Item {
             }
         }
 
-        // The clouds: under the half of the mug a cloud covers the sun, under a third another one comes
-        Item {
-            x: 64
-            y: 9
-            opacity: root.smallCloudAmount
-            visible: opacity > 0
-
-            Rectangle { x: 0; y: 6; width: 20; height: 7; radius: 3.5; color: root.cloudColor }
-            Rectangle { x: 3; y: 1; width: 10; height: 10; radius: 5; color: root.cloudColor }
-            Rectangle { x: 9; y: 3; width: 8; height: 8; radius: 4; color: root.cloudColor }
+        // The clouds: below the half of the mug the first one comes, far from the sun; the second one follows, and both come
+        // closer as the beer goes, until they cover the sun in the last phase (with the lightning)
+        Cloud {
+            approach: root.firstCloud
+            farX: 58
+            farY: 33
+            nearX: 62
+            nearY: 5
+            cloudSize: 1.05
+            color: root.cloudColor
         }
-        Item {
-            x: 66
-            y: 20
-            opacity: root.cloudAmount
-            visible: opacity > 0
-
-            Rectangle { x: 0; y: 8; width: 28; height: 8; radius: 4; color: root.cloudColor }
-            Rectangle { x: 3; y: 3; width: 11; height: 11; radius: 5.5; color: root.cloudColor }
-            Rectangle { x: 11; y: 0; width: 14; height: 14; radius: 7; color: root.cloudColor }
+        Cloud {
+            approach: root.secondCloud
+            farX: 70
+            farY: 46
+            nearX: 69
+            nearY: 11
+            cloudSize: 1
+            color: Qt.darker(root.cloudColor, 1.12)
         }
 
         // The rain falls from the cloud while the animation is visible

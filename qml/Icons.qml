@@ -20,8 +20,6 @@ QtObject {
     readonly property url receipt: "qrc:/qt/qml/Pivnicek/icons/receipt.svg"
     readonly property url guest: "qrc:/qt/qml/Pivnicek/icons/guest.svg"
     readonly property url pin: "qrc:/qt/qml/Pivnicek/icons/pin.svg"
-    // The glass of the beer check, drawn without its content (qml/BeerGlass.qml)
-    readonly property url beerGlass: "qrc:/qt/qml/Pivnicek/icons/beer_glass.svg"
     readonly property url plus: "qrc:/qt/qml/Pivnicek/icons/plus.svg"
     readonly property url minus: "qrc:/qt/qml/Pivnicek/icons/minus.svg"
     readonly property url back: "qrc:/qt/qml/Pivnicek/icons/back.svg"

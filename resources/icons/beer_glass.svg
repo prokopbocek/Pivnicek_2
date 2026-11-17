@@ -1,9 +1,0 @@
-<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
-     This file was created by Prokop Bocek. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="80" viewBox="0 0 64 80">
-  <!-- The beer mug of the beer check (SPEC.MD 3.14), drawn like the beer icon of the item configuration (beer.svg): the mug
-       only. The beer, its foam and the ribs are drawn by qml/BeerGlass.qml in the interior x 10..40, y 18..70, which this
-       drawing leaves transparent. The stroke is a mid amber that keeps 3:1 against both the light and the dark theme. -->
-  <path d="M42 26H50a6 6 0 0 1 6 6V50a6 6 0 0 1-6 6H42" fill="none" stroke="#A06A00" stroke-width="2.5" stroke-linejoin="round"/>
-  <rect x="8" y="16" width="34" height="56" rx="6" fill="#FFFFFF" fill-opacity="0.12" stroke="#A06A00" stroke-width="2.5"/>
-</svg>
