@@ -786,8 +786,9 @@ consumedVolumeMl         = Σ  volumeMl × consumedFraction(beer i)
   counted; the estimate therefore moves later while a beer is being consumed and stays constant once every beer is
   consumed.
 - **Alcohol concentration:** shown in per mille with two decimals in the locale format and the sign **‰**: `0,45 ‰`
-  (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute** (while a beer is
-  being consumed the value rises; the state of the glass of 3.14 changes with it).
+  (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute** (**every
+  second while the last beer is still being consumed**, so the value rises together with the glass of 3.14, even for an
+  average of one minute; the state of the glass changes with it).
 - **Sober time estimate:** *by default the date and time at which the guest gets sober* (`now + hoursToSober`, shown as
   `yyyy-mm-dd HH:mm`, with no date part when it is today: `23:40`); **a touch changes it to the remaining time
   `HH:MM:SS`** (counted down every second); **another touch returns it** to the date and time. When the concentration is

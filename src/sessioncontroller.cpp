@@ -25,7 +25,7 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     , m_beerHistory(new BeerHistoryModel(this))
     , m_alcoholTimer(new QTimer(this))
 {
-    // While a beer is being consumed the concentration rises, and afterwards it falls: once a minute is enough (3.15)
+    // The interval is adjusted by refreshAlcohol(): a second while a beer is being consumed, otherwise a minute (3.15)
     m_alcoholTimer->setInterval(60 * 1000);
     connect(m_alcoholTimer, &QTimer::timeout, this, &SessionController::refreshAlcohol);
     m_alcoholTimer->start();
@@ -155,6 +155,14 @@ void SessionController::refreshAlcohol()
         promile = result.concentration;
         soberAt = now + std::llround(result.hoursToSober * 3600.0 * 1000.0);
     }
+    // While a beer is being consumed the value changes continuously, so it is refreshed every second; afterwards it only
+    // falls slowly and once a minute is enough
+    const bool consuming = isBeerCheck() && !times.isEmpty()
+        && QDateTime::currentMSecsSinceEpoch() - times.constLast() < m_averageBeerMinutes * 60.0 * 1000.0;
+    const int interval = consuming ? 1000 : 60 * 1000;
+    if (m_alcoholTimer->interval() != interval)
+        m_alcoholTimer->setInterval(interval);
+
     if (promile == m_alcoholPromile && soberAt == m_soberAt)
         return;
     m_alcoholPromile = promile;
