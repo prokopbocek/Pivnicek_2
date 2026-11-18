@@ -1,0 +1,18 @@
+- I fixed AlcoholCalculator::consumedVolumeMl, update SPEC.MD accordingly
+- I have added a new field to appsettings.h / appsettings.cpp called "alcoholMetering". There is a todo in alcoholCalculator showing how it changes behavior if it is set to "immediate"
+    - this fields needs to be wired to the database and propagated into AlcoholCalculator
+    - it needs to be wired into UI - settings dialog will have a new switch called "Alcohol Metering" (Mìøení alkoholu) with two radio buttons - "Continuous" (Prùbìžné) and "Immediate" (Okamžité). The first one will be default
+- The application reacts on "Back" button not only by going back but also by folding the application. The folding must be removed.
+- Settings dialog will have a switch for sending notifications. If disabled, the notification feature will be turned off
+- The notifications should only work when application is running. If it is dismissed by user and only running in background, this feature should not work.
+- The sun picture animation is using clouds moving from bottom to the sun.
+    - I want to change the movement of the clouds - they should appear on the left and right from the sun. An then getting closer as the beer is running out.
+    - rest of the animation stays as it is now
+- Sober estimate area - should not show seconds
+                      - the text is confusing. In czech it should be "Støízlivý v" and "Støízlivý za" based on sober time and sober remaining time mode. English also need 2 texts.
+- Bottom section of the Beer Check with beer history - should not show seconds
+                                                     - the date should stay aligned to left
+                                                     - time should be aligned to right and in bold text
+                                                     - if the date changes during the session, the date will also become bold
+- In standard check a new entry will start with counter 1 instead of 0
+- Pokud pivo zvolené v pivní úètence (beer check) definuje cenu, objeví se celková suma za celou úètenku v pravé spodní èásti oblasti s èárkami. Písmo bude pøipomínat ruènì psané písmo a suma bude 2x podtržená.
