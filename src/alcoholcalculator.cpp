@@ -79,6 +79,7 @@ AlcoholCalculator::Result AlcoholCalculator::estimate(const Guest &guest, double
     const qint64 first = *std::min_element(recordTimes.cbegin(), recordTimes.cend());
     const double hoursSinceStart = std::max(0.0, static_cast<double>(nowMs - first) / millisecondsPerHour);
     const double volume = consumedVolumeMl(recordTimes, beerVolumeMl, averageMinutes, nowMs);
+    //TODO: if alcoholMetering == "immediate" { volume = recordTimes.size() *  beerVolumeMl } 
     return calculate(fromGuestGender(guest.gender), guest.age, guest.weightKg, guest.heightCm, volume,
                      beerAlcoholPercent, hoursSinceStart);
 }

@@ -10,6 +10,7 @@
 namespace {
 
 const QString systemValue = QStringLiteral("system");
+const QString continuousValue = QStringLiteral("continuous");
 
 } // namespace
 
@@ -18,10 +19,12 @@ AppSettings::AppSettings(Database *database, QObject *parent)
     , m_database(database)
     , m_theme(systemValue)
     , m_language(systemValue)
+    , m_alcoholMetering(continuousValue)
 {
     if (m_database && m_database->isOpen()) {
         m_theme = normalizedTheme(m_database->setting(themeKey()).value_or(QString()));
         m_language = normalizedLanguage(m_database->setting(languageKey()).value_or(QString()));
+        m_alcoholMetering = normalizedAlcoholMetering(m_database->setting(alcoholMeteringKey()).value_or(QString()));
     }
 }
 
@@ -37,6 +40,13 @@ QString AppSettings::normalizedLanguage(const QString &value)
     if (value == QLatin1String("cs") || value == QLatin1String("en"))
         return value;
     return systemValue;
+}
+
+QString AppSettings::normalizedAlcoholMetering(const QString& value)
+{
+	if (value == continuousValue || value == QLatin1String("immediate"))
+		return value;
+	return continuousValue;
 }
 
 QString AppSettings::resolveLanguage(const QString &systemLanguage, const QString &languageSetting)
@@ -72,4 +82,15 @@ void AppSettings::setLanguage(const QString &language)
         qWarning("Cannot store the language: %s", qPrintable(m_database->lastError()));
     m_language = value;
     emit languageChanged();
+}
+
+void AppSettings::setAlcoholMetering(const QString& alcoholMetering)
+{
+	const QString value = normalizedAlcoholMetering(alcoholMetering);
+	if (value == m_alcoholMetering)
+		return;
+	if (m_database && !m_database->setSetting(alcoholMeteringKey(), value))
+		qWarning("Cannot store the alcoholMetering: %s", qPrintable(m_database->lastError()));
+    m_alcoholMetering = value;
+	emit alcoholMeteringChanged();
 }
