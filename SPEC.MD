@@ -1862,8 +1862,7 @@ Goal: the six remarks of the author after testing milestones 21–29. Done befor
    installation was checked on the emulator: all 12 items are there, large before small. The real defect found: the last beer was remembered
    only through the beer check of the guest, and since milestone 21 a session without a beer is **deleted with its check**, so the choice
    was forgotten. The beer chosen last is now stored in the setting `last_beer` when a beer check starts (`BeerModel::defaultItemId()` reads it
-   first). *(Changes 3.8 rule 1.)* **Open:** the author says "just 2 items": if that is the *Choose a beer* dialog, two is right (only beers);
-   if it is the Menu or the item picker, the database of that device has to be looked at.
+   first). *(Changes 3.8 rule 1.)* **Answered in milestone 30:** the author says "just 2 items": it is the *Choose a beer* dialog, two is right (only beers; the menu has all 12 items).
 4. **The fold / unfold button of the beer history works** (`BeerHistory.qml`: the button had no action of its own and the handler of the
    whole section did not reach it; now the button toggles and the section handler leaves its area out).
 5. **Loading animation** (`qml/LoadingScreen.qml`, over the whole window when the application starts): a beer level that starts at 20 % of
@@ -1882,7 +1881,7 @@ Goal: the six remarks of the author after testing milestones 21–29. Done befor
 - **`CMakeLists.txt`:** `qml/LoadingScreen.qml`. New QML type `LoadingScreen` (no C++ `QML_ELEMENT`). `BeerGlass` now imports `QtQuick.Shapes` (Qt Quick Shapes is on the allow-list of 2.5.1).
 - **Verified:** all 20 desktop tests pass (new: `datesFollowTheLanguage`, `theDefaultNameOfASessionHasTheDateOfTheLanguage`, `theDefaultBeerSurvivesASessionThatWasDeletedForHavingNoBeer`; the date tests of `tst_session` / `tst_beerrecord` now set the English locale instead of relying on the locale of the machine), `all_qmllint` reports nothing for the new or changed files (the warnings of `Main.qml` and of older files are those of before). On the emulator (Debug x86_64, English): the loading animation (stages at 20 %, 70 %, 100 % seen in screenshots), the mug with the foam and the sun in the states "half" and "empty" (cloud, rain, lightning), the fold / unfold button in both directions. *Not tried:* Czech on the emulator, the dark theme and landscape for the new glass and the loading animation, the full and the frowning sun states in screenshots, TalkBack. The emulator database had been cleared (`pm clear`) for the test.
 
-### Milestone 30 – Phase 3 polish and verification
+### Milestone 30 – Phase 3 polish and verification *(done)*
 
 - Landscape, dark theme, cutouts, touch targets ≥ 48 dp and contrast (milestone 8 rules) for every new screen and dialog:
   selection mode, Locations, the location choice, the reworked guest dialog, the entry area, the history, the glass.
@@ -1899,6 +1898,12 @@ Goal: the six remarks of the author after testing milestones 21–29. Done befor
 
 **Acceptance:** the written checklist of sections 3.11–3.16 passes on the emulator in both languages and themes; what needs a
 real phone (the haptic click, the feel of the gesture and of the glass, reminders while the phone sleeps) is listed for milestone 20.
+
+*Implementation Notes:*
+- **Files:** `ACCEPTANCE.MD` (new Phase 3 part: the checklist of 3.11–3.16, the upgrade test, the known limits), `qml/Style.qml` (`modalDim`), `qml/BeerSelectionDialog.qml`, `ConfirmDialog.qml`, `DatePickerDialog.qml`, `ItemPickerDialog.qml`, `LocationChoiceDialog.qml`, `LocationDialog.qml` (a dark dim behind the dialog in the dark theme: the Material style dims it with a light colour), `qml/LoadingScreen.qml` (the title is dark over the beer), `translations/pivnicek_cs.ts` (the singular "která ho používala" of the Locations delete dialog).
+- **`CMakeLists.txt` / `tests/CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types; no new texts.
+- **Verified:** all 20 desktop tests pass; `all_qmllint` reports nothing new. Emulator (Debug x86_64, API 37): the screens of 3.11–3.16 in cs / en, light / dark, portrait / landscape; 500 beer records and 200 sessions with *select all*; kills in the selection mode, with the history unfolded and **with reminders pending (`am kill`: the notification still arrives and tapping it starts the application)**; the permission denied; **the upgrade test** (a package built from the milestone 19 commit with data, the Phase 3 build installed over it: database 3 → 6, nothing lost, the guest values migrated). Details in `ACCEPTANCE.MD`.
+- **Decisions and findings:** the reminders are scheduled even when the permission is not given yet (it is asked at the same moment as the first beer) and the receiver checks it when the alarm fires. The "just 2 items" of milestone 29a is the *Choose a beer* dialog (the two beers of the menu): the menu has all 12 items. *Not tried:* a real phone (milestone 20), the language change while a Locations dialog is open, TalkBack itself (the accessibility tree was read).
 
 ## 6. Decisions and open questions
 

@@ -539,7 +539,7 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
 The sessions that used them are not changed.</source>
         <translation>
             <numerusform>Smazat %n podnik?
-Posezení, která je používala, se nezmění.</numerusform>
+Posezení, která ho používala, se nezmění.</numerusform>
             <numerusform>Smazat %n podniky?
 Posezení, která je používala, se nezmění.</numerusform>
             <numerusform>Smazat %n podniků?
@@ -557,7 +557,7 @@ Posezení, která je používala, se nezmění.</numerusform>
 The sessions that used them are not changed.</source>
         <translation>
             <numerusform>Smazat %n podnik?
-Posezení, která je používala, se nezmění.</numerusform>
+Posezení, která ho používala, se nezmění.</numerusform>
             <numerusform>Smazat všechny podniky (%n)?
 Posezení, která je používala, se nezmění.</numerusform>
             <numerusform>Smazat všechny podniky (%n)?

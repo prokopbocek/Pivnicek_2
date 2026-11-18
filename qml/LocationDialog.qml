@@ -13,6 +13,10 @@ import QtQuick.Layouts
 Dialog {
     id: root
 
+    Overlay.modal: Rectangle {
+        color: Style.modalDim
+    }
+
     required property LocationModel locationModel
 
     // Id of the renamed location, -1 for a new one

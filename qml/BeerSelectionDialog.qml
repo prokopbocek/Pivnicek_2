@@ -12,6 +12,10 @@ import QtQuick.Controls.Material
 Dialog {
     id: root
 
+    Overlay.modal: Rectangle {
+        color: Style.modalDim
+    }
+
     required property BeerModel beerModel
 
     // The item id of the selected beer; -1 = none

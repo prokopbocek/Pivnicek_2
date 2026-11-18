@@ -12,6 +12,10 @@ import QtQuick.Controls.Material
 Dialog {
     id: root
 
+    Overlay.modal: Rectangle {
+        color: Style.modalDim
+    }
+
     required property LocationModel locationModel
 
     // The id of the selected location; -1 = none

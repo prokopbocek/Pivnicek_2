@@ -12,6 +12,10 @@ import QtQuick.Layouts
 Dialog {
     id: root
 
+    Overlay.modal: Rectangle {
+        color: Style.modalDim
+    }
+
     required property MenuItemModel menuItemModel
 
     // The user chose the item with this id

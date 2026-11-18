@@ -12,6 +12,10 @@ QtObject {
 
     readonly property bool dark: Qt.styleHints.colorScheme === Qt.Dark
 
+    // The dim behind a modal dialog: the Material style dims the dark theme with a light colour, which turns the whole
+    // screen grey; a dark dim keeps the dark theme dark
+    readonly property color modalDim: dark ? "#A6000000" : "#52000000"
+
     // Text and icons on an amber background (white would not be readable on it)
     readonly property color onAccent: "#1C1B1F"
     // App bar in the dark theme: dark amber, so that it matches the light system status bar icons

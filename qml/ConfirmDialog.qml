@@ -8,6 +8,10 @@ import QtQuick.Controls
 Dialog {
     id: root
 
+    Overlay.modal: Rectangle {
+        color: Style.modalDim
+    }
+
     property string message
     property string confirmText: qsTr("OK")
 

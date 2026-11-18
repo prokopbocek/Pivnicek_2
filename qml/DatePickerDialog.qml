@@ -12,6 +12,10 @@ import QtQuick.Layouts
 Dialog {
     id: root
 
+    Overlay.modal: Rectangle {
+        color: Style.modalDim
+    }
+
     // The month that is shown: the year and the month 0-11
     property int year: new Date().getFullYear()
     property int month: new Date().getMonth()

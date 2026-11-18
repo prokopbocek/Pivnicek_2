@@ -127,12 +127,17 @@ Item {
     }
 
     Label {
+        id: titleLabel
+
+        // Over the beer (amber) the text is dark in both themes, above it the colour of the theme (contrast, milestone 8)
+        readonly property bool overBeer: root.surfaceY < titleLabel.y + titleLabel.height / 2
+
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.height * 0.12
         text: root.title
         font.pixelSize: 32
         font.bold: true
-        color: Style.dark ? "#FFD866" : "#5D4300"
+        color: titleLabel.overBeer ? "#3E2A00" : (Style.dark ? "#FFD866" : "#5D4300")
     }
 
     // Takes the touches until the animation is over
