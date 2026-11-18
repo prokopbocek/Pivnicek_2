@@ -18,15 +18,22 @@ The work is divided into two phases:
 
 - **Phase 1** (milestones 0–8, **done**): the check screen with a standard check, the menu configuration screen,
   persistence, Czech / English, polish.
-- **Phase 2** (milestones 9–20, see section 5; **9–16 done**, the rest planned): licence compliance for the free Qt licence and an
+- **Phase 2** (milestones 9–19, see section 5; **done**; the release that was milestone 20 is now the last milestone, 36): licence compliance for the free Qt licence and an
   *About* screen; a simplified Menu and a settings screen; a pre-configured menu; and the concepts of *guest*,
   *session* and a second type of check, the *beer check* with hand-drawn tally marks.
   Its requirements come from the author's document `Pivnicek_phase_2.txt`, which is merged into this specification.
-- **Phase 3** (milestones 21–30, see section 5; planned): management of closed sessions (selection mode, *Clear all*),
+- **Phase 3** (milestones 21–30, see section 5; **done**): management of closed sessions (selection mode, *Clear all*),
   **locations** of the pub, a reworked guest dialog, and the "advanced beer functionality" of the beer check: beer
   history, average beer consumption time, an animated glass, the alcohol concentration and sober time estimate, and
   reminders of a missed beer. Its requirements come from the author's document `Docs/3.0_Pivnicek_phase_3.txt`, which is
   merged into this specification (sections 3.11–3.16).
+- **Phase 3 follow-up** (milestones 31–35, see section 5; planned; the release is the last milestone, **36**): the
+  author's remarks after testing Phase 3: the *alcohol metering* setting and the corrected consumed volume, a
+  notifications switch and reminders that work only while the application runs, the Back button that no longer folds
+  the application, changes of the sun animation, of the sober time estimate and of the beer history, a new entry of the
+  standard check that starts at 1, and the total price of a beer check in a handwriting font. Its requirements come from
+  `Docs/3.2_pivnicek_phase_3_followup.txt`, which is merged into this specification (section 3.17 and notes in
+  3.3, 3.5, 3.14–3.16).
 
 The terminology of section 2.4 is used throughout this document (the text of the finished milestones 0–8 uses the
 earlier names; section 2.4 maps them).
@@ -122,8 +129,7 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   diacritics (UTF-8 everywhere).
 - Numbers are formatted according to the active locale (e.g. Czech decimal comma: `4,7 %`), and decimal input
   must accept both `,` and `.`.
-- **Dates** *(milestone 29a)* are written `DD-MM-YYYY` in Czech and `YYYY-MM-DD` in English (date and time: `DD-MM-YYYY HH:mm`, with seconds in the
-  beer history). This holds for what the application generates (the default name of a session, the beer history, the sober time estimate); what
+- **Dates** *(milestone 29a)* are written `DD-MM-YYYY` in Czech and `YYYY-MM-DD` in English (date and time: `DD-MM-YYYY HH:mm`; **no seconds anywhere**, also not in the beer history, 3.17). This holds for what the application generates (the default name of a session, the beer history, the sober time estimate); what
   the user typed or what was stored earlier is not changed.
 
 ### 2.2 Copyright notice in every file
@@ -256,7 +262,9 @@ section turns into rules. *(This is an engineering checklist, not legal advice.)
    are collected into `LICENSES/THIRD_PARTY_NOTICES.txt` and shown in the About screen. The list is generated from
    the SPDX / SBOM files that Qt installs for the used modules (`C:\Qt\6.12.0\android_arm64_v8a\sbom\qtbase-6.12.0.spdx.json`,
    `qtdeclarative-…`, `qtsvg-…`) and from Qt's documentation page *Android GNU C++ Run-time Licensing*
-   (`C:\Qt\Docs\Qt-6.12.0\qtdoc\android-runtime-licensing-notes.html`).
+   (`C:\Qt\Docs\Qt-6.12.0\qtdoc\android-runtime-licensing-notes.html`). **[Phase 3 follow-up: the handwriting font of the beer check total
+   (3.17) is third-party code as well: only a font under the SIL Open Font License 1.1 (or another licence that allows bundling it in an
+   application) may be used; its licence text goes to `LICENSES/` and its notice to `THIRD_PARTY_NOTICES.txt` and the About screen.]**
 8. **Trademarks:** "Qt" is named only factually ("Built with Qt"). The Qt logo is not used unless Qt's brand
    guidelines are followed, and nothing suggests that The Qt Company endorses the application.
 9. **The Qt version is pinned** (6.12.0). Changing it re-opens this checklist: licences of modules can differ
@@ -300,7 +308,8 @@ These were found while turning the free licence into rules; they are included in
 
 Sections 3.1–3.6 describe the application as it is after milestones 9–13 (Phase 1 behaviour plus the changes of the
 Phase 2 document); sections 3.7–3.9 describe the guest / session / beer check functionality of milestones 14–19.
-Sections 3.11–3.16 describe the changes of **Phase 3** (milestones 21–30, planned); where they change something in
+Sections 3.11–3.16 describe the changes of **Phase 3** (milestones 21–30, done); section 3.17 the **Phase 3 follow-up**
+(milestones 31–35, planned), which also amends 3.3, 3.5, 3.14, 3.15 and 3.16 (notes **[Phase 3 follow-up]**); where they change something in
 3.1–3.10, the older text carries a note **[Phase 3: …]**.
 Changes to the behaviour implemented in milestones 0–8 are marked **[changed]**, new functionality **[new]**.
 
@@ -369,6 +378,8 @@ The check screen shows the current check. For a **standard check** (the only typ
   name** (and, as secondary text, volume and alcohol where applicable), the **counter**, a **"+" button**.
 - Below the last entry there is always **one empty row with a big "+" button**. It opens a **dialog to choose from
   the items of the menu**; the chosen item is appended to the check as a **new entry with counter 0 [changed: was 1]**.
+  **[Phase 3 follow-up, 3.17 / milestone 34: the new entry starts with counter 1 again; "−" on 1 gives 0, "−" on 0 removes the entry.
+  This reverses question Q5.]**
   The same item can be on the check several times (each choice adds another, independent entry).
 - **"−" decrements the counter; pressing "−" on an entry with counter 0 removes the entry from the check
   [changed: was "stops at 0, button disabled"]**; question Q7 (confirmation?).
@@ -400,11 +411,15 @@ appears when its milestone is implemented):
 
 ### 3.5 Settings screen [new]
 
-Opened from the main menu. Both settings are applied at once and remembered.
+Opened from the main menu. Both settings are applied at once and remembered. **[Phase 3 follow-up: two more, below.]**
 
 - **Theme:** *System default* (default: light or dark as the system) / *Light* / *Dark*.
 - **Language:** *System default* / *Čeština* / *English*. The system default is **Czech when the system language is
   Czech and English otherwise**.
+- **Alcohol metering** / *Měření alkoholu* *(Phase 3 follow-up)*: two radio buttons, **Continuous** / *Průběžné* (default) and
+  **Immediate** / *Okamžité*: how the alcohol concentration counts the beers (3.15, 3.17).
+- **Notifications** / *Oznámení* *(Phase 3 follow-up)*: a switch (default **on**); when it is off, the reminders of a missed beer
+  (3.16) are not scheduled at all and the notification permission is not asked for (3.17).
 
 Whatever is not set explicitly follows the system (also when the system changes while the application runs).
 Question Q8 (the exact choices).
@@ -503,6 +518,8 @@ marks.
    weight suggest an estimate of the alcohol in the blood). It is **out of scope** for now (question Q15); the data
    is stored so that it can be added later.
    **[Phase 3: it is now in scope, see 3.14–3.16. The top of the beer check screen is reworked into an entry area (3.14).]**
+7. **[Phase 3 follow-up] Total price.** When the beer of the check has a price, the **total of the whole check** is shown at the bottom right of the
+   tally area, in a handwriting font, double underlined (3.17, milestone 34).
 
 ### 3.9 Guest dialog and closed sessions [new, Phase 2]
 
@@ -605,6 +622,10 @@ CREATE TABLE beer_record (
 ```
 
 Existing beer checks (Phase 2) have a `beer_count` but no records; they get none (3.14 describes what is shown).
+
+**Phase 3 follow-up:** no migration (the schema stays at version 6). Two more keys of the `setting` table: `alcoholMetering`
+(`continuous` default / `immediate`; already read and written by `AppSettings`) and `notifications` (`on` default / `off`, milestone 32).
+A missing or unknown value is the default.
 
 ### 3.11 Sessions: empty sessions, selection mode, item order [new, Phase 3]
 
@@ -717,7 +738,9 @@ check** (3.3) and has the **same size**, with these differences:
 - **[29a]** the glass is drawn like the beer icon of the item configuration (a mug with a handle, ribs and a foam cap), and a **sun** in its top right
   corner shows the state as the weather: smiling when full, a straight mouth at the half, a frown when nearly empty; the 8 rays stay in all directions
   and only get shorter; under 50 % a first cloud appears far from the sun, then a second one, and both come closer as the beer goes until they cover
-  the sun (under 15 %), when the lightning appears; rain under 30 %. **[29b]** The mug is a bellied "puclak" and its curved shading (a gradient and
+  the sun (under 15 %), when the lightning appears; rain under 30 %. **[Phase 3 follow-up, 3.17 / milestone 33: the clouds do not rise from
+  below any more; they appear to the left and to the right of the sun and come closer to it from both sides; everything else of the sun stays.]**
+  **[29b]** The mug is a bellied "puclak" and its curved shading (a gradient and
   ribs that follow the bulge) is drawn at any fill, also when the mug is (half) empty;
 - the glass is a new vector drawing (own copyright) with a liquid area whose height is the state (an SVG with a clip, or a
   QML `Shape`); the contrast in both themes follows the rules of milestone 8; its accessible name tells the fill in
@@ -725,8 +748,9 @@ check** (3.3) and has the **same size**, with these differences:
 
 **Beer history** (a section at the **bottom** of the beer check screen):
 
-- a list of the **date and time records** (`yyyy-mm-dd HH:mm:ss`, newest first), one per added beer (also from the "+"
-  button); **only the last record is shown** while the section is folded;
+- a list of the **date and time records** (`yyyy-mm-dd HH:mm`, newest first; **no seconds** and the date format of 2.1), one per added beer (also from the "+"
+  button); **only the last record is shown** while the section is folded; **[Phase 3 follow-up, 3.17: the date is aligned to the left, the time to the
+  right and in bold; the date is bold too on a row whose date differs from that of the previous (older) record]**;
 - **touch or a swipe up** unfolds it **up to the middle of the screen**, showing all records (with a scroll bar when
   they do not fit); **touch or a swipe down** folds it back. A swipe down inside the unfolded list scrolls the list when
   it is not at its top, and folds the section when it is (Q25); the section is **not** part of the area of the
@@ -770,30 +794,43 @@ hoursToSober  = concentration > 0 ? concentration / beta : 0
 ```
 
 **The average beer consumption time is taken into account** (the document: "if the average is 30 minutes and 5 minutes
-have elapsed since the beer was added, only 1/6 of the beer has been consumed"). A beer is not counted as drunk at the
-moment it is added; it is consumed evenly over the average beer consumption time *A* (3.14):
+have elapsed since the beer was added, only 1/6 of the beer has been consumed"). The newest beer is not counted as drunk at
+the moment it is added; it is consumed evenly over the average beer consumption time *A* (3.14). **[Phase 3 follow-up,
+corrected by the author in `AlcoholCalculator::consumedVolumeMl`: only the *newest* beer is counted by its consumed
+fraction. Every older beer counts in full: adding another beer means the guest has finished the previous one (or at least
+has taken it into account), so its consumption is not stretched over *A* any more. Before the correction every beer was
+counted by its own fraction, so the second beer in a row lowered the concentration again.]**
 
 ```
-consumedFraction(beer i) = min(1, (now − addedAt_i) / A)
-consumedVolumeMl         = Σ  volumeMl × consumedFraction(beer i)
+consumedFraction(beer)   = min(1, (now − addedAt) / A)
+consumedVolumeMl         = (n − 1) × volumeMl  +  volumeMl × consumedFraction(newest beer)      // n records, oldest first
 ```
 
-- **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = **`consumedVolumeMl`** (the sum over the beer
-  records, each beer of the volume of the beer of the check); `alcoholPercent` = alcohol of the beer (both from the snapshot
+*(the record times are passed **sorted, oldest first**; with one record the sum is only the second term, with no record it
+is 0)*
+
+- **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = **`consumedVolumeMl`** (the formula above, each
+  beer of the volume of the beer of the check); `alcoholPercent` = alcohol of the beer (both from the snapshot
   of the beer check); `hoursSinceStart` = the time since the **first** beer record, in hours; *A* is the current average of
   3.14. Without any beer record (or for a Phase 2 check without records) the concentration is 0 and the estimate shows "–".
-  The sober time estimate answers "if I stop drinking right now", so the part of a beer that is not yet consumed is not
-  counted; the estimate therefore moves later while a beer is being consumed and stays constant once every beer is
+  The sober time estimate answers "if I stop drinking right now", so the part of the newest beer that is not yet consumed is not
+  counted; the estimate therefore moves later while the newest beer is being consumed and stays constant once it is
   consumed.
+- **[Phase 3 follow-up] Alcohol metering** (setting, 3.5 / 3.17): *Continuous* (default) is the calculation above. **Immediate**
+  counts every beer in full **the moment it is added**: `consumedVolumeMl = n × volumeMl` (the elimination from the first
+  beer, the formula and everything else stay). The glass (3.14) and the average consumption time are not affected. A change of
+  the setting recalculates the displayed values at once.
 - **Alcohol concentration:** shown in per mille with two decimals in the locale format and the sign **‰**: `0,45 ‰`
   (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute** (**every
   second while the last beer is still being consumed**, so the value rises together with the glass of 3.14, even for an
   average of one minute; the state of the glass changes with it).
 - **Sober time estimate:** *by default the date and time at which the guest gets sober* (`now + hoursToSober`, shown as
   `yyyy-mm-dd HH:mm`, with no date part when it is today: `23:40`); **a touch changes it to the remaining time
-  `HH:MM:SS`** (counted down every second); **another touch returns it** to the date and time. When the concentration is
-  0 it shows "Sober" / "Střízlivý" in both states. The choice of the view is not stored.
-- **Limits of the model** (Q24): every beer is consumed evenly over the average time, and the elimination is counted from
+  `HH:MM`** (**no seconds**, rounded up to the whole minute, refreshed once a minute); **another touch returns it** to the date
+  and time. When the concentration is 0 it shows "Sober" / "Střízlivý" in both states. The choice of the view is not stored.
+  **[Phase 3 follow-up: the label above the value says which view it is: "Sober at" / "Střízlivý v" for the date and time,
+  "Sober in" / "Střízlivý za" for the remaining time, 3.17.]**
+- **Limits of the model** (Q24): the newest beer is consumed evenly over the average time (the older ones count in full), and the elimination is counted from
   the first beer, so a long break followed by new beers is still underestimated. The estimate is a rough calculation,
   **not a measurement and not a statement that driving is safe**; the About screen (3.6) gets a sentence saying so
   (milestone 28).
@@ -810,7 +847,10 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
 - the reminders exist only in an **active beer check with at least one beer record**; closing the session or removing the
   last beer cancels them; the average (3.14) and the grace period are those of the guest at the time;
 - **The notification is delivered even when the application is minimized or not active, and tapping it brings the user
-  to the application (decided, Q26).** Therefore the notifications are **scheduled in Android, not kept by a timer of
+  to the application (decided, Q26).** **[Phase 3 follow-up, Q28: only while the application is running, i.e. it is in the
+  foreground or minimized (in the list of recent apps). When the user dismisses it from the recent apps, the pending alarms
+  and notifications are cancelled and none are scheduled until the application is started again; the whole feature can be
+  switched off in the settings (3.5 / 3.17).]** Therefore the notifications are **scheduled in Android, not kept by a timer of
   the process**:
   - the whole series (up to 3 notifications) is scheduled with the Android `AlarmManager` (inexact alarms that are allowed
     while idle: `setAndAllowWhileIdle`; no exact-alarm permission is needed, a delay of a few minutes in Doze is accepted);
@@ -831,6 +871,53 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
 - **Pure logic:** `ReminderSchedule` (due time of the *k*-th notification, how many are due, pausing, grace 0) is C++ without
   Qt Android types and is unit-tested; the JNI / Java part is thin.
 
+### 3.17 Phase 3 follow-up [new, Phase 3 follow-up]
+
+Requirements from `Docs/3.2_pivnicek_phase_3_followup.txt` (the author's remarks after testing Phase 3). The decisions that interpret
+them are the questions Q28–Q32 (6.4), **proposals still to be confirmed by the author**. The numbers in brackets are the milestones.
+
+1. **Alcohol metering** *(31)*. `AppSettings::alcoholMetering` (`"continuous"` / `"immediate"`, the setting key `alcoholMetering`,
+   default `continuous`) is already stored in the database by `AppSettings`; it is now passed to `AlcoholCalculator::estimate()`
+   (the `TODO` there) and shown in the **settings screen** (3.5) as a section **"Alcohol metering" / "Měření alkoholu"** with two
+   radio buttons **"Continuous" / "Průběžné"** (default) and **"Immediate" / "Okamžité"**. *Continuous* is the calculation of 3.15; in
+   *Immediate* every beer counts in full at the moment it is added: `volume = n × beerVolumeMl` (Q30). The change takes effect at once
+   (the displayed concentration and sober time are recalculated).
+   The corrected `consumedVolumeMl` (only the newest beer by its consumed fraction) is described in 3.15.
+2. **Back button** *(32)*. The Android Back button **no longer folds the application**: on the check screen (the bottom of the
+   navigation stack) it does nothing; on every other screen and dialog it goes back / closes as before (Q29). *(Replaces the
+   text of 3.2, the comment in `Main.qml` says "left to the system (leaves the app)".)* The application is left only by the Home button
+   or the system gesture.
+3. **Notifications switch** *(32)*. The settings screen (3.5) gets a switch **"Notifications" / "Oznámení"** (default on, key
+   `notifications`). Off = the feature of 3.16 is off: nothing is scheduled, pending alarms and notifications are cancelled, the
+   permission is not asked for. Turning it on schedules the series of an active beer check again.
+4. **Reminders only while the application is running** *(32, Q28)*. The reminders of 3.16 work while the application is running
+   (in the foreground or minimized, i.e. in the list of recent apps). When the user **dismisses the application** (swipes it away
+   from the recent apps), the alarms and the notifications that are still on the screen are **cancelled** and nothing is scheduled
+   again until the application is started again. This replaces the part of 3.16 / Q26 that delivered the notification
+   "even when the application is not active"; the Android `AlarmManager` is still used so that the notification arrives with the screen off.
+5. **Sun animation** *(33)*. The clouds do not come from the bottom to the sun any more: when they appear (under 50 %), they are
+   **on the left and on the right of the sun** (one on each side, at the height of the sun, far away) and **come closer to it from both
+   sides** as the beer runs out, until they cover it (under 15 %). The rest (the smile, the rays, the lightning, the rain, the
+   thresholds) is unchanged.
+6. **Sober time estimate** *(33)*. No seconds: the remaining time is `HH:MM` (rounded up to whole minutes, refreshed once a minute, so the one-second
+   timer is not needed any more). The label above the value says which view is shown: **"Sober at" / "Střízlivý v"** for the date
+   and time, **"Sober in" / "Střízlivý za"** for the remaining time (Q31). When the guest is sober the value shows "Sober" /
+   "Střízlivý" and the label is not shown.
+7. **Beer history** *(33)*. No seconds (`HH:mm`). A row is laid out as the **date on the left** (normal weight) and the **time on the right in bold**.
+   **The date is bold too on a row whose date differs from the date of the previous (older) row** (the first record of a new day, when the
+   session goes past midnight; the first record of the session is not bold in its date) (Q31). The dates follow the language (2.1).
+8. **Standard check** *(34)*. A newly added entry starts with **counter 1** instead of 0 (3.3). `CheckModel::addEntry` and its
+   tests change; "−" at 1 gives 0, "−" at 0 still removes the entry.
+9. **Total price of the beer check** *(34, Q32)*. If the beer of the check has a **price** (non-empty and greater than 0), the **total of the check**
+   (`price × beer count`) is shown **at the bottom right of the tally area**:
+   - in a **handwriting font** (a font under the SIL Open Font License bundled as a resource, loaded by a QML `FontLoader`; licence
+     notice in `LICENSES/`, `THIRD_PARTY_NOTICES.txt` and the About screen, 2.5.1 rule 7), in the same pen colour as the marks;
+   - **double underlined**: two lines drawn by hand like the marks (slightly curved and tilted, not perfectly straight; a QML `Shape`);
+   - the number is formatted with the locale (`NumberFormat`, a decimal comma in Czech); there is no currency symbol (the price of an item has none);
+   - it is **recalculated at every beer and every beer taken back** and hidden at 0 beers; it never overlaps the marks: the marks are
+     laid out above it (the sheet is rescaled as in 3.8 rule 5);
+   - the accessible name is "Total: N" / "Celkem: N". The standard check has no total (6.1 rule 7 stays valid for it).
+
 ## 4. Architecture
 
 Files that exist today are listed plainly; planned files carry the number of the milestone that creates them.
@@ -847,7 +934,7 @@ Pivnicek_2/
 ├─ tools/                    # [9, done] check-apk-libraries.ps1, generate-notices.ps1, qt-module-allowlist.txt
 ├─ tmp/ , bin/               # build trees / results, not in git
 ├─ android/                  # AndroidManifest.xml (splash theme, [9] permissions removed), res/ (icon, splash)
-│                              # src/ ([29]: the Java BroadcastReceiver of the reminders)
+│                              # src/ ([29]: the Java BroadcastReceiver of the reminders; [32]: a service that cancels them when the task is dismissed)
 ├─ src/
 │  ├─ main.cpp
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting [12]; switches it at run time
@@ -893,13 +980,15 @@ Pivnicek_2/
 │  ├─ BeerEntryArea.qml, BeerGlass.qml       # [27] the entry area of the beer check and its animated glass
 │  ├─ LoadingScreen.qml                      # [29a] the loading animation at start (beer level 20 % → 70 % → 100 %)
 │  ├─ BeerHistory.qml                        # [26] the folding list of the beer records
+│  ├─ BeerTotal.qml                          # [34] the total price of the beer check: handwriting font, double underline
 ├─ resources/icons/          # SVG icons (+ settings, info, guest, sessions, standard check [12-17]; cancel, select all, trash bin, pin [22-23]; beer glass [27])
 ├─ resources/marks/          # [18, done] mark1.svg … mark5.svg: the five hand-drawn tally marks
+├─ resources/fonts/          # [34] the handwriting font of the beer check total (SIL OFL; its licence goes to LICENSES/)
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
                              # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18, done], tst_beermarks [18, done];
-                             # Phase 3: tst_location [23], tst_beerrecord [26], tst_beerfill [27], tst_alcohol [28], tst_reminders [29]
+                             # Phase 3: tst_location [23], tst_beerrecord [26], tst_beerfill [27], tst_alcohol [28], tst_reminders [29]; Phase 3 follow-up: tst_alcohol / tst_settings / tst_checkmodel / tst_session / tst_beerrecord extended [31–34]
 ```
 
 ## 5. Milestones
@@ -1146,10 +1235,10 @@ the keyboard.
 
 ---
 
-**Implementation plan for Phase 2 (milestones 9–20)**
+**Implementation plan for Phase 2 (milestones 9–19; the release, formerly 20, is milestone 36)**
 
-**Milestones 0–19 are done.** Milestone 20 (release) is planned and **postponed until after Phase 3**. Phase 3 (milestones 21–30) follows the Phase 2 plan below; its overview is
-in *Implementation plan for Phase 3* after milestone 20. Every milestone follows the rules of the
+**Milestones 0–19 are done.** The release (the former milestone 20) is the **last milestone, 36**. Phase 3 (milestones 21–30) follows the Phase 2 plan below; its overview is
+in *Implementation plan for Phase 3* after milestone 19. Every milestone follows the rules of the
 previous ones: copyright header in new files (2.2); all new texts in Czech and English (2.1, guarded by
 `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; **all tests of earlier
 milestones keep passing** (a test that encodes a changed behaviour is changed in the milestone that changes it).
@@ -1169,7 +1258,7 @@ milestones keep passing** (a test that encodes a changed behaviour is changed in
 | 17 | Sessions screen (closed sessions) *(done)* | M | Q13 | 15 |
 | 18 | Beer check *(done)* | L | Q12, Q15 | 15, 16 |
 | 19 | Phase 2 polish and verification *(done)* | M | – | 18 |
-| 20 | Release for real phones (the former milestone 9); **postponed until after Phase 3** (Q27) | M | Q16, Q27 | 9, 13, 19, 30 |
+| 20 → 36 | Release for real phones (the former milestone 9); **moved to the end, after the Phase 3 follow-up** (Q27): see milestone 36 | M | Q16, Q27 | 9, 13, 19, 35 |
 
 Milestones 9, 10 and 11 are independent and can be done in any order. After milestone 13 the application has
 all the "Phase 1.1" changes (licence, terminology, pre-configured menu, settings, About) and could be released
@@ -1373,7 +1462,7 @@ landscape, dark theme, the very long texts scroll smoothly, links open the brows
 - **Tests:** `tst_aboutinfo` (10 desktop tests in all pass): the Qt version equals the kit, the application version equals `project(... VERSION)`, the addresses name the version, all three texts are not empty, the LGPL / GPL start with their titles, the paragraphs are joined, the notices keep their lists, the freeware terms in both languages and by locale; `tst_licensing.licenseTextsAreBundled` checks that `CMakeLists.txt` bundles all four files. `all_qmllint` reports nothing for `AboutScreen.qml`.
 - **Verified on the emulator (Debug, `x86_64`; `arm64-v8a` also builds):** every item of rule 4 in 2.5.1 is on the screen in English and Czech; the LGPL was read to its end, the GPL and the notices open and scroll; a Qt address opens the browser. *Not tried:* landscape and dark theme of this screen, and a real phone.
 
-*Checkpoint: after milestone 13 a release (milestone 20) of "Phase 1.1" is possible.*
+*Checkpoint: after milestone 13 a release (milestone 36) of "Phase 1.1" is possible.*
 
 ### Milestone 14 – Data model: guests, sessions, checks *(done)*
 
@@ -1484,14 +1573,14 @@ The largest milestone; developed in four steps, each tested before the next one.
 densities; `tst_session` – the beer check persists. Emulator: `adb shell input swipe` down gestures create marks; the
 picture is identical after a restart; 100+ marks stay readable and fast.
 
-**Acceptance:** 3.8 verified on the emulator (and, in milestone 20, on a phone: whether 2 cm and the gesture
+**Acceptance:** 3.8 verified on the emulator (and, in milestone 36, on a phone: whether 2 cm and the gesture
 "feel" right has to be judged on a real device).
 
 *Implementation notes (done):*
 - **Files:** new `src/swiperecogniser.{h,cpp}`, `src/beermarks.{h,cpp}`, `src/beermodel.{h,cpp}` (the beers of the menu + the default beer), `qml/BeerSelectionDialog.qml`, `qml/BeerCheckView.qml`, `qml/TallyMarks.qml`, `resources/marks/mark1..5.svg`, `tests/tst_swiperecogniser.cpp`, `tests/tst_beermarks.cpp`; changed `sessioncontroller.{h,cpp}` (`startBeerCheck()`, `addBeer()`, `removeLastBeer()`, beer properties), `database.{h,cpp}` (`setBeerCount()`), `haptics.{h,cpp}` (`tick()`), `Main.qml`, `NewSessionView.qml` (the beer icon is enabled), `main.cpp`, both `.ts` files, `tst_session.cpp` (7 new cases).
 - **`CMakeLists.txt` / `tests/CMakeLists.txt`:** the three C++ pairs in `PIVNICEK_CORE_SOURCES`, the three QML files in `QML_FILES`, the marks as resources (`qrc:/qt/qml/Pivnicek/marks/mark<n>.svg`); `tst_swiperecogniser` and `tst_beermarks` registered. New `QML_ELEMENT` types: `SwipeRecogniser` (creatable), `BeerMarks` (singleton), `BeerModel` (uncreatable, created in `main.cpp` and handed to `Main.qml` as `beerModel`).
 - **Decisions:** the beer selection is a radio list with *Cancel* / *Start* (the default is preselected); the swipe must also end within 2 s (`SwipeRecogniser::maxDurationMs`); the finger stroke is drawn as a straight line from the start to the current point and fades out after a counted swipe; the tally sheet is "paper" (the same in both themes) with every other row shifted by half a mark, and, when the sheet is full, all marks are scaled down together (see the second fix below; originally the rows came closer and the marks overlapped). **Deviation from the formula of 3.8:** `Screen.pixelDensity` of Qt 6.12 is already per device-independent pixel (emulator: 420 dpi, ratio 2.625, value 6.29), so the 2 cm are `20 mm × Screen.pixelDensity` without dividing by the device pixel ratio (`BeerMarks::markLength`); the recogniser's centimetre is `pixelDensity × 10`.
-- **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for the new files (`Main.qml` has only its earlier warnings). On the emulator (Czech): the beer icon opens the selection with the first beer preselected, `adb shell input swipe` down gestures count (up, sideways and short swipes do not), the picture and the counter are identical after a process kill, the long press on the counter asks and takes the last beer back, 106 marks are drawn without delay (but they merge into streaks, the counter stays the readable value), and the closed beer session shows "105 × Pilsner Urquell Small" in the Sessions list. *Not tried:* English, dark theme, landscape, TalkBack, the haptic tick and the feel of 2 cm / the gesture on a real phone (milestone 20), a swipe interrupted by a process kill.
+- **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64-v8a`; `qmllint` reports nothing for the new files (`Main.qml` has only its earlier warnings). On the emulator (Czech): the beer icon opens the selection with the first beer preselected, `adb shell input swipe` down gestures count (up, sideways and short swipes do not), the picture and the counter are identical after a process kill, the long press on the counter asks and takes the last beer back, 106 marks are drawn without delay (but they merge into streaks, the counter stays the readable value), and the closed beer session shows "105 × Pilsner Urquell Small" in the Sessions list. *Not tried:* English, dark theme, landscape, TalkBack, the haptic tick and the feel of 2 cm / the gesture on a real phone (milestone 36), a swipe interrupted by a process kill.
 
 *Fix after milestone 18 – a strict gesture (3.8 rule 4):*
 - **Problem:** the line of the finger was drawn from the first touch in any direction, and a beer was counted also for gestures
@@ -1542,27 +1631,12 @@ picture is identical after a restart; 100+ marks stay readable and fast.
 - **Files:** new `ACCEPTANCE.MD` (the written checklist of section 3 with the result of every line, what was not tried and the known limits); changed `qml/BeerCheckView.qml` (landscape layout: beer and counter left, tally right; the sheet carries the accessible name "N beers", the counter is ignored by a screen reader; `point: var` instead of the unknown type `handlerPoint`), `TallyMarks.qml`, `SessionsScreen.qml` (a row is one accessible button with the press action; before, a screen reader got three labels and no tap), `BeerSelectionDialog.qml` and `ItemPickerDialog.qml` (the same for their rows; `ItemSummary.readable`; `pragma ComponentBehavior: Bound` in the picker), `ItemSummary.qml`, `DatePickerDialog.qml` (scrolls and has no title in landscape, 48 dp rows and columns, every day is an accessible button with its long date); tests `tst_session.cpp` (500 beers), `tst_sessionmodel.cpp` (200 sessions), `tst_beermarks.cpp` (500 marks).
 - **`CMakeLists.txt` / `tests/CMakeLists.txt`:** unchanged (no new files in the QML module, no new test executable); no new `QML_ELEMENT` types; no new texts, so the `.ts` files are unchanged (`tst_translations` green; the Czech texts of Phase 2 were proof-read, nothing to correct).
 - **Decisions:** the date picker dialog is as wide as 7 × 48 dp + 8 dp (the largest that fits a 360 dp phone) so that a day is 48 dp wide; in landscape a calendar of 6 rows cannot be 48 dp high and fit, so it scrolls. The beer lost when the process is killed during the 250 ms fade of a counted swipe is accepted (see `ACCEPTANCE.MD`). Taking a beer back stays a long press (Q12); it has no alternative for a screen reader.
-- **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64_v8a`; `qmllint` reports nothing new (29 warnings, all in files of Phase 1). Emulator: landscape, dark theme, English and Czech, language change at run time, kills in every session state and in the middle of a swipe, 500 marks, 200 closed sessions, and **the upgrade test** (the milestone 8 package built from its commit, data created, this build installed over it: items and check entries survived, the session was named by the date). *Not tried* (needs a real phone, milestone 20): the feel of 2 cm and of the gesture, the haptic tick, a multi-touch swipe and the mouse wheel (`adb shell input` cannot make them), TalkBack itself (only the accessibility tree was read).
+- **Verified:** all 15 desktop tests pass; Debug APKs build for `x86_64` and `arm64_v8a`; `qmllint` reports nothing new (29 warnings, all in files of Phase 1). Emulator: landscape, dark theme, English and Czech, language change at run time, kills in every session state and in the middle of a swipe, 500 marks, 200 closed sessions, and **the upgrade test** (the milestone 8 package built from its commit, data created, this build installed over it: items and check entries survived, the session was named by the date). *Not tried* (needs a real phone, milestone 36): the feel of 2 cm and of the gesture, the haptic tick, a multi-touch swipe and the mouse wheel (`adb shell input` cannot make them), TalkBack itself (only the accessibility tree was read).
 
-### Milestone 20 – Release for real phones (arm64-v8a) *(the former milestone 9; postponed until after milestone 30, Q27)*
+### Milestone 20 – Release for real phones *(moved: it is now the last milestone, 36, after the Phase 3 follow-up)*
 
-The release contains the whole of Phase 3 (section 3, including 3.11–3.16); it is made after milestone 30.
+The release was postponed twice (Q27, and again by the Phase 3 follow-up): see **milestone 36** at the end of section 5.
 
-- `Android arm64-v8a` Release build signed with a release keystore stored **outside** the repository; APK for
-  side-loading and AAB for Google Play (optionally multi-ABI).
-- **Licence gate:** `build.ps1 -CheckLicenses` on the final package (2.5.2) – no GPL-only library, no unneeded
-  permission (the only one added by the application is `POST_NOTIFICATIONS`, milestone 29); the About screen shows the right
-  version; `LICENSES/` is complete; the Qt source link works; the Qt 6.12.0 source archive is stored with the release artifacts.
-- **Privacy statement** / Google Play *Data safety* text (guest data, including age, weight and height, stays on the device; the
-  notification permission is used only for the reminders of a missed beer) and the store listing texts in Czech and English;
-  the listing says that the alcohol estimate is not a measurement.
-- Test on a real arm64 device: clean install, upgrade install from the previous release (the database must
-  survive), data persistence, the feel of the beer check gesture, haptic feedback, the animated glass, and the reminders of
-  a missed beer with the phone asleep for a longer time.
-- Final check of the copyright notices and of the translations.
-
-**Acceptance:** the signed `arm64-v8a` package installs and runs on a physical phone and the whole functional
-specification (section 3) is verified on it.
 
 ---
 
@@ -1589,7 +1663,7 @@ previous version.
 | 30 | Phase 3 polish and verification | M | – | 21–29 |
 
 The milestones 21, 22 and 25 are independent of each other; 23 → 24 and 26 → 27 → 28 follow each other. **The release
-(milestone 20) is postponed until after milestone 30** (decided, Q27).
+(former milestone 20, now 36) is postponed until after the Phase 3 follow-up (31–35)** (decided, Q27).
 
 ### Milestone 21 – Empty sessions, item order, haptic feedback of the drawn beer *(done)*
 
@@ -1826,7 +1900,7 @@ Goal: 3.16.
 - **`Notifier`** (`QML_ELEMENT` singleton; JNI like `Haptics`, a no-op on other platforms): `schedule(series)` / `cancel()` for the
   alarms, the permission `POST_NOTIFICATIONS` through `QCoreApplication::requestPermission`.
   **Manifest and audit:** `POST_NOTIFICATIONS` is added to `android/AndroidManifest.xml` and to `tools/qt-module-allowlist.txt`
-  (a permission entry), the About data note and the privacy text of milestone 20 mention it; `tst_licensing` and the audit are
+  (a permission entry), the About data note and the privacy text of milestone 36 mention it; `tst_licensing` and the audit are
   updated.
 - **`SessionController`** reschedules the series at every beer, a beer taken back, an edit of the average or the grace period, the
   start / end of the session and the start of the application (3.16); overdue notifications are not replayed.
@@ -1898,13 +1972,183 @@ Goal: the six remarks of the author after testing milestones 21–29. Done befor
   and the regression run of the earlier acceptance criteria.
 
 **Acceptance:** the written checklist of sections 3.11–3.16 passes on the emulator in both languages and themes; what needs a
-real phone (the haptic click, the feel of the gesture and of the glass, reminders while the phone sleeps) is listed for milestone 20.
+real phone (the haptic click, the feel of the gesture and of the glass, reminders while the phone sleeps) is listed for milestone 36.
 
 *Implementation Notes:*
 - **Files:** `ACCEPTANCE.MD` (new Phase 3 part: the checklist of 3.11–3.16, the upgrade test, the known limits), `qml/Style.qml` (`modalDim`), `qml/BeerSelectionDialog.qml`, `ConfirmDialog.qml`, `DatePickerDialog.qml`, `ItemPickerDialog.qml`, `LocationChoiceDialog.qml`, `LocationDialog.qml` (a dark dim behind the dialog in the dark theme: the Material style dims it with a light colour), `qml/LoadingScreen.qml` (the title is dark over the beer), `translations/pivnicek_cs.ts` (the singular "která ho používala" of the Locations delete dialog).
 - **`CMakeLists.txt` / `tests/CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types; no new texts.
 - **Verified:** all 20 desktop tests pass; `all_qmllint` reports nothing new. Emulator (Debug x86_64, API 37): the screens of 3.11–3.16 in cs / en, light / dark, portrait / landscape; 500 beer records and 200 sessions with *select all*; kills in the selection mode, with the history unfolded and **with reminders pending (`am kill`: the notification still arrives and tapping it starts the application)**; the permission denied; **the upgrade test** (a package built from the milestone 19 commit with data, the Phase 3 build installed over it: database 3 → 6, nothing lost, the guest values migrated). Details in `ACCEPTANCE.MD`.
-- **Decisions and findings:** the reminders are scheduled even when the permission is not given yet (it is asked at the same moment as the first beer) and the receiver checks it when the alarm fires. The "just 2 items" of milestone 29a is the *Choose a beer* dialog (the two beers of the menu): the menu has all 12 items. *Not tried:* a real phone (milestone 20), the language change while a Locations dialog is open, TalkBack itself (the accessibility tree was read).
+- **Decisions and findings:** the reminders are scheduled even when the permission is not given yet (it is asked at the same moment as the first beer) and the receiver checks it when the alarm fires. The "just 2 items" of milestone 29a is the *Choose a beer* dialog (the two beers of the menu): the menu has all 12 items. *Not tried:* a real phone (milestone 36), the language change while a Locations dialog is open, TalkBack itself (the accessibility tree was read).
+
+---
+
+**Implementation plan for the Phase 3 follow-up (milestones 31–35) and the release (milestone 36)**
+
+Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (the author's remarks after testing Phase 3); merged into 3.5 and 3.14–3.17 (notes
+**[Phase 3 follow-up]**). The rules of the previous phases apply unchanged: copyright header in new files (2.2); new texts in Czech and
+English (2.1, guarded by `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; all earlier tests keep
+passing (a test that encodes a changed behaviour is changed in the milestone that changes it); the licence rules of 2.5 hold; **after
+every milestone the package in `bin/` is rebuilt before it is tested** (lesson of milestone 29). No schema migration is needed (3.10).
+Questions Q28–Q32 (6.4) are proposals; each milestone starts only when the questions it needs are confirmed.
+
+| # | Milestone | Size | Needs (questions) | Depends on |
+|---|-----------|------|-------------------|------------|
+| 31 | Alcohol metering: the setting, the corrected consumed volume in code and tests | S | Q30 | 28 |
+| 32 | Back does not fold the application; notifications switch; reminders only while the application runs | M | Q28, Q29 | 29 |
+| 33 | Beer check display: clouds of the sun, sober time estimate, beer history | M | Q31 | 29a |
+| 34 | Standard check entry starts at 1; the total price of the beer check in a handwriting font | M | Q32 | 18, 33 |
+| 35 | Phase 3 follow-up polish and verification | S | – | 31–34 |
+| 36 | **Release for real phones (the former milestone 20; the last milestone)** | M | Q16, Q27 | 9, 13, 19, 35 |
+
+The milestones 31, 32 and the first half of 34 (the standard check) are independent; 33 and the second half of 34 both change `BeerCheckView`,
+so 33 goes first. Size: S ≈ one session of work, M ≈ two.
+
+### Milestone 31 – Alcohol metering *(planned)*
+
+Goal: 3.15 (the corrected consumed volume) and 3.17 point 1. The text of the specification was already corrected; this milestone brings
+the code, the tests and the user interface in line.
+
+- **Corrected `AlcoholCalculator::consumedVolumeMl`** (done by the author in the source): the newest beer by its consumed fraction, every older
+  beer in full. Tidy it: no `size_t` arithmetic on an empty list (`numRecords - 1`), the "sorted oldest first" precondition is documented
+  and kept by the callers (`SessionController`, `BeerHistoryModel::timesOldestFirst()`), the indentation is the 4 spaces of the other files.
+  **Tests that encoded the old behaviour change**: `tst_alcohol::twoBeersOfDifferentAges` (and every test that adds up several fractions,
+  e.g. `theSoberTimeMovesLaterWhileABeerIsConsumedAndThenStays`) now expect `(n − 1) × volume + volume × fraction(newest)`.
+- **`AlcoholMetering` enum** (`Continuous`, `Immediate`) in `alcoholcalculator.h`; `estimate()` gets it as a parameter and implements the
+  `TODO` (`volume = n × beerVolumeMl` for `Immediate`). `AppSettings` gets an `immediateValue` constant next to `continuousValue`
+  (the literal `"immediate"` is in the code), and its new code gets the indentation of the file.
+- **Wiring:** `main.cpp` passes `AppSettings` to `SessionController` (or connects `alcoholMeteringChanged` to `refreshAlcohol()`); the
+  concentration and the sober time are recalculated at once when the setting changes and use it at every refresh.
+- **Settings screen:** a section **"Alcohol metering" / "Měření alkoholu"** with two radio buttons **"Continuous" / "Průběžné"** (default) and
+  **"Immediate" / "Okamžité"** (3.5); accessible names; both themes, landscape.
+- With *Immediate* the one-second refresh of the concentration while the newest beer is consumed (3.15) is not needed (the value does not
+  rise gradually); the once-a-minute refresh stays (the elimination).
+
+**Tests:** `tst_alcohol` – the corrected sum (one beer; two; three; the newest older than *A*), `Immediate` = `n × volume`, `Immediate ≥ Continuous`
+at any time, the two modes equal when the newest beer is already consumed; `tst_settings` – the default `continuous`, an unknown or damaged value →
+`continuous`, `immediate` survives a restart, `alcoholMeteringChanged` is emitted only on a real change; `tst_session` – the property
+`alcoholPromile` changes when the setting changes. Emulator: add 2 beers, switch the setting, the concentration and the sober time change at once
+and match the hand calculation; Czech and English.
+
+**Acceptance:** 3.15 and 3.17 point 1 verified; the setting survives a restart; all earlier tests pass.
+
+### Milestone 32 – Back does not fold the application; notifications switch; reminders only while the application runs *(planned)*
+
+Goal: 3.17 points 2, 3 and 4.
+
+- **Back (Q29):** `Main.qml` `Keys.onBackPressed` always sets `event.accepted = true`; with `depth > 1` it goes back, otherwise it does nothing.
+  Verify on the emulator (API 37) both the button and the **back gesture**: with the predictive back of Android 13+ the system can fold the
+  activity without asking QML, so the manifest / activity setting (`android:enableOnBackInvokedCallback`) and the behaviour of Qt 6.12 are checked and
+  the way that really keeps the application open is used. Dialogs, the selection mode and the date picker keep closing with Back as before.
+- **Notifications switch:** `AppSettings` property `notifications` (bool, key `notifications`, default on), the switch **"Notifications" / "Oznámení"**
+  in the settings screen (3.5). `SessionController::rescheduleReminders()` schedules nothing while it is off and calls `Notifier::cancel()` when it
+  is turned off; the permission is not asked for while it is off; when it is turned on, the series of an active beer check with a beer record is scheduled
+  and the permission asked if it has not been asked yet.
+- **Only while the application runs (Q28):** when the user dismisses the application from the recent apps, the pending alarms and the notifications
+  on the screen are cancelled and no notification is posted until the application is started again (it reschedules from the beer records at start, as now).
+  Two mechanisms are possible and the milestone chooses by an experiment on the emulator, documenting the result: **(a)** a small Java `Service`
+  (`stopWithTask="false"`) whose `onTaskRemoved()` cancels the alarms and the posted notifications; **(b)** the `ReminderReceiver` checks at the time
+  of the alarm whether the application still has a task in the recent apps (`ActivityManager.getAppTasks()`) and posts nothing when it has not.
+  (b) does not depend on the vendor calling `onTaskRemoved()`, (a) removes a notification that is already on the screen; both together are the safe
+  choice. A notification tapped while the application is running still brings it to the front. No new permission is added (the audit allow-list is unchanged).
+- Remove the statements about delivery "even when the application is not active" from `ACCEPTANCE.MD` and from the About / privacy texts, if present.
+
+**Tests:** `tst_settings` – `notifications` default, persistence, unknown value; `tst_session` – with the switch off nothing is scheduled (through the seam
+that `tst_session` already uses for the notifier, or a new one), turning it off cancels, turning it on schedules; `tst_licensing` – the audit still fails for
+any other permission. Emulator (the notifications are only judged on a package built after the milestone): Back on the check screen does not fold
+(button and gesture), Back on other screens goes back; with an average of 1 minute and a grace period of 1 minute the notification arrives with the application
+**minimized**; it does **not** arrive after the application is swiped away from the recent apps (and a posted one disappears); it does not arrive with the switch off;
+starting the application again reschedules the series.
+*Not verifiable on the emulator:* the behaviour of vendors' task killers (milestone 36, a real phone).
+
+**Acceptance:** 3.17 points 2–4 verified; Release packages still pass `build.ps1 -CheckLicenses`.
+
+### Milestone 33 – Beer check display: clouds of the sun, sober time estimate, beer history *(planned)*
+
+Goal: 3.17 points 5, 6 and 7 (and the dates of 2.1).
+
+- **Clouds (`qml/BeerGlass.qml`):** the two clouds come from the left and from the right of the sun instead of from the bottom: they appear at the
+  height of the sun, **one on each side**, far away (under 50 %, the first one a little before the second, as now) and come closer in the stages
+  that exist now until they cover the sun (under 15 %). The smile, the rays, the lightning, the rain and their thresholds do not change; the animations
+  still run only while the glass is visible; both themes; the clouds stay inside the clipping of the glass area.
+- **Sober time estimate (`qml/BeerEntryArea.qml`, `NumberFormat`):** the remaining time is `HH:MM` (`NumberFormat::countdown()` rounds up to whole minutes,
+  hours are not wrapped at 24); the one-second `Timer` is replaced by a refresh once a minute (aligned with the clock); the label is
+  **"Sober at" / "Střízlivý v"** in the date and time view and **"Sober in" / "Střízlivý za"** in the remaining time view; when sober the label is hidden and the
+  value shows "Sober" / "Střízlivý"; the accessible name follows the view. The recalculation of the concentration is not touched.
+- **Beer history (`BeerHistoryModel`, `qml/BeerHistory.qml`):** the roles `dateText` (left, normal), `timeText` (`HH:mm`, right, **bold**) and `newDay` (true when
+  the date of the record differs from the date of the previous, older record; false for the oldest record), and the date of a row with `newDay` is **bold** (3.17 point 7);
+  the folded section shows the newest record in the same layout; the date text follows the language (`NumberFormat`, 2.1) and is refreshed when it changes; the history
+  keeps working as in milestone 26 (fold / unfold, scrolling, outside the counting gesture).
+
+**Tests:** `tst_numberformat` – `countdown` as `HH:MM` (0 → "00:00" only when sober, 59 s → "00:01", 61 s → "00:02", 26 h → "26:00"), the date and time
+of both languages; `tst_beerrecord` – the model roles: no seconds, `newDay` across midnight (a record at 23:58 and one at 00:03, three days), time zone and DST safe (the day
+is taken in the local time); `tst_translations`. Emulator: screenshots of the glass at about 45 %, 30 % and 10 % (clouds from both sides, closer each time), the
+sober time in both views and both languages, a history across midnight (the system clock of the emulator or the records of the test database).
+
+**Acceptance:** 3.17 points 5–7 verified in Czech and English, light and dark.
+
+### Milestone 34 – Standard check entry starts at 1; total price of the beer check *(planned)*
+
+Goal: 3.17 points 8 and 9.
+
+- **Standard check:** a new entry starts with counter 1 (`src/checkmodel.cpp` sets `entry.count = 0` today); "−" at 1 gives 0 and at 0 removes the entry (unchanged);
+  an entry with counter 0 still counts as an entry (Q19). The tests and the text of milestone 10 that encode the counter 0 are changed (`tst_checkmodel`, `tst_session`,
+  `tst_database` where they add an entry with the default count).
+- **Total (C++):** `SessionController` properties `hasBeerTotal` and `beerTotal` (`price × beer_count` from the snapshot of the beer check; `hasBeerTotal` is false for
+  an empty price, a price ≤ 0 and for 0 beers), with a change signal at every beer and every beer taken back; the text is formatted by `NumberFormat`
+  (locale decimal separator, at most 2 decimals, no currency).
+- **Handwriting font:** choose one font that is under the **SIL Open Font License 1.1** (or a licence just as permissive), has the digits, the decimal comma and point
+  and the Czech letters, and whose file is small (candidates: *Caveat*, *Patrick Hand*, *Kalam*; the choice and the link to its licence are written
+  down in the implementation notes). The file goes to `resources/fonts/`, the licence text to `LICENSES/` (e.g. `OFL-1.1.txt`) with the copyright line of the font author, the
+  notice into `THIRD_PARTY_NOTICES.txt` (`tools/generate-notices.ps1`) and into the About screen (`AboutInfo`); the font file is not covered by the "created by Prokop Bocek"
+  rule (2.2: the `COPYRIGHT` note says so). `tst_aboutinfo` / `tst_licensing` check that the notice is not empty.
+- **`qml/BeerTotal.qml`:** the number in the font, in the colour of the marks, at the bottom right of the tally area; under it **two hand-drawn lines** (a `Shape`,
+  slightly curved, tilted and of varying width, like the marks; a deterministic variation derived from the check, so that it looks the same after a restart); the
+  tally area reserves a strip for it so that the marks never overlap it (the sheet is rescaled as in 3.8 rule 5, only while the total is visible); the size follows
+  the physical pixel density and the font scale; the accessible name is "Total: N" / "Celkem: N"; it is not part of the counting gesture area (`isOnButton()`).
+
+**Tests:** `tst_checkmodel` – a new entry has counter 1, "−" twice removes it; `tst_session` – the total for a price set, a price of 0, an empty price, 0 beers, a beer
+taken back, a later edit of the item's price does not change the check (snapshot), the value after a restart; `tst_numberformat` – the total in both languages; `tst_aboutinfo`
+/ `tst_licensing` – the font notice and the licence text are bundled and not empty, the font file is in the resources. Emulator: a beer with a price (set in the Menu) and
+without, 1 / 5 / 50 beers (the marks shrink, no overlap), Czech and English, light and dark, landscape, the font is really the bundled one (not a system fallback).
+
+**Acceptance:** 3.3 and 3.17 points 8 and 9 verified; the package passes `build.ps1 -CheckLicenses` (a font is not a Qt module); the About screen shows the font's notice.
+
+### Milestone 35 – Phase 3 follow-up polish and verification *(planned)*
+
+- Landscape, dark theme, cutouts, touch targets ≥ 48 dp and contrast for the new settings (the radio buttons, the switch), the new history rows, the sober time label
+  and the total; the font scale of the system.
+- Accessibility: the radio buttons and the switch (the state is read), the label of the sober time in both views, the history rows (date and time in one sentence), the total.
+- Life cycle: kill the process in every state (also with the total shown and with reminders pending); the change of the language and of the theme at run time on every
+  changed screen (the labels "Střízlivý v / za", the history dates, the settings texts, the total).
+- **Upgrade test:** install the milestone 30 package, create data (a beer check with beers and a price, a standard check, the guest), install this build over it: nothing is
+  lost; the two new settings have their defaults (`continuous`, notifications on); the consumed volume uses the corrected formula.
+- Review of all translations (Czech proof-reading of the new texts), the update of `ACCEPTANCE.MD` for 3.17 (and the removal of what no longer holds: counter 0, seconds,
+  notifications "even when the application is not active"), the regression run of the earlier acceptance criteria.
+
+**Acceptance:** the written checklist of 3.17 passes on the emulator in both languages and themes; what needs a real phone (the haptic click, the feel of the gesture, the
+glass, the behaviour of the reminders with the phone asleep and after a swipe from the recent apps, the legibility of the handwriting font) is listed for milestone 36.
+
+### Milestone 36 – Release for real phones (arm64-v8a) *(the former milestone 20; the last milestone: the publication of the application)*
+
+The release contains the whole of Phase 3 and of its follow-up (section 3, including 3.11–3.17); it is made after milestone 35.
+
+- `Android arm64-v8a` Release build signed with a release keystore stored **outside** the repository; APK for
+  side-loading and AAB for Google Play (optionally multi-ABI).
+- **Licence gate:** `build.ps1 -CheckLicenses` on the final package (2.5.2) – no GPL-only library, no unneeded
+  permission (the only one added by the application is `POST_NOTIFICATIONS`, milestone 29); the About screen shows the right
+  version; `LICENSES/` is complete (including the licence of the handwriting font, milestone 34); the Qt source link works; the Qt 6.12.0 source
+  archive is stored with the release artifacts.
+- **Privacy statement** / Google Play *Data safety* text (guest data, including age, weight and height, stays on the device; the
+  notification permission is used only for the reminders of a missed beer, which can be switched off in the settings and work only while the
+  application runs) and the store listing texts in Czech and English; the listing says that the alcohol estimate is not a measurement.
+- Test on a real arm64 device: clean install, upgrade install from the previous release (the database must
+  survive), data persistence, the feel of the beer check gesture, haptic feedback, the animated glass and sun, the total in the handwriting font,
+  **Back does not fold the application**, and the reminders of a missed beer: with the application minimized and the phone asleep for a longer time, **not
+  after the application was swiped away from the recent apps**, and not with the switch off.
+- Final check of the copyright notices and of the translations.
+
+**Acceptance:** the signed `arm64-v8a` package installs and runs on a physical phone and the whole functional
+specification (section 3) is verified on it.
 
 ## 6. Decisions and open questions
 
@@ -1920,7 +2164,7 @@ real phone (the haptic click, the feel of the gesture and of the glass, reminder
    Czech system, English otherwise, with a language setting (milestone 12; question Q1).
 6. **Android package name** `cz.prokopbocek.pivnicek2`. *(still valid)*
 7. **No totals** (sum of price, total alcohol) are shown; the price is stored so that this can be added later.
-   *(still valid)*
+   *(still valid for the standard check; **[Phase 3 follow-up]** the beer check shows the total price, Q32, milestone 34)*
 
 ### 6.2 Resolved questions
 
@@ -1934,7 +2178,7 @@ or silent.
 | Q2 | The document spells the beer "Plisner". The brand is "Pilsner". | Use "Pilsner". | 11 |
 | Q3 | Are the names of the pre-configured items translated in the English interface ("Pilsner Urquell Large", "Goulash"…), or kept Czech? Are they re-translated when the language changes? | Created once, in the language of the first start; the names are ordinary data and are not changed afterwards. English proposals are in 3.1. | 11 |
 | Q4 | "Swiping up or down no longer moves the screen": is this only about the overscroll bounce when everything fits, or must the check screen never scroll (then long checks would be unreachable)? | Only the bounce / needless movement: the list scrolls only when the entries do not fit. | 10 |
-| Q5 | "New item will start with counter 0": does this mean a **newly added entry** on the check (which is how it is specified now), or a newly configured item? | A newly added entry starts at 0. | 10 |
+| Q5 | "New item will start with counter 0": does this mean a **newly added entry** on the check (which is how it is specified now), or a newly configured item? | A newly added entry starts at 0. **Reversed by the Phase 3 follow-up (3.17, milestone 34): it starts at 1.** | 10 |
 | Q6 | "Back from the item configuration dialog brings you to the check screen": does it apply to the toolbar arrow too, and what do **Save** and **Delete** do? | Both back controls go to the check screen; Save / Delete return to the menu configuration screen. | 10 |
 | Q7 | Does "−" at counter 0 remove the entry **without** confirmation? | Yes, at once (long-press removal keeps its confirmation). | 10 |
 | Q8 | Exact choices of the settings screen. | Theme: System / Light / Dark. Language: System / Čeština / English. | 12 |
@@ -1945,7 +2189,7 @@ or silent.
 | Q13 | What can be edited in a closed session? Can its content be viewed? | Name, date, address; the content is shown read-only in the session dialog; delete with confirmation. | 17 |
 | Q14 | Guest fields: gender values, units, ranges, defaults, which are mandatory. | As in the table of 3.9; only the name is mandatory. | 16 |
 | Q15 | What is the "advanced beer functionality" (alcohol-in-blood estimate from age / gender / weight?). | Out of scope now; the data is stored. **Superseded by Phase 3:** it is specified in 3.14–3.16 (milestones 26–29). | 18 |
-| Q16 | Is "Phase 1.1" (milestones 9–13) released first, or only after Phase 2? | Release after milestone 13 as a checkpoint, then the final release after 19. | 20 |
+| Q16 | Is "Phase 1.1" (milestones 9–13) released first, or only after Phase 2? | Release after milestone 13 as a checkpoint, then the final release after 19. | 36 |
 | Q17 | What happens to the check of an existing installation when Phase 2 arrives? | It becomes the standard check of an active session named by the date of the upgrade; an empty check → new session state. | 14 |
 | Q18 | The freeware terms: wording, whether copying / redistribution is allowed, a contact address, a privacy statement. | The draft of 3.6, no contact address. | 9, 13 |
 
@@ -1964,12 +2208,25 @@ minimum grace period of 0, which also changed the document); they are now decisi
 | Q23 | "Recalculated according to the last 2 beer records … the second beer: the configuration value and the value between the 2 beers": the exact formula; what does an override do? | **Reworded by the author:** the average is calculated from the last 3 beer records (2 intervals). No interval yet (first beer): the configured value *A₀*; one interval (second beer): `(A₀ + d₁)/2`; two intervals: `(d₁ + d₂)/2`. It is calculated per beer check, not stored. An override in the guest dialog becomes the new *A₀* and starts the calculation from the beginning: a time stamp of the edit (`avg_edited_at`) says which records count (only those after it). Clamped to 1–1000. | 26 |
 | Q24 | The formula assumes one even drink since the first beer. Is that enough? Does the application need a disclaimer? | **Decided by the author:** the calculation takes the average beer consumption time into account: a beer is consumed evenly over the average (30 min average, 5 min elapsed → 1/6 consumed); only the consumed volume enters the formula, elimination counts from the first beer. The About screen says it is a rough estimate, not a measurement and not a statement that driving is safe. A stepwise model (elimination per beer) is possible later. | 28 |
 | Q25 | The beer history "unfolds by swipe up and folds by swipe down", but a swipe down is also the beer drawing gesture and the unfolded list scrolls. | The history is outside the gesture area; an unfolded list scrolls first, and a swipe down folds it only at the top; a touch folds it. | 26 |
-| Q26 | How is "you will get notified" delivered, and how does the minimum grace period fit "if it is not 0"? | **Decided by the author:** the notification is delivered even when the application is minimized / not active, and tapping it opens the application: scheduled with `AlarmManager` and posted by a Java receiver (3.16, milestone 29), permission `POST_NOTIFICATIONS`. The grace period range is **0 – 1000** minutes (default 10); 0 means one notification only. | 29 |
-| Q27 | Is the release (milestone 20) done before or after Phase 3? | **Decided by the author:** the release is postponed until **after Phase 3** (after milestone 30). | 20 |
+| Q26 | How is "you will get notified" delivered, and how does the minimum grace period fit "if it is not 0"? | **Decided by the author:** the notification is delivered even when the application is minimized / not active, and tapping it opens the application: scheduled with `AlarmManager` and posted by a Java receiver (3.16, milestone 29), permission `POST_NOTIFICATIONS`. The grace period range is **0 – 1000** minutes (default 10); 0 means one notification only. **Partly reversed by the Phase 3 follow-up (Q28): only while the application runs, not after it is dismissed; and switchable.** | 29 |
+| Q27 | Is the release (milestone 36) done before or after Phase 3? | **Decided by the author:** the release is postponed until **after Phase 3** (after milestone 30). | 36 |
+
+### 6.4 Questions of the Phase 3 follow-up (proposals, **to be confirmed by the author**)
+
+`Docs/3.2_pivnicek_phase_3_followup.txt` is ambiguous or silent in the places below. The proposals are used by 3.17 and milestones 31–36;
+a milestone that needs a question starts after the author has confirmed or changed it.
+
+| # | Question | Proposal | Needed by |
+|---|----------|----------|-----------|
+| Q28 | "Notifications only when the application is running; if it is dismissed by the user and only running in the background, it should not work": what is "dismissed", and does this reverse Q26 ("delivered even when the application is minimized")? | *Dismissed* = swiped away from the recent apps. Running in the foreground or minimized (still in the recent apps) keeps the reminders working, so Q26 stays valid for the minimized application and is reversed only for the dismissed one. Pending alarms and posted notifications are cancelled on dismissal; the application reschedules from the beer records when it is started again. | 32 |
+| Q29 | "Back must not fold the application": what does Back do on the check screen? | Nothing (it is consumed). On every other screen, dialog and in the selection mode it works as before. Home and the system gesture still leave the application. | 32 |
+| Q30 | What does *Immediate* alcohol metering change exactly? | Only the consumed volume: every beer counts in full at once (`n × volume`); the elimination from the first beer, the glass and the average consumption time stay. Applied at once when the setting changes; stored under `alcoholMetering` (`continuous` / `immediate`); default *Continuous*. | 31 |
+| Q31 | The history: "if the date changes during the session, the date also becomes bold", and which texts for the sober estimate? | The date is bold on every row whose date differs from the previous (older) row, never on the oldest row. The sober estimate: "Sober at" / "Střízlivý v" (date and time) and "Sober in" / "Střízlivý za" (remaining time); the remaining time as `HH:MM`, rounded up. | 33 |
+| Q32 | The total of the beer check: when is it shown, what does it contain, which font? | Shown when the price is greater than 0 and at least one beer is counted: `price × count`, locale number, up to 2 decimals, **no currency** (the item price has none). A bundled handwriting font under the SIL OFL (the licence and the notice are added to `LICENSES/`, the notices and the About screen). The double underline is drawn by hand-like lines. It reverses the "no totals" decision of 6.1 rule 7 **for the beer check only**. | 34 |
 
 ## 7. Out of scope (for now)
 
 - iOS and a desktop version of the app (a desktop toolset is used only for unit tests), cloud sync, statistics,
   export, **several guests / several checks at a time** (the data model allows it, the user interface does not),
-  totals of prices. *(The "advanced beer functionality" of Phase 2 is in scope since Phase 3: 3.14–3.16.)*
+  totals of prices (except the total price of a beer check, 3.17). *(The "advanced beer functionality" of Phase 2 is in scope since Phase 3: 3.14–3.16.)*
 - *(Moved into scope by the Phase 2 document: history of sessions, an in-app language switch.)*
