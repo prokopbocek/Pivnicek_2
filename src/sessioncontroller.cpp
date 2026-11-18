@@ -4,6 +4,7 @@
 #include "sessioncontroller.h"
 
 #include "alcoholcalculator.h"
+#include "appsettings.h"
 #include "beerhistorymodel.h"
 #include "beermodel.h"
 #include "beerrecord.h"
@@ -30,6 +31,16 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     connect(m_alcoholTimer, &QTimer::timeout, this, &SessionController::refreshAlcohol);
     m_alcoholTimer->start();
     load();
+}
+
+void SessionController::setSettings(AppSettings *settings)
+{
+    if (m_settings)
+        disconnect(m_settings, &AppSettings::alcoholMeteringChanged, this, &SessionController::refreshAlcohol);
+    m_settings = settings;
+    if (m_settings)
+        connect(m_settings, &AppSettings::alcoholMeteringChanged, this, &SessionController::refreshAlcohol);
+    refreshAlcohol();
 }
 
 bool SessionController::startStandardCheck(qint64 locationId)
@@ -151,13 +162,13 @@ void SessionController::refreshAlcohol()
         const double volumeMl = m_check->beer && m_check->beer->volumeMl ? *m_check->beer->volumeMl : 0.0;
         const double alcoholPercent = m_check->beer && m_check->beer->alcohol ? *m_check->beer->alcohol : 0.0;
         const AlcoholCalculator::Result result = AlcoholCalculator::estimate(guest, volumeMl, alcoholPercent, times,
-                                                                              m_averageBeerMinutes, now);
+                                                                              m_averageBeerMinutes, now, metering());
         promile = result.concentration;
         soberAt = now + std::llround(result.hoursToSober * 3600.0 * 1000.0);
     }
     // While a beer is being consumed the value changes continuously, so it is refreshed every second; afterwards it only
-    // falls slowly and once a minute is enough
-    const bool consuming = isBeerCheck() && !times.isEmpty()
+    // falls slowly and once a minute is enough. With the immediate metering it never rises gradually.
+    const bool consuming = metering() == AlcoholCalculator::AlcoholMetering::Continuous && isBeerCheck() && !times.isEmpty()
         && QDateTime::currentMSecsSinceEpoch() - times.constLast() < m_averageBeerMinutes * 60.0 * 1000.0;
     const int interval = consuming ? 1000 : 60 * 1000;
     if (m_alcoholTimer->interval() != interval)
@@ -168,6 +179,13 @@ void SessionController::refreshAlcohol()
     m_alcoholPromile = promile;
     m_soberAt = soberAt;
     emit alcoholChanged();
+}
+
+AlcoholCalculator::AlcoholMetering SessionController::metering() const
+{
+    return m_settings && m_settings->alcoholMetering() == AppSettings::immediateValue()
+        ? AlcoholCalculator::AlcoholMetering::Immediate
+        : AlcoholCalculator::AlcoholMetering::Continuous;
 }
 
 double SessionController::calculateAverage() const

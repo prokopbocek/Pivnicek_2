@@ -941,5 +941,20 @@ The sessions that used them are not changed.</numerusform>
         <source>English</source>
         <translation>English</translation>
     </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="120"/>
+        <source>Alcohol metering</source>
+        <translation>Alcohol metering</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="128"/>
+        <source>Continuous</source>
+        <translation>Continuous</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="134"/>
+        <source>Immediate</source>
+        <translation>Immediate</translation>
+    </message>
 </context>
 </TS>

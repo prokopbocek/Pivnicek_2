@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "alcoholcalculator.h"
+#include "appsettings.h"
 #include "beerhistorymodel.h"
 #include "beerrecord.h"
 #include "beermodel.h"
@@ -1407,6 +1408,30 @@ private slots:
         // Taking it back removes the estimate again
         QVERIFY(controller.removeLastBeer());
         QCOMPARE(controller.soberAt(), qint64(-1));
+    }
+
+    void theAlcoholMeteringOfTheSettingsChangesTheEstimateAtOnce()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        AppSettings settings(&db);
+        SessionController controller(&db, &model);
+        controller.setSettings(&settings);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        // Continuous: the beer that was just added is not consumed yet
+        QVERIFY(controller.alcoholPromile() < 0.01);
+
+        QSignalSpy spy(&controller, &SessionController::alcoholChanged);
+        settings.setAlcoholMetering(AppSettings::immediateValue());
+        QCOMPARE(spy.count(), 1);
+        QVERIFY(controller.alcoholPromile() > 0.2); // 500 ml of 4.7 %, all at once
+
+        settings.setAlcoholMetering(AppSettings::continuousValue());
+        QCOMPARE(spy.count(), 2);
+        QVERIFY(controller.alcoholPromile() < 0.01);
     }
 
     void theAlcoholEstimateOfOldRecordsSurvivesARestart()

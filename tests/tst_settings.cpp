@@ -64,6 +64,42 @@ private slots:
         AppSettings settings(&db);
         QCOMPARE(settings.theme(), QStringLiteral("system"));
         QCOMPARE(settings.language(), QStringLiteral("system"));
+        QCOMPARE(settings.alcoholMetering(), QStringLiteral("continuous"));
+    }
+
+    void alcoholMeteringFallsBackToContinuous()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(db.setSetting(AppSettings::alcoholMeteringKey(), QStringLiteral("sometimes")));
+        AppSettings settings(&db);
+        QCOMPARE(settings.alcoholMetering(), AppSettings::continuousValue());
+
+        // An unknown value is not accepted, either
+        settings.setAlcoholMetering(AppSettings::immediateValue());
+        settings.setAlcoholMetering(QStringLiteral("sometimes"));
+        QCOMPARE(settings.alcoholMetering(), AppSettings::continuousValue());
+        QCOMPARE(db.setting(AppSettings::alcoholMeteringKey()), std::optional<QString>(AppSettings::continuousValue()));
+    }
+
+    void alcoholMeteringPersistsAndSignalsOnlyARealChange()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            AppSettings settings(&db);
+            QSignalSpy spy(&settings, &AppSettings::alcoholMeteringChanged);
+            settings.setAlcoholMetering(QStringLiteral("continuous")); // already so
+            QCOMPARE(spy.count(), 0);
+            settings.setAlcoholMetering(QStringLiteral("immediate"));
+            QCOMPARE(spy.count(), 1);
+            settings.setAlcoholMetering(QStringLiteral("immediate"));
+            QCOMPARE(spy.count(), 1);
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        AppSettings settings(&db);
+        QCOMPARE(settings.alcoholMetering(), QStringLiteral("immediate"));
     }
 
     void bothSettingsPersist()

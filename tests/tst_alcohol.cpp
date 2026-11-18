@@ -137,17 +137,91 @@ private slots:
         QCOMPARE(AlcoholCalculator::consumedFraction(0, 1, 0), 1.0);
     }
 
+    void oneBeerCountsWithItsConsumedFraction()
+    {
+        const qint64 now = 100 * hour;
+        QVERIFY(near(AlcoholCalculator::consumedVolumeMl({now - 5 * minute}, 500, 30, now), 500.0 / 6, 1e-9));
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({now - 30 * minute}, 500, 30, now), 500.0);
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({now}, 500, 30, now), 0.0);
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({}, 500, 30, now), 0.0);
+    }
+
     void twoBeersOfDifferentAges()
     {
-        // 500 ml beers added 15 and 5 minutes ago, average 30 minutes: 500 * (1/2 + 1/6)
+        // 500 ml beers added 15 and 5 minutes ago, average 30 minutes: the older one counts in full, the newest by its
+        // fraction: 500 + 500 / 6
         const qint64 now = 100 * hour;
         const QList<qint64> records{now - 15 * minute, now - 5 * minute};
-        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 30, now), 500 * (0.5 + 1.0 / 6), 1e-9));
-        // The same beers with the average of 60 minutes: 500 * (1/4 + 1/12)
-        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 60, now), 500 * (0.25 + 1.0 / 12), 1e-9));
+        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 30, now), 500 + 500.0 / 6, 1e-9));
+        // The same beers with the average of 60 minutes: 500 + 500 / 12
+        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 60, now), 500 + 500.0 / 12, 1e-9));
         // Old beers are consumed completely
         QCOMPARE(AlcoholCalculator::consumedVolumeMl({now - 40 * minute, now - 31 * minute}, 500, 30, now), 1000.0);
-        QCOMPARE(AlcoholCalculator::consumedVolumeMl({}, 500, 30, now), 0.0);
+    }
+
+    void threeBeersAndTheNewestOlderThanTheAverage()
+    {
+        const qint64 now = 100 * hour;
+        // The newest beer is 10 minutes old, average 30: 2 * 500 + 500 / 3
+        const QList<qint64> records{now - 70 * minute, now - 40 * minute, now - 10 * minute};
+        QVERIFY(near(AlcoholCalculator::consumedVolumeMl(records, 500, 30, now), 1000 + 500.0 / 3, 1e-9));
+        // The newest beer is older than the average: everything is consumed
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({now - 70 * minute, now - 50 * minute, now - 40 * minute}, 500, 30, now),
+                 1500.0);
+    }
+
+    void theOrderOfTheRecordsDoesNotMatterForTheConsumedVolume()
+    {
+        const qint64 now = 100 * hour;
+        const double sorted =
+            AlcoholCalculator::consumedVolumeMl({now - 70 * minute, now - 40 * minute, now - 10 * minute}, 500, 30, now);
+        QCOMPARE(AlcoholCalculator::consumedVolumeMl({now - 10 * minute, now - 70 * minute, now - 40 * minute}, 500, 30, now),
+                 sorted);
+    }
+
+    void immediateMeteringCountsEveryBeerInFull()
+    {
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        // Two 500 ml beers: the newest was added 5 minutes ago, the first 65 minutes ago
+        const QList<qint64> records{now - 65 * minute, now - 5 * minute};
+        const AlcoholCalculator::Result immediate =
+            AlcoholCalculator::estimate(g, 500, 5, records, 30, now, AlcoholCalculator::AlcoholMetering::Immediate);
+        const AlcoholCalculator::Result expected = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 1000, 5, 65.0 / 60);
+        QCOMPARE(immediate.alcoholGrams, expected.alcoholGrams);
+        QCOMPARE(immediate.concentration, expected.concentration);
+        QCOMPARE(immediate.hoursToSober, expected.hoursToSober);
+
+        // A beer that was just added counts at once, while the continuous metering counts nothing yet
+        const AlcoholCalculator::Result justNow =
+            AlcoholCalculator::estimate(g, 500, 5, {now}, 30, now, AlcoholCalculator::AlcoholMetering::Immediate);
+        QCOMPARE(justNow.alcoholGrams, 20.0);
+        QVERIFY(justNow.concentration > 0.3);
+        QCOMPARE(AlcoholCalculator::estimate(g, 500, 5, {now}, 30, now).concentration, 0.0);
+
+        // No records: no estimate in any mode
+        const AlcoholCalculator::Result none =
+            AlcoholCalculator::estimate(g, 500, 5, {}, 30, now, AlcoholCalculator::AlcoholMetering::Immediate);
+        QCOMPARE(none.concentration, 0.0);
+    }
+
+    void immediateIsNeverBelowContinuousAndTheyMeetWhenTheNewestBeerIsConsumed()
+    {
+        const qint64 start = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<qint64> records{start, start + 20 * minute};
+        for (const qint64 elapsed : {20, 25, 35, 49, 50, 51, 80, 200}) {
+            const qint64 now = start + elapsed * minute;
+            const double continuous = AlcoholCalculator::estimate(g, 500, 5, records, 30, now).concentration;
+            const double immediate =
+                AlcoholCalculator::estimate(g, 500, 5, records, 30, now, AlcoholCalculator::AlcoholMetering::Immediate)
+                    .concentration;
+            QVERIFY2(immediate >= continuous, qPrintable(QString::number(elapsed)));
+            if (elapsed >= 50) // the newest beer (added at 20 minutes) is consumed: the modes are the same
+                QCOMPARE(immediate, continuous);
+            else
+                QVERIFY2(immediate > continuous, qPrintable(QString::number(elapsed)));
+        }
     }
 
     void noRecordsGiveNoEstimate()

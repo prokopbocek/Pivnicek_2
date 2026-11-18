@@ -10,7 +10,6 @@
 namespace {
 
 const QString systemValue = QStringLiteral("system");
-const QString continuousValue = QStringLiteral("continuous");
 
 } // namespace
 
@@ -19,7 +18,7 @@ AppSettings::AppSettings(Database *database, QObject *parent)
     , m_database(database)
     , m_theme(systemValue)
     , m_language(systemValue)
-    , m_alcoholMetering(continuousValue)
+    , m_alcoholMetering(continuousValue())
 {
     if (m_database && m_database->isOpen()) {
         m_theme = normalizedTheme(m_database->setting(themeKey()).value_or(QString()));
@@ -42,11 +41,11 @@ QString AppSettings::normalizedLanguage(const QString &value)
     return systemValue;
 }
 
-QString AppSettings::normalizedAlcoholMetering(const QString& value)
+QString AppSettings::normalizedAlcoholMetering(const QString &value)
 {
-	if (value == continuousValue || value == QLatin1String("immediate"))
-		return value;
-	return continuousValue;
+    if (value == continuousValue() || value == immediateValue())
+        return value;
+    return continuousValue();
 }
 
 QString AppSettings::resolveLanguage(const QString &systemLanguage, const QString &languageSetting)
@@ -84,13 +83,13 @@ void AppSettings::setLanguage(const QString &language)
     emit languageChanged();
 }
 
-void AppSettings::setAlcoholMetering(const QString& alcoholMetering)
+void AppSettings::setAlcoholMetering(const QString &alcoholMetering)
 {
-	const QString value = normalizedAlcoholMetering(alcoholMetering);
-	if (value == m_alcoholMetering)
-		return;
-	if (m_database && !m_database->setSetting(alcoholMeteringKey(), value))
-		qWarning("Cannot store the alcoholMetering: %s", qPrintable(m_database->lastError()));
+    const QString value = normalizedAlcoholMetering(alcoholMetering);
+    if (value == m_alcoholMetering)
+        return;
+    if (m_database && !m_database->setSetting(alcoholMeteringKey(), value))
+        qWarning("Cannot store the alcoholMetering: %s", qPrintable(m_database->lastError()));
     m_alcoholMetering = value;
-	emit alcoholMeteringChanged();
+    emit alcoholMeteringChanged();
 }

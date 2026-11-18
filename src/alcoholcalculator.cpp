@@ -46,40 +46,31 @@ double AlcoholCalculator::consumedFraction(qint64 addedAtMs, qint64 nowMs, doubl
     return std::clamp(static_cast<double>(nowMs - addedAtMs) / averageMs, 0.0, 1.0);
 }
 
-// include full volume of all except for most present beer
-// most present beer is a fraction it was added less than averageMinutes ago
 double AlcoholCalculator::consumedVolumeMl(const QList<qint64> &recordTimes, double beerVolumeMl,
                                            double averageMinutes, qint64 nowMs)
 {
-    double volume = 0;
-    size_t counter = 0;
-    size_t numRecords = recordTimes.size();
-    for (const qint64 addedAt : recordTimes)    // sorted by oldest first
-    {
-        if (counter < numRecords - 1)
-        {
-            volume += beerVolumeMl;     
-        }
-        else
-        {
-			volume += beerVolumeMl * consumedFraction(addedAt, nowMs, averageMinutes);
-        }
-        ++counter;
-    }
-    return volume;
+    if (recordTimes.isEmpty())
+        return 0.0;
+
+    // Only the newest beer can still be being consumed: every older one counts in full
+    const qint64 newest = *std::max_element(recordTimes.cbegin(), recordTimes.cend());
+    const qsizetype olderBeers = recordTimes.size() - 1;
+    return olderBeers * beerVolumeMl + beerVolumeMl * consumedFraction(newest, nowMs, averageMinutes);
 }
 
 AlcoholCalculator::Result AlcoholCalculator::estimate(const Guest &guest, double beerVolumeMl,
                                                       double beerAlcoholPercent, const QList<qint64> &recordTimes,
-                                                      double averageMinutes, qint64 nowMs)
+                                                      double averageMinutes, qint64 nowMs, AlcoholMetering metering)
 {
     if (recordTimes.isEmpty())
         return {};
 
     const qint64 first = *std::min_element(recordTimes.cbegin(), recordTimes.cend());
     const double hoursSinceStart = std::max(0.0, static_cast<double>(nowMs - first) / millisecondsPerHour);
-    const double volume = consumedVolumeMl(recordTimes, beerVolumeMl, averageMinutes, nowMs);
-    //TODO: if alcoholMetering == "immediate" { volume = recordTimes.size() *  beerVolumeMl } 
+    // Immediate: every beer counts in full at once
+    const double volume = metering == AlcoholMetering::Immediate
+        ? static_cast<double>(recordTimes.size()) * beerVolumeMl
+        : consumedVolumeMl(recordTimes, beerVolumeMl, averageMinutes, nowMs);
     return calculate(fromGuestGender(guest.gender), guest.age, guest.weightKg, guest.heightCm, volume,
                      beerAlcoholPercent, hoursSinceStart);
 }

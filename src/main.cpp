@@ -65,6 +65,7 @@ int main(int argc, char *argv[])
     BeerModel beers(&database, &menuItems);
     CheckModel check(&database);
     SessionController session(&database, &check);
+    session.setSettings(&settings);
     GuestEditor guestEditor(&database);
     SessionModel sessions(&database);
     LocationModel locations(&database);

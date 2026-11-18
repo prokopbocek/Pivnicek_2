@@ -8,7 +8,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The settings screen: the theme and the language. A choice is applied and remembered at once.
+// The settings screen: the theme, the language and the alcohol metering. A choice is applied and remembered at once.
 Page {
     id: root
 
@@ -114,6 +114,27 @@ Page {
                     value: "en"
                     current: root.appSettings.language
                     onChosen: value => root.appSettings.language = value
+                }
+            }
+
+            Heading {
+                text: qsTr("Alcohol metering")
+            }
+            ColumnLayout {
+                spacing: 0
+                Layout.fillWidth: true
+
+                Choice {
+                    text: qsTr("Continuous")
+                    value: "continuous"
+                    current: root.appSettings.alcoholMetering
+                    onChosen: value => root.appSettings.alcoholMetering = value
+                }
+                Choice {
+                    text: qsTr("Immediate")
+                    value: "immediate"
+                    current: root.appSettings.alcoholMetering
+                    onChosen: value => root.appSettings.alcoholMetering = value
                 }
             }
         }

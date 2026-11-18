@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "alcoholcalculator.h"
 #include "guest.h"
 #include "guestcheck.h"
 #include "session.h"
@@ -15,6 +16,7 @@
 
 #include <optional>
 
+class AppSettings;
 class BeerHistoryModel;
 class CheckModel;
 class Database;
@@ -56,6 +58,10 @@ class SessionController : public QObject
 public:
     // The model shows the check of the current session (it is switched when the session changes)
     SessionController(Database *database, CheckModel *checkModel, QObject *parent = nullptr);
+
+    // The alcohol metering of the settings is used by the estimate and the estimate is calculated again when it changes
+    // (SPEC.MD 3.17 point 1); the settings must outlive the controller. Without settings the metering is continuous.
+    void setSettings(AppSettings *settings);
 
     bool isStarted() const { return m_session && m_session->state == SessionState::Active; }
     QString name() const { return m_session ? m_session->name : QString(); }
@@ -115,6 +121,8 @@ private:
     bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
     // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure
     int entryCount() const;
+    // The alcohol metering of the settings (continuous without settings)
+    AlcoholCalculator::AlcoholMetering metering() const;
     // The average beer consumption time of the guest of the current session with the current beer records
     double calculateAverage() const;
     // The guest of the current session, if it exists
@@ -124,6 +132,7 @@ private:
 
     Database *m_database;
     CheckModel *m_checkModel;
+    AppSettings *m_settings = nullptr;
     std::optional<Session> m_session;
     std::optional<GuestCheck> m_check;
     BeerHistoryModel *m_beerHistory;

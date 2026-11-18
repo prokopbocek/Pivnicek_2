@@ -952,5 +952,20 @@ Posezení, která je používala, se nezmění.</numerusform>
         <source>English</source>
         <translation>English</translation>
     </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="120"/>
+        <source>Alcohol metering</source>
+        <translation>Měření alkoholu</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="128"/>
+        <source>Continuous</source>
+        <translation>Průběžné</translation>
+    </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="134"/>
+        <source>Immediate</source>
+        <translation>Okamžité</translation>
+    </message>
 </context>
 </TS>

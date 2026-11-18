@@ -14,6 +14,12 @@
 class AlcoholCalculator
 {
 public:
+    // How the volume of the drunk beer is metered (the setting `alcoholMetering`, SPEC.MD 3.17 point 1)
+    enum class AlcoholMetering {
+        Continuous, // the newest beer counts with the fraction consumed so far (3.15)
+        Immediate,  // every beer counts in full at the moment it is added
+    };
+
     enum class Gender {
         Male,
         Female,
@@ -35,14 +41,17 @@ public:
     // `averageMinutes`: 1 for an average of 0 or less, 0 for a beer from the future (the clock was set back).
     static double consumedFraction(qint64 addedAtMs, qint64 nowMs, double averageMinutes);
 
-    // The volume that is consumed at `nowMs`: every beer of `beerVolumeMl` counts with its consumed fraction
+    // The volume that is consumed at `nowMs`: every beer of `beerVolumeMl` counts in full except the newest one, which
+    // counts with its consumed fraction (the older ones are consumed already). The records may be in any order.
     static double consumedVolumeMl(const QList<qint64> &recordTimes, double beerVolumeMl, double averageMinutes,
                                    qint64 nowMs);
 
     // The estimate for a guest at `nowMs`: the consumed volume of the beer records (any order) of a beer with
     // `beerVolumeMl` and `beerAlcoholPercent`, and the time since the first record. Without records everything is 0.
+    // With `Immediate` metering the volume is `records * beerVolumeMl`.
     static Result estimate(const Guest &guest, double beerVolumeMl, double beerAlcoholPercent,
-                           const QList<qint64> &recordTimes, double averageMinutes, qint64 nowMs);
+                           const QList<qint64> &recordTimes, double averageMinutes, qint64 nowMs,
+                           AlcoholMetering metering = AlcoholMetering::Continuous);
 
     static Gender fromGuestGender(Guest::Gender gender);
 };

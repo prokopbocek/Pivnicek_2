@@ -874,7 +874,7 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
 ### 3.17 Phase 3 follow-up [new, Phase 3 follow-up]
 
 Requirements from `Docs/3.2_pivnicek_phase_3_followup.txt` (the author's remarks after testing Phase 3). The decisions that interpret
-them are the questions Q28–Q32 (6.4), **proposals still to be confirmed by the author**. The numbers in brackets are the milestones.
+them are the questions Q28–Q32 (6.4), **confirmed by the author (2026-11-18), now decisions**. The numbers in brackets are the milestones.
 
 1. **Alcohol metering** *(31)*. `AppSettings::alcoholMetering` (`"continuous"` / `"immediate"`, the setting key `alcoholMetering`,
    default `continuous`) is already stored in the database by `AppSettings`; it is now passed to `AlcoholCalculator::estimate()`
@@ -1989,7 +1989,7 @@ Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (the author's remarks after tes
 English (2.1, guarded by `tst_translations`); unit tests for the logic and a check on the emulator; both ABIs build; all earlier tests keep
 passing (a test that encodes a changed behaviour is changed in the milestone that changes it); the licence rules of 2.5 hold; **after
 every milestone the package in `bin/` is rebuilt before it is tested** (lesson of milestone 29). No schema migration is needed (3.10).
-Questions Q28–Q32 (6.4) are proposals; each milestone starts only when the questions it needs are confirmed.
+Questions Q28–Q32 (6.4) were confirmed by the author (2026-11-18); they are decisions.
 
 | # | Milestone | Size | Needs (questions) | Depends on |
 |---|-----------|------|-------------------|------------|
@@ -2211,13 +2211,12 @@ minimum grace period of 0, which also changed the document); they are now decisi
 | Q26 | How is "you will get notified" delivered, and how does the minimum grace period fit "if it is not 0"? | **Decided by the author:** the notification is delivered even when the application is minimized / not active, and tapping it opens the application: scheduled with `AlarmManager` and posted by a Java receiver (3.16, milestone 29), permission `POST_NOTIFICATIONS`. The grace period range is **0 – 1000** minutes (default 10); 0 means one notification only. **Partly reversed by the Phase 3 follow-up (Q28): only while the application runs, not after it is dismissed; and switchable.** | 29 |
 | Q27 | Is the release (milestone 36) done before or after Phase 3? | **Decided by the author:** the release is postponed until **after Phase 3** (after milestone 30). | 36 |
 
-### 6.4 Questions of the Phase 3 follow-up (proposals, **to be confirmed by the author**)
+### 6.4 Resolved questions of the Phase 3 follow-up (confirmed by the author, 2026-11-18)
 
-`Docs/3.2_pivnicek_phase_3_followup.txt` is ambiguous or silent in the places below. The proposals are used by 3.17 and milestones 31–36;
-a milestone that needs a question starts after the author has confirmed or changed it.
+`Docs/3.2_pivnicek_phase_3_followup.txt` is ambiguous or silent in the places below. **The author accepted all the proposals (2026-11-18) without changes; they are now decisions** used by 3.17 and milestones 31–36.
 
-| # | Question | Proposal | Needed by |
-|---|----------|----------|-----------|
+| # | Question | Decision (confirmed by the author) | Needed by |
+|---|----------|----------------------------------------|-----------|
 | Q28 | "Notifications only when the application is running; if it is dismissed by the user and only running in the background, it should not work": what is "dismissed", and does this reverse Q26 ("delivered even when the application is minimized")? | *Dismissed* = swiped away from the recent apps. Running in the foreground or minimized (still in the recent apps) keeps the reminders working, so Q26 stays valid for the minimized application and is reversed only for the dismissed one. Pending alarms and posted notifications are cancelled on dismissal; the application reschedules from the beer records when it is started again. | 32 |
 | Q29 | "Back must not fold the application": what does Back do on the check screen? | Nothing (it is consumed). On every other screen, dialog and in the selection mode it works as before. Home and the system gesture still leave the application. | 32 |
 | Q30 | What does *Immediate* alcohol metering change exactly? | Only the consumed volume: every beer counts in full at once (`n × volume`); the elimination from the first beer, the glass and the average consumption time stay. Applied at once when the setting changes; stored under `alcoholMetering` (`continuous` / `immediate`); default *Continuous*. | 31 |
