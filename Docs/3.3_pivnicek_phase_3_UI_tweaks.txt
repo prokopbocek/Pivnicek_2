@@ -1,0 +1,7 @@
+- pivní èepièka nezmizí s ubývajícím pivem - mìla postupnì mizet a v polovinì piva už by mìla být pryè - update SPEC.MD with this change
+- locations dialog and menu dialog both show "+" button. But when there are too many records, the button is no longer visible and you have to scroll
+    - the button should be visible all the time, it should not be part of the scrolling area
+- new item dialog should not use pre-filled name
+    - volume should be pre-filled with 500ml for beer and 40ml for drinks
+    - alcohol percentage should be pre-filled with 5% for beer and 40% for drinks
+    - no other pre-filled information 
