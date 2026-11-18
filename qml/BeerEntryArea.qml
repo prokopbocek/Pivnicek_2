@@ -10,7 +10,7 @@ import QtQuick.Layouts
 
 // The entry area at the top of the beer check screen (SPEC.MD 3.14). Row 1 looks and measures like an EntryRow of the
 // standard check without the category icon: [-] name (volume, alcohol) counter [+]. Row 2 has the animated glass on the
-// left, then the alcohol concentration and the sober time estimate (3.15).
+// left, then the alcohol concentration and the sober time estimate (3.15, 3.17 point 6).
 ColumnLayout {
     id: root
 
@@ -160,7 +160,8 @@ ColumnLayout {
             }
         }
 
-        // The sober time estimate (3.15): the date and time of getting sober, a touch toggles the remaining time
+        // The sober time estimate (3.15): the date and time of getting sober ("Sober at"), a touch toggles the remaining time
+        // in hours and minutes ("Sober in")
         Control {
             id: soberTime
 
@@ -172,6 +173,15 @@ ColumnLayout {
             // No estimate without beer records
             readonly property bool hasEstimate: soberTime.soberAt >= 0
             readonly property bool isSober: root.sessionController.alcoholPromile <= 0 || soberTime.soberAt <= soberTime.now
+            // The label is not shown when sober
+            readonly property bool showLabel: !soberTime.hasEstimate || !soberTime.isSober
+            // The milliseconds to the next change of the shown value: the next minute of the clock, or in the remaining time
+            // the next whole minute of it; never after the moment of getting sober (a few ms are added: timers can be early)
+            readonly property int nextChange: {
+                const remaining = soberTime.soberAt - soberTime.now
+                const wait = soberTime.showRemaining ? (remaining % 60000 || 60000) : 60000 - soberTime.now % 60000
+                return Math.max(50, Math.min(wait, remaining)) + 50
+            }
             readonly property string valueText: {
                 if (!soberTime.hasEstimate)
                     return "–" // not language dependent
@@ -193,14 +203,24 @@ ColumnLayout {
             Layout.minimumHeight: Style.touchTarget
 
             Accessible.role: Accessible.Button
-            Accessible.name: qsTr("Sober time estimate: %1").arg(soberTime.valueText)
-            Accessible.onPressAction: soberTime.showRemaining = !soberTime.showRemaining
+            Accessible.name: soberTime.showLabel
+                ? qsTr("Sober time estimate, %1: %2").arg(soberTime.showRemaining ? qsTr("Sober in") : qsTr("Sober at")).arg(soberTime.valueText)
+                : qsTr("Sober time estimate: %1").arg(soberTime.valueText)
+            Accessible.onPressAction: soberTime.toggle()
+
+            function toggle() {
+                if (!soberTime.hasEstimate)
+                    return
+                soberTime.now = Date.now()
+                soberTime.showRemaining = !soberTime.showRemaining
+            }
 
             contentItem: ColumnLayout {
                 spacing: 0
 
                 Label {
-                    text: qsTr("Sober at")
+                    visible: soberTime.showLabel
+                    text: soberTime.showRemaining ? qsTr("Sober in") : qsTr("Sober at")
                     font.pixelSize: 13
                     opacity: 0.7
                     horizontalAlignment: Text.AlignHCenter
@@ -219,20 +239,17 @@ ColumnLayout {
             }
 
             TapHandler {
-                onTapped: {
-                    if (soberTime.hasEstimate)
-                        soberTime.showRemaining = !soberTime.showRemaining
-                }
+                onTapped: soberTime.toggle()
             }
 
-            // The countdown ticks every second, only while it is visible
+            // The value is refreshed once a minute (at the change of the minute), only while it is visible
             Timer {
-                interval: 1000
+                interval: soberTime.nextChange
                 repeat: true
-                running: soberTime.showRemaining && soberTime.hasEstimate && !soberTime.isSober && root.visible
+                running: soberTime.hasEstimate && !soberTime.isSober && root.visible
                 onTriggered: {
                     soberTime.now = Date.now()
-                    // The countdown reached 0: the concentration is calculated again
+                    // The moment of getting sober came: the concentration is calculated again
                     if (soberTime.now >= soberTime.soberAt)
                         root.sessionController.refreshAlcohol()
                 }

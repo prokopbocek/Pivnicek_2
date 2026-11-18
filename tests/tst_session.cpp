@@ -1582,14 +1582,14 @@ private slots:
         QVERIFY(std::is_sorted(times.cbegin(), times.cend())); // in the order of adding
         QCOMPARE(controller.beerCount(), 3);
 
-        // The model lists them newest first as "yyyy-MM-dd HH:mm:ss"
+        // The model lists them newest first as "yyyy-MM-dd HH:mm"
         const BeerHistoryModel *history = controller.beerHistory();
         QCOMPARE(history->rowCount(), 3);
         QCOMPARE(history->data(history->index(0, 0), BeerHistoryModel::TextRole).toString(),
                  BeerHistoryModel::format(times.last()));
         QCOMPARE(history->data(history->index(2, 0), BeerHistoryModel::TimeRole).toDateTime(),
                  QDateTime::fromMSecsSinceEpoch(times.first()));
-        QVERIFY(QRegularExpression(QStringLiteral(R"(^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$)"))
+        QVERIFY(QRegularExpression(QStringLiteral(R"(^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$)"))
                     .match(history->newestText()).hasMatch());
     }
 

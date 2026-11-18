@@ -10,7 +10,7 @@ import QtQuick.Shapes
 // (empty) after the average beer consumption time. The state is a function of the time of the last beer (BeerFill), so
 // it is right after a restart; it is refreshed when it changes, not every frame. A sun in the top right corner shows the
 // state as the weather: with a full mug it smiles and has all its rays; as the beer goes the smile turns into a frown and
-// the rays go; under the half clouds come, and in the end rain and lightning.
+// the rays go; under the half clouds come from both sides of the sun, and in the end rain and lightning.
 Item {
     id: root
 
@@ -384,25 +384,33 @@ Item {
             }
         }
 
-        // The clouds: below the half of the mug the first one comes, far from the sun; the second one follows, and both come
-        // closer as the beer goes, until they cover the sun in the last phase (with the lightning)
-        Cloud {
-            approach: root.firstCloud
-            farX: 58
-            farY: 33
-            nearX: 62
-            nearY: 5
-            cloudSize: 1.05
-            color: root.cloudColor
-        }
-        Cloud {
-            approach: root.secondCloud
-            farX: 70
-            farY: 46
-            nearX: 69
-            nearY: 11
-            cloudSize: 1
-            color: Qt.darker(root.cloudColor, 1.12)
+        // The clouds: below the half of the mug the first one comes from the left of the sun and the second one from the
+        // right, both at the height of the sun and far from it; they come closer as the beer goes, until they cover the
+        // sun in the last phase (with the lightning). The clipping keeps them inside the picture, so the right one slides in
+        // from its edge.
+        Item {
+            width: 96
+            height: 80
+            clip: true
+
+            Cloud {
+                approach: root.firstCloud
+                farX: 40
+                farY: 9
+                nearX: 59
+                nearY: 6
+                cloudSize: 1.05
+                color: root.cloudColor
+            }
+            Cloud {
+                approach: root.secondCloud
+                farX: 94
+                farY: 12
+                nearX: 70
+                nearY: 9
+                cloudSize: 1
+                color: Qt.darker(root.cloudColor, 1.12)
+            }
         }
 
         // The rain falls from the cloud while the animation is visible

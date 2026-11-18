@@ -2073,7 +2073,7 @@ starting the application again reschedules the series.
 - **Back:** `android:enableOnBackInvokedCallback="true"` was already in the manifest; on the emulator (API 37, gesture navigation) both the Back key and the edge swipe leave the check screen open, close a dialog, and go back from Settings.
 - **Verified:** desktop tests 20/20, `qmllint` clean, Debug x86_64 package rebuilt into `bin/`. Emulator: three alarms pending after a beer; the switch off → 0 pending alarms and the service stopped, on → 3; with the application minimized the notification arrives; swiped away from the recent apps → the notification disappears, no alarm stays pending and none fires; starting the application again schedules the series. *Not isolated:* mechanism (b) alone (the service cannot be stopped from `adb` as it is not exported) and vendors' task killers (milestone 36).
 
-### Milestone 33 – Beer check display: clouds of the sun, sober time estimate, beer history *(planned)*
+### Milestone 33 – Beer check display: clouds of the sun, sober time estimate, beer history *(done)*
 
 Goal: 3.17 points 5, 6 and 7 (and the dates of 2.1).
 
@@ -2096,6 +2096,12 @@ is taken in the local time); `tst_translations`. Emulator: screenshots of the gl
 sober time in both views and both languages, a history across midnight (the system clock of the emulator or the records of the test database).
 
 **Acceptance:** 3.17 points 5–7 verified in Czech and English, light and dark.
+
+*Implementation Notes:*
+- **Files:** `qml/BeerGlass.qml` (the clouds come from the left and the right of the sun inside a clipping item), `qml/BeerEntryArea.qml` (*Sober at* / *Sober in*, a refresh once a minute), `qml/BeerHistory.qml` (date left, bold time right, bold date of a new day), `src/beerhistorymodel.{h,cpp}` (roles `dateText`, `timeText`, `newDay`; `text` has no seconds), `src/numberformat.{h,cpp}` (`countdown()` is `HH:MM` rounded up), `translations/pivnicek_{cs,en}.ts`.
+- **Tests:** `tst_alcohol::countdownText`, `tst_beerrecord` (the roles, `newDay` across midnight, the language of the date), `tst_session` (no seconds); desktop tests 20/20, no `qmllint` warning in the changed files.
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
+- **Verified:** Debug x86_64 package rebuilt into `bin/` and installed on the emulator: the history row (date normal, time bold), *Sober in 08:08* after a touch, the glass with the sun at 0 % (clouds over the sun) and 100 %.
 
 ### Milestone 34 – Standard check entry starts at 1; total price of the beer check *(planned)*
 

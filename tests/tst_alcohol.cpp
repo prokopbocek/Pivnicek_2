@@ -337,13 +337,16 @@ private slots:
 
     void countdownText()
     {
-        QCOMPARE(NumberFormat::countdown(0), QStringLiteral("00:00:00"));
-        QCOMPARE(NumberFormat::countdown(999), QStringLiteral("00:00:00"));
-        QCOMPARE(NumberFormat::countdown(1000), QStringLiteral("00:00:01"));
-        QCOMPARE(NumberFormat::countdown(61 * 1000), QStringLiteral("00:01:01"));
-        QCOMPARE(NumberFormat::countdown(8 * hour + 43 * minute + 29 * 1000), QStringLiteral("08:43:29"));
-        QCOMPARE(NumberFormat::countdown(100 * hour), QStringLiteral("100:00:00"));
-        QCOMPARE(NumberFormat::countdown(-5000), QStringLiteral("00:00:00"));
+        // HH:MM rounded up to whole minutes; 0 only when there is nothing left
+        QCOMPARE(NumberFormat::countdown(0), QStringLiteral("00:00"));
+        QCOMPARE(NumberFormat::countdown(1), QStringLiteral("00:01"));
+        QCOMPARE(NumberFormat::countdown(59 * 1000), QStringLiteral("00:01"));
+        QCOMPARE(NumberFormat::countdown(minute), QStringLiteral("00:01"));
+        QCOMPARE(NumberFormat::countdown(61 * 1000), QStringLiteral("00:02"));
+        QCOMPARE(NumberFormat::countdown(8 * hour + 43 * minute + 29 * 1000), QStringLiteral("08:44"));
+        QCOMPARE(NumberFormat::countdown(26 * hour), QStringLiteral("26:00")); // hours are not wrapped at 24
+        QCOMPARE(NumberFormat::countdown(100 * hour), QStringLiteral("100:00"));
+        QCOMPARE(NumberFormat::countdown(-5000), QStringLiteral("00:00"));
     }
 };
 

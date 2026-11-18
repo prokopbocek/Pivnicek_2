@@ -90,9 +90,9 @@ QString NumberFormat::formatDateTime(const QDateTime &dateTime, bool seconds, co
 
 QString NumberFormat::countdown(qint64 milliseconds)
 {
-    const qint64 seconds = std::max<qint64>(milliseconds, 0) / 1000;
-    return QStringLiteral("%1:%2:%3")
-        .arg(seconds / 3600, 2, 10, QLatin1Char('0'))
-        .arg(seconds / 60 % 60, 2, 10, QLatin1Char('0'))
-        .arg(seconds % 60, 2, 10, QLatin1Char('0'));
+    constexpr qint64 minuteMs = 60 * 1000;
+    const qint64 minutes = (std::max<qint64>(milliseconds, 0) + minuteMs - 1) / minuteMs;
+    return QStringLiteral("%1:%2")
+        .arg(minutes / 60, 2, 10, QLatin1Char('0'))
+        .arg(minutes % 60, 2, 10, QLatin1Char('0'));
 }

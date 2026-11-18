@@ -161,17 +161,29 @@
         <translation>Alcohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="179"/>
+        <location filename="../qml/BeerEntryArea.qml" line="189"/>
         <source>Sober</source>
         <translation>Sober</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="196"/>
+        <location filename="../qml/BeerEntryArea.qml" line="207"/>
+        <source>Sober time estimate, %1: %2</source>
+        <translation>Sober time estimate, %1: %2</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="207"/>
+        <location filename="../qml/BeerEntryArea.qml" line="223"/>
+        <source>Sober in</source>
+        <translation>Sober in</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
         <source>Sober time estimate: %1</source>
         <translation>Sober time estimate: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="203"/>
+        <location filename="../qml/BeerEntryArea.qml" line="207"/>
+        <location filename="../qml/BeerEntryArea.qml" line="223"/>
         <source>Sober at</source>
         <translation>Sober at</translation>
     </message>
@@ -179,7 +191,7 @@
 <context>
     <name>BeerGlass</name>
     <message>
-        <location filename="../qml/BeerGlass.qml" line="50"/>
+        <location filename="../qml/BeerGlass.qml" line="111"/>
         <source>Beer glass, %1 % full</source>
         <translation>Beer glass, %1 % full</translation>
     </message>
@@ -200,7 +212,7 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerHistory.qml" line="123"/>
+        <location filename="../qml/BeerHistory.qml" line="138"/>
         <source>No beers recorded yet</source>
         <translation>No beers recorded yet</translation>
     </message>
@@ -208,17 +220,17 @@
 <context>
     <name>BeerSelectionDialog</name>
     <message>
-        <location filename="../qml/BeerSelectionDialog.qml" line="30"/>
+        <location filename="../qml/BeerSelectionDialog.qml" line="34"/>
         <source>Choose a beer</source>
         <translation>Choose a beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerSelectionDialog.qml" line="103"/>
+        <location filename="../qml/BeerSelectionDialog.qml" line="107"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/BeerSelectionDialog.qml" line="107"/>
+        <location filename="../qml/BeerSelectionDialog.qml" line="111"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
@@ -226,12 +238,12 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../qml/ConfirmDialog.qml" line="12"/>
+        <location filename="../qml/ConfirmDialog.qml" line="16"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/ConfirmDialog.qml" line="28"/>
+        <location filename="../qml/ConfirmDialog.qml" line="32"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -239,22 +251,22 @@
 <context>
     <name>DatePickerDialog</name>
     <message>
-        <location filename="../qml/DatePickerDialog.qml" line="53"/>
+        <location filename="../qml/DatePickerDialog.qml" line="57"/>
         <source>Choose date</source>
         <translation>Choose date</translation>
     </message>
     <message>
-        <location filename="../qml/DatePickerDialog.qml" line="90"/>
+        <location filename="../qml/DatePickerDialog.qml" line="94"/>
         <source>Previous month</source>
         <translation>Previous month</translation>
     </message>
     <message>
-        <location filename="../qml/DatePickerDialog.qml" line="109"/>
+        <location filename="../qml/DatePickerDialog.qml" line="113"/>
         <source>Next month</source>
         <translation>Next month</translation>
     </message>
     <message>
-        <location filename="../qml/DatePickerDialog.qml" line="175"/>
+        <location filename="../qml/DatePickerDialog.qml" line="179"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -429,12 +441,12 @@ Entries already on the check stay there.</translation>
 <context>
     <name>ItemPickerDialog</name>
     <message>
-        <location filename="../qml/ItemPickerDialog.qml" line="20"/>
+        <location filename="../qml/ItemPickerDialog.qml" line="24"/>
         <source>Choose an item</source>
         <translation>Choose an item</translation>
     </message>
     <message>
-        <location filename="../qml/ItemPickerDialog.qml" line="71"/>
+        <location filename="../qml/ItemPickerDialog.qml" line="75"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -450,17 +462,17 @@ Entries already on the check stay there.</translation>
 <context>
     <name>LocationChoiceDialog</name>
     <message>
-        <location filename="../qml/LocationChoiceDialog.qml" line="32"/>
+        <location filename="../qml/LocationChoiceDialog.qml" line="36"/>
         <source>Choose a location</source>
         <translation>Choose a location</translation>
     </message>
     <message>
-        <location filename="../qml/LocationChoiceDialog.qml" line="69"/>
+        <location filename="../qml/LocationChoiceDialog.qml" line="73"/>
         <source>Skip</source>
         <translation>Skip</translation>
     </message>
     <message>
-        <location filename="../qml/LocationChoiceDialog.qml" line="77"/>
+        <location filename="../qml/LocationChoiceDialog.qml" line="81"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -468,37 +480,37 @@ Entries already on the check stay there.</translation>
 <context>
     <name>LocationDialog</name>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="49"/>
+        <location filename="../qml/LocationDialog.qml" line="53"/>
         <source>New location</source>
         <translation>New location</translation>
     </message>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="49"/>
+        <location filename="../qml/LocationDialog.qml" line="53"/>
         <source>Rename location</source>
         <translation>Rename location</translation>
     </message>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="62"/>
+        <location filename="../qml/LocationDialog.qml" line="66"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="73"/>
+        <location filename="../qml/LocationDialog.qml" line="77"/>
         <source>A location with this name already exists.</source>
         <translation>A location with this name already exists.</translation>
     </message>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="74"/>
+        <location filename="../qml/LocationDialog.qml" line="78"/>
         <source>Enter a name.</source>
         <translation>Enter a name.</translation>
     </message>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="85"/>
+        <location filename="../qml/LocationDialog.qml" line="89"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/LocationDialog.qml" line="89"/>
+        <location filename="../qml/LocationDialog.qml" line="93"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
@@ -942,7 +954,7 @@ The sessions that used them are not changed.</numerusform>
         <translation>English</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="120"/>
+        <location filename="../qml/SettingsScreen.qml" line="121"/>
         <source>Alcohol metering</source>
         <translation>Alcohol metering</translation>
     </message>
@@ -957,7 +969,7 @@ The sessions that used them are not changed.</numerusform>
         <translation>Immediate</translation>
     </message>
     <message>
-        <location filename="../qml/SettingsScreen.qml" line="159"/>
+        <location filename="../qml/SettingsScreen.qml" line="142"/>
         <source>Notifications</source>
         <translation>Notifications</translation>
     </message>

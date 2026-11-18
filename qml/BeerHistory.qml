@@ -95,21 +95,36 @@ Pane {
         delegate: Item {
             id: record
 
-            required property string text
+            required property string dateText
+            required property string timeText
+            required property bool newDay
 
             width: ListView.view.width
             height: root.rowHeight
 
+            // The date on the left (bold when it is the first record of its day), the time on the right
             Label {
                 anchors.left: parent.left
                 anchors.leftMargin: 16
+                anchors.right: timeLabel.left
+                anchors.rightMargin: 8
+                anchors.verticalCenter: parent.verticalCenter
+                text: record.dateText
+                font.pixelSize: 16
+                font.bold: record.newDay
+                elide: Text.ElideRight
+                Accessible.ignored: true // the section reads itself
+            }
+            Label {
+                id: timeLabel
+
                 anchors.right: parent.right
                 anchors.rightMargin: 16 + Style.touchTarget // room for the chevron
                 anchors.verticalCenter: parent.verticalCenter
-                text: record.text
+                text: record.timeText
                 font.pixelSize: 16
-                elide: Text.ElideRight
-                Accessible.ignored: true // the section reads itself
+                font.bold: true
+                Accessible.ignored: true
             }
         }
     }

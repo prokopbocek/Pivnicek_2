@@ -7,8 +7,10 @@
 #include <QList>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-// The beer records of the current beer check, newest first (SPEC.MD 3.14 "Beer history"). The roles are `time` (the
-// QDateTime) and `text` (yyyy-MM-dd HH:mm:ss in local time). The model is kept up to date by SessionController.
+// The beer records of the current beer check, newest first (SPEC.MD 3.14 "Beer history", 3.17 point 7). The roles are
+// `time` (the QDateTime), `text` (the date and the time without seconds), `dateText` (the date in the language of the
+// application), `timeText` (HH:mm) and `newDay` (the date differs from the date of the previous, older record; false for
+// the oldest record). The days are the days of the local time. The model is kept up to date by SessionController.
 class BeerHistoryModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -24,6 +26,9 @@ public:
     enum Role {
         TimeRole = Qt::UserRole + 1,
         TextRole,
+        DateTextRole,
+        TimeTextRole,
+        NewDayRole,
     };
 
     explicit BeerHistoryModel(QObject *parent = nullptr);
@@ -33,8 +38,13 @@ public:
     qint64 newestTime() const { return m_times.isEmpty() ? -1 : m_times.first(); }
     // All record times in the order in which the beers were added (oldest first)
     QList<qint64> timesOldestFirst() const { return QList<qint64>(m_times.crbegin(), m_times.crend()); }
-    // The text of a time as the list shows it
+    // The date and the time (no seconds) of a time, for the accessible name
     static QString format(qint64 msSinceEpoch);
+    // The date part (in the language of the application) and the time part (HH:mm) of a time
+    static QString formatDatePart(qint64 msSinceEpoch);
+    static QString formatTimePart(qint64 msSinceEpoch);
+    // Whether the two times are on different days of the local time
+    static bool isOtherDay(qint64 msSinceEpoch, qint64 olderMsSinceEpoch);
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -42,7 +52,7 @@ public:
 
     // Replaces all records; the times are in the order in which the beers were added (oldest first)
     void setTimes(const QList<qint64> &oldestFirst);
-    // The language changed: the texts of the records are formatted again
+    // The language changed: the date texts of the records are formatted again
     void refreshTexts();
     // A beer was added now
     void addNewest(qint64 msSinceEpoch);

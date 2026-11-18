@@ -143,6 +143,9 @@ private slots:
         QCOMPARE(model.newestText(), QString());
         QCOMPARE(model.roleNames().value(BeerHistoryModel::TimeRole), QByteArray("time"));
         QCOMPARE(model.roleNames().value(BeerHistoryModel::TextRole), QByteArray("text"));
+        QCOMPARE(model.roleNames().value(BeerHistoryModel::DateTextRole), QByteArray("dateText"));
+        QCOMPARE(model.roleNames().value(BeerHistoryModel::TimeTextRole), QByteArray("timeText"));
+        QCOMPARE(model.roleNames().value(BeerHistoryModel::NewDayRole), QByteArray("newDay"));
 
         model.setTimes(at({0, 5, 9}));
         QCOMPARE(model.rowCount(), 3);
@@ -153,14 +156,57 @@ private slots:
         QCOMPARE(model.newestText(), BeerHistoryModel::format(start + 9 * minute));
     }
 
-    void historyTextHasTheDateAndTheTimeWithSeconds()
+    void historyTextHasTheDateAndTheTimeWithoutSeconds()
     {
         const QDateTime time(QDate(2026, 11, 17), QTime(21, 5, 7)); // local time
+        const qint64 ms = time.toMSecsSinceEpoch();
         QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
-        QCOMPARE(BeerHistoryModel::format(time.toMSecsSinceEpoch()), QStringLiteral("2026-11-17 21:05:07"));
+        QCOMPARE(BeerHistoryModel::format(ms), QStringLiteral("2026-11-17 21:05"));
+        QCOMPARE(BeerHistoryModel::formatDatePart(ms), QStringLiteral("2026-11-17"));
+        QCOMPARE(BeerHistoryModel::formatTimePart(ms), QStringLiteral("21:05"));
         // Czech: day first
         QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
-        QCOMPARE(BeerHistoryModel::format(time.toMSecsSinceEpoch()), QStringLiteral("17-11-2026 21:05:07"));
+        QCOMPARE(BeerHistoryModel::format(ms), QStringLiteral("17-11-2026 21:05"));
+        QCOMPARE(BeerHistoryModel::formatDatePart(ms), QStringLiteral("17-11-2026"));
+        QCOMPARE(BeerHistoryModel::formatTimePart(ms), QStringLiteral("21:05"));
+        QLocale::setDefault(QLocale::c());
+    }
+
+    void historyRolesHaveNoSecondsAndMarkTheNewDays()
+    {
+        const auto ms = [](int day, int hour, int minuteOfHour) {
+            return QDateTime(QDate(2026, 11, day), QTime(hour, minuteOfHour, 42)).toMSecsSinceEpoch(); // local time
+        };
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        BeerHistoryModel model;
+        // Oldest first: two on the 14th, one at 23:58 and one at 00:03 across midnight, and one three days later
+        model.setTimes({ms(14, 20, 0), ms(14, 22, 30), ms(15, 23, 58), ms(16, 0, 3), ms(19, 21, 5)});
+        const auto role = [&model](int row, BeerHistoryModel::Role r) { return model.data(model.index(row, 0), r); };
+
+        QCOMPARE(role(0, BeerHistoryModel::TimeTextRole).toString(), QStringLiteral("21:05"));
+        QCOMPARE(role(0, BeerHistoryModel::DateTextRole).toString(), QStringLiteral("2026-11-19"));
+        QCOMPARE(role(2, BeerHistoryModel::TimeTextRole).toString(), QStringLiteral("23:58"));
+
+        // Newest first: a row is "new" when the older record (the next row) is on another day
+        QCOMPARE(role(0, BeerHistoryModel::NewDayRole).toBool(), true); // 19th after the 16th
+        QCOMPARE(role(1, BeerHistoryModel::NewDayRole).toBool(), true); // 00:03 after 23:58
+        QCOMPARE(role(2, BeerHistoryModel::NewDayRole).toBool(), true); // 15th after the 14th
+        QCOMPARE(role(3, BeerHistoryModel::NewDayRole).toBool(), false); // the same day as the older one
+        QCOMPARE(role(4, BeerHistoryModel::NewDayRole).toBool(), false); // the oldest record
+
+        // The newest keeps its flag when a record comes or goes
+        model.addNewest(ms(19, 22, 0));
+        QCOMPARE(role(0, BeerHistoryModel::NewDayRole).toBool(), false);
+        QCOMPARE(role(1, BeerHistoryModel::NewDayRole).toBool(), true);
+        model.removeNewest();
+        QCOMPARE(role(0, BeerHistoryModel::NewDayRole).toBool(), true);
+
+        // The date text follows the language and is announced as changed
+        QSignalSpy changed(&model, &QAbstractItemModel::dataChanged);
+        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+        model.refreshTexts();
+        QVERIFY(changed.size() >= 1);
+        QCOMPARE(role(0, BeerHistoryModel::DateTextRole).toString(), QStringLiteral("19-11-2026"));
         QLocale::setDefault(QLocale::c());
     }
 

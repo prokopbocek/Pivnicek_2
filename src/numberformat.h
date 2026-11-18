@@ -38,7 +38,8 @@ public:
     // The alcohol concentration: always two decimals and the per mille sign, "0,45 ‰" (Czech) / "0.45 ‰" (English)
     Q_INVOKABLE QString promille(double value) const;
 
-    // A time span as "HH:MM:SS" (hours may exceed 99); a negative span is 0
+    // A time span as "HH:MM", rounded up to whole minutes (hours are not wrapped at 24 and may exceed 99); 0 only for a
+    // span that is not positive
     Q_INVOKABLE static QString countdown(qint64 milliseconds);
 
     // Dates in the language of the application: DD-MM-YYYY in Czech, YYYY-MM-DD otherwise. The time part is HH:mm
