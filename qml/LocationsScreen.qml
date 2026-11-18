@@ -6,10 +6,9 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
-import QtQuick.Layouts
 
 // The locations screen (SPEC.MD 3.12): the locations sorted by name. Tapping a row renames the location, the "+" button
-// at the end of the list adds one; a long press starts the selection mode (delete selected locations), the button at the
+// below the list (always visible) adds one; a long press starts the selection mode (delete selected locations), the button at the
 // bottom deletes all of them. The sessions that used a location are not changed.
 SelectionPage {
     id: root
@@ -43,11 +42,14 @@ SelectionPage {
     ListView {
         id: list
 
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: addBar.top
         clip: true
         model: root.locationModel
-        // The footer with the safe area is shown with the Clear all button
-        bottomMargin: clearAllBar.visible ? 0 : SafeArea.margins.bottom
+        // The footer with the safe area is shown with the Clear all button or the "+" button
+        bottomMargin: clearAllBar.visible || addBar.visible ? 0 : SafeArea.margins.bottom
 
         ScrollBar.vertical: ScrollBar {}
 
@@ -83,31 +85,34 @@ SelectionPage {
             }
         }
 
-        footer: ColumnLayout {
+        footer: Label {
+            visible: root.locationModel.count === 0
             width: ListView.view.width
-            spacing: 0
+            height: visible ? implicitHeight : 0
+            text: qsTr("No locations yet. Add the first one with the + button.")
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            opacity: 0.7
+            padding: 24
+        }
+    }
 
-            Label {
-                visible: root.locationModel.count === 0
-                text: qsTr("No locations yet. Add the first one with the + button.")
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                opacity: 0.7
-                Layout.fillWidth: true
-                Layout.margins: 24
-            }
+    // The "+" button is always visible (not in the selection mode): it is not part of the scrolling list. Without the
+    // Clear all bar under it, the bar keeps the safe area.
+    Item {
+        id: addBar
 
-            Item {
-                visible: !root.selecting
-                Layout.fillWidth: true
-                Layout.preferredHeight: 88
+        visible: !root.selecting
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: visible ? 72 + (clearAllBar.visible ? 0 : SafeArea.margins.bottom) : 0
 
-                AddButton {
-                    anchors.centerIn: parent
-                    Accessible.name: qsTr("Add location")
-                    onClicked: locationDialog.openNew()
-                }
-            }
+        AddButton {
+            y: 8
+            anchors.horizontalCenter: parent.horizontalCenter
+            Accessible.name: qsTr("Add location")
+            onClicked: locationDialog.openNew()
         }
     }
 

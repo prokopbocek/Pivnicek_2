@@ -63,8 +63,8 @@ public:
 
     // The item at the given row as a map with the role names as keys (empty when out of range)
     Q_INVOKABLE QVariantMap get(int row) const;
-    // The values offered for a new item
-    Q_INVOKABLE QVariantMap itemDefaults() const;
+    // The values offered for a new item of the given category (an empty name, the volume and alcohol of the category)
+    Q_INVOKABLE QVariantMap itemDefaults(int category) const;
     Q_INVOKABLE int indexOfId(qint64 id) const;
 
     // Reloads everything from the database

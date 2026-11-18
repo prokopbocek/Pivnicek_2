@@ -326,8 +326,11 @@ one category:
 | Volume (ml) | integer > 0, **required**             | *not used*      |
 | Alcohol (%) | decimal 0–100, **required** (enter 0 for a soft drink) | *not used* |
 
-**Default item** offered by the item configuration dialog when a new item is created: category **Beer**, name
-**"Pilsner Urquell"**, alcohol **4,7 %**, volume **500 ml**, price **empty**. Selecting the *Food* category hides
+**Default item** offered by the item configuration dialog when a new item is created: category **Beer**, **empty name**,
+volume **500 ml**, alcohol **5 %**, price **empty**. **[Phase 3 UI tweaks, 3.18]** The name is never pre-filled (it was "Pilsner Urquell"
+and 4,7 %). The volume and alcohol follow the chosen category: **Beer 500 ml and 5 %**, **Drinks 40 ml and 40 %**; nothing else is
+pre-filled. When the user switches the category of a new item, the two values that still hold the defaults of the previous category
+become the defaults of the new one (a value the user has changed is kept). Selecting the *Food* category hides
 the volume and alcohol fields (and their values are not stored).
 
 **Pre-configured menu [new].** On the first start the menu is filled with these items (price empty). They are
@@ -359,7 +362,7 @@ selection) the **large variant precedes the small variant** of the same name (3.
 - The **menu configuration screen** lists all items of the menu (sorted by category, then by name, with the
   category icon). Its title and its entry in the main menu are simply **"Menu"** – the same word in Czech and in
   English – with the standard edit (pencil) icon **[changed: was "Menu Configuration" / "Nastavení nabídky"]**.
-- **Add** an item (the "+" button at the end of the list), **edit** an item (tap on it), **delete** an item (button
+- **Add** an item (the "+" button **below the list, always visible, not part of the scrolling area** [Phase 3 UI tweaks, 3.18]), **edit** an item (tap on it), **delete** an item (button
   in the item configuration dialog, with a confirmation). Validation messages are localized.
 - A **"Go to check"** button (Czech: "Přejít na účet") at the bottom of the screen navigates to the check screen
   **[new]**.
@@ -668,8 +671,8 @@ interpret them are given in brackets.
 - **Terminology:** *address* of a session becomes **Location** (Czech: **Podnik**) in all texts: the session dialog, the
   Sessions list, accessibility texts. The database column `session.address` is kept (3.10).
 - **Main menu entry "Locations" / "Podniky"** (pin icon), **below "Sessions"**.
-- **Locations screen:** a list of the locations (sorted by name) with a **"+" button** at its end, like the menu
-  configuration screen. The "+" opens a **dialog with a text field for the name** and the buttons **OK** and **Cancel**.
+- **Locations screen:** a list of the locations (sorted by name) with a **"+" button** below it, like the menu
+  configuration screen **[Phase 3 UI tweaks, 3.18: the button is always visible and is not part of the scrolling list]**. The "+" opens a **dialog with a text field for the name** and the buttons **OK** and **Cancel**.
   A tap on a location opens the same dialog to rename it (Q21). The name is required (trimmed, not empty) and must be
   unique (case-insensitive); the message is localized.
 - At the bottom: a **Clear all** button (confirmation; hidden while the list is empty or the selection mode is on) and
@@ -741,7 +744,8 @@ check** (3.3) and has the **same size**, with these differences:
   the sun (under 15 %), when the lightning appears; rain under 30 %. **[Phase 3 follow-up, 3.17 / milestone 33: the clouds do not rise from
   below any more; they appear to the left and to the right of the sun and come closer to it from both sides; everything else of the sun stays.]**
   **[29b]** The mug is a bellied "puclak" and its curved shading (a gradient and
-  ribs that follow the bulge) is drawn at any fill, also when the mug is (half) empty;
+  ribs that follow the bulge) is drawn at any fill, also when the mug is (half) empty; **[Phase 3 UI tweaks, 3.18: the foam cap melts away
+  gradually as the beer goes: full with a full mug, shrinking (the cap and its bubbles) with the level, and gone at the half of the mug]**;
 - the glass is a new vector drawing (own copyright) with a liquid area whose height is the state (an SVG with a clip, or a
   QML `Shape`); the contrast in both themes follows the rules of milestone 8; its accessible name tells the fill in
   percent.
@@ -917,6 +921,22 @@ them are the questions Q28–Q32 (6.4), **confirmed by the author (2026-11-18), 
    - it is **recalculated at every beer and every beer taken back** and hidden at 0 beers; it never overlaps the marks: the marks are
      laid out above it (the sheet is rescaled as in 3.8 rule 5);
    - the accessible name is "Total: N" / "Celkem: N". The standard check has no total (6.1 rule 7 stays valid for it).
+
+### 3.18 Phase 3 UI tweaks [new, Phase 3 UI tweaks]
+
+Requirements from `Docs/3.3_pivnicek_phase_3_UI_tweaks.txt` (milestone 35a):
+
+1. **Foam of the glass** *(35a)*. The foam did not disappear as the beer went. It now **melts gradually** with the level: `foam = clamp((level − 0.5) × 2, 0, 1)`
+   (1 with a full mug, 0 at the half of it and below). The cap of the foam is `6 × foam` units high and its bubbles are scaled by `foam`, so at the
+   half of the beer there is no foam any more (3.14).
+2. **The "+" button is always visible** *(35a)*. On the **menu configuration screen** (3.2) and on the **locations screen** (3.12) the round "+" button is
+   **no longer the footer of the list** (it scrolled away with many records): it is in a **fixed strip under the list**, above the *Go to check* /
+   *Clear all* button. The list takes the rest of the screen. On the locations screen the strip is hidden in the selection mode (as the button was);
+   without the *Clear all* bar under it (an empty list) the strip keeps the bottom safe area. The hint of an empty list stays as the footer of the list.
+3. **New item without a pre-filled name** *(35a)*. The item configuration dialog (3.1, 3.2) opens a new item with an **empty name** and no price.
+   **Volume and alcohol are pre-filled by the category**: Beer **500 ml / 5 %**, Drinks **40 ml / 40 %**, Food none (the fields are hidden). Nothing
+   else is pre-filled. Switching the category of a new item changes the two values only when they still hold the defaults of the previous category
+   (`MenuItemModel::itemDefaults(category)`, `MenuItemData::forNewItem()`). The values of an edited item are never touched.
 
 ## 4. Architecture
 
@@ -1998,6 +2018,7 @@ Questions Q28–Q32 (6.4) were confirmed by the author (2026-11-18); they are de
 | 33 | Beer check display: clouds of the sun, sober time estimate, beer history | M | Q31 | 29a |
 | 34 | Standard check entry starts at 1; the total price of the beer check in a handwriting font | M | Q32 | 18, 33 |
 | 35 | Phase 3 follow-up polish and verification | S | – | 31–34 |
+| 35a | Phase 3 UI tweaks: the melting foam, the fixed "+" buttons, the defaults of a new item | S | – | 35 |
 | 36 | **Release for real phones (the former milestone 20; the last milestone)** | M | Q16, Q27 | 9, 13, 19, 35 |
 
 The milestones 31, 32 and the first half of 34 (the standard check) are independent; 33 and the second half of 34 both change `BeerCheckView`,
@@ -2156,6 +2177,24 @@ glass, the behaviour of the reminders with the phone asleep and after a swipe fr
 - **`ACCEPTANCE.MD`:** new section *3.17 – the whole checklist (milestone 35)* with the **upgrade test from the milestone 30 package** (the databases before and after are identical, the new settings have their defaults), the earlier rows for sober time and history updated, "milestone 20" references changed to 36, two known limits added (the text sizes do not follow the system font scale; the unfolded history covers the total). `CMakeLists.txt` unchanged; no new `QML_ELEMENT` types.
 - **Verified:** desktop tests 20/20, `all_qmllint` reports nothing in the changed files; Debug x86_64 package rebuilt into `bin/` and run on the emulator: Czech / English, light / dark, portrait / landscape, the clouds at 42 / 32 / 11 %, the history across two days, the total (*91*, *136,5*), kill with the alarms pending, the language and the theme changed at run time.
 - **Left for milestone 36 (a real phone):** the haptic click, the feel of the gesture, the frame rate of the glass, the legibility of the handwriting font, the reminders with the phone asleep and after a swipe from the recent apps, TalkBack, `build.ps1 -CheckLicenses` on the Release package.
+
+### Milestone 35a – Phase 3 UI tweaks (`Docs/3.3_pivnicek_phase_3_UI_tweaks.txt`) *(done)*
+
+Goal: 3.18 (and the notes in 3.1, 3.2, 3.12 and 3.14). It comes before the release (milestone 36), which stays the last one.
+
+- The foam of `BeerGlass.qml` melts with the level and is gone at the half of the mug.
+- The "+" buttons of the menu configuration screen and of the locations screen are in a fixed strip under the list.
+- A new item has an empty name; the volume and alcohol are 500 ml / 5 % for a beer and 40 ml / 40 % for a drink.
+
+**Tests:** `tst_menuitemmodel::newItemDefaultsFollowTheCategory` (the defaults of the three categories; the old test of the "Pilsner Urquell" default was replaced).
+
+**Acceptance:** 3.18 verified on the emulator; the glass at a full, 3/4, half and empty mug (foam full, half, gone, none) and a long list of items / locations with the "+" always visible are left for the
+real-phone check of milestone 36.
+
+*Implementation Notes:*
+- **Files:** `qml/BeerGlass.qml` (`foam`), `qml/MenuConfigurationScreen.qml` and `qml/LocationsScreen.qml` (the `addBar` strip; the empty-list hint is the list footer), `qml/ItemConfigurationDialog.qml` (`selectCategory()`), `src/item.{h,cpp}` (`MenuItemData::forNewItem()`; `defaults()` stays only as a sample item of the tests), `src/menuitemmodel.{h,cpp}` (`itemDefaults(int category)`), `tests/tst_menuitemmodel.cpp`.
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
+- **Verified:** desktop tests 20/20; no new `qmllint` warning (the eight old *unqualified access* warnings of the two QML files remain: seven now); Debug x86_64 package on the emulator: the menu screen with the fixed "+", the new item dialog with an empty name, 500 / 5 for a beer and 40 / 40 after the switch to Drinks. *Not verified on the emulator:* the locations screen, the foam at the individual levels, a list long enough to scroll.
 
 ### Milestone 36 – Release for real phones (arm64-v8a) *(the former milestone 20; the last milestone: the publication of the application)*
 

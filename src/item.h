@@ -35,8 +35,11 @@ struct MenuItemData
     std::optional<int> volumeMl;   // not used for food
     std::optional<double> alcohol; // percent, not used for food
 
-    // The default item offered when creating a new one: beer "Pilsner Urquell", 4.7 %, 500 ml, no price.
+    // A complete, valid sample item (beer "Pilsner Urquell", 4.7 %, 500 ml, no price); not offered to the user.
     static MenuItemData defaults();
+    // The item offered when creating a new one: no name, no price; beer 500 ml and 5 %, drink 40 ml and 40 %, food
+    // without volume and alcohol (SPEC.MD 3.1).
+    static MenuItemData forNewItem(ItemCategory::Value category);
 
     // Trims the name; food items do not have volume and alcohol.
     void normalize();

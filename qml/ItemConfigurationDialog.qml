@@ -38,13 +38,27 @@ Page {
     bottomPadding: SafeArea.margins.bottom
 
     Component.onCompleted: {
-        const item = isNew ? menuItemModel.itemDefaults() : menuItemModel.get(menuItemModel.indexOfId(itemId))
+        const item = isNew ? menuItemModel.itemDefaults(category) : menuItemModel.get(menuItemModel.indexOfId(itemId))
         category = item.category
         savedName = isNew ? "" : item.name
         nameField.text = item.name
         priceField.text = NumberFormat.number(item.price, 6)
         volumeField.text = NumberFormat.number(item.volumeMl, 0)
         alcoholField.text = NumberFormat.number(item.alcohol, 6)
+    }
+
+    // Chooses the category; in a new item the volume and the alcohol that still hold the defaults of the previous
+    // category (the user did not change them) become the defaults of the new one
+    function selectCategory(value: int) {
+        if (isNew && value !== category) {
+            const previous = menuItemModel.itemDefaults(category)
+            const next = menuItemModel.itemDefaults(value)
+            if (volumeField.text === NumberFormat.number(previous.volumeMl, 0))
+                volumeField.text = NumberFormat.number(next.volumeMl, 0)
+            if (alcoholField.text === NumberFormat.number(previous.alcohol, 6))
+                alcoholField.text = NumberFormat.number(next.alcohol, 6)
+        }
+        category = value
     }
 
     // Whether the value of the field with the given MenuItemModel.InvalidField flag is wrong and the error is shown
@@ -109,7 +123,7 @@ Page {
                         Material.foreground: selected ? Style.onAccent : root.Material.foreground
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        onClicked: root.category = modelData.value
+                        onClicked: root.selectCategory(modelData.value)
                     }
                 }
             }

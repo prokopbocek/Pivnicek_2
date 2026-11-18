@@ -20,6 +20,20 @@ MenuItemData MenuItemData::defaults()
     return item;
 }
 
+MenuItemData MenuItemData::forNewItem(ItemCategory::Value category)
+{
+    MenuItemData item;
+    item.category = category;
+    if (category == ItemCategory::Beer) {
+        item.volumeMl = 500;
+        item.alcohol = 5.0;
+    } else if (category == ItemCategory::Drink) {
+        item.volumeMl = 40;
+        item.alcohol = 40.0;
+    }
+    return item;
+}
+
 void MenuItemData::normalize()
 {
     name = name.trimmed();

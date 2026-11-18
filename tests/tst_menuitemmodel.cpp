@@ -46,15 +46,28 @@ private slots:
         QCOMPARE(model.property("count").toInt(), 0);
     }
 
-    void defaultItemIsPilsnerUrquell()
+    void newItemDefaultsFollowTheCategory()
     {
         MenuItemModel model(m_db);
-        const QVariantMap defaults = model.itemDefaults();
-        QCOMPARE(defaults.value(QStringLiteral("category")).toInt(), int(ItemCategory::Beer));
-        QCOMPARE(defaults.value(QStringLiteral("name")).toString(), QStringLiteral("Pilsner Urquell"));
-        QCOMPARE(defaults.value(QStringLiteral("alcohol")).toDouble(), 4.7);
-        QCOMPARE(defaults.value(QStringLiteral("volumeMl")).toInt(), 500);
-        QVERIFY(defaults.value(QStringLiteral("price")).isNull());
+        const QVariantMap beer = model.itemDefaults(ItemCategory::Beer);
+        QCOMPARE(beer.value(QStringLiteral("category")).toInt(), int(ItemCategory::Beer));
+        QVERIFY(beer.value(QStringLiteral("name")).toString().isEmpty());
+        QCOMPARE(beer.value(QStringLiteral("volumeMl")).toInt(), 500);
+        QCOMPARE(beer.value(QStringLiteral("alcohol")).toDouble(), 5.0);
+        QVERIFY(beer.value(QStringLiteral("price")).isNull());
+
+        const QVariantMap drink = model.itemDefaults(ItemCategory::Drink);
+        QCOMPARE(drink.value(QStringLiteral("category")).toInt(), int(ItemCategory::Drink));
+        QVERIFY(drink.value(QStringLiteral("name")).toString().isEmpty());
+        QCOMPARE(drink.value(QStringLiteral("volumeMl")).toInt(), 40);
+        QCOMPARE(drink.value(QStringLiteral("alcohol")).toDouble(), 40.0);
+        QVERIFY(drink.value(QStringLiteral("price")).isNull());
+
+        const QVariantMap food = model.itemDefaults(ItemCategory::Food);
+        QVERIFY(food.value(QStringLiteral("name")).toString().isEmpty());
+        QVERIFY(food.value(QStringLiteral("volumeMl")).isNull());
+        QVERIFY(food.value(QStringLiteral("alcohol")).isNull());
+        QVERIFY(food.value(QStringLiteral("price")).isNull());
     }
 
     void addItemExposesAllRoles()

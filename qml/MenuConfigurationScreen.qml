@@ -6,7 +6,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The menu configuration screen: tap an item to edit it, the "+" button at the end adds a new one
+// The menu configuration screen: tap an item to edit it, the "+" button below the list (always visible) adds a new one
 Page {
     id: root
 
@@ -39,7 +39,10 @@ Page {
     ListView {
         id: list
 
-        anchors.fill: parent
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: addBar.top
         clip: true
         model: root.menuItemModel
 
@@ -91,29 +94,30 @@ Page {
             }
         }
 
-        footer: ColumnLayout {
+        footer: Label {
+            visible: root.menuItemModel.count === 0
             width: ListView.view.width
-            spacing: 0
+            height: visible ? implicitHeight : 0
+            text: qsTr("No items yet. Add the first one with the + button.")
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            opacity: 0.7
+            padding: 24
+        }
+    }
 
-            Label {
-                visible: root.menuItemModel.count === 0
-                text: qsTr("No items yet. Add the first one with the + button.")
-                wrapMode: Text.Wrap
-                horizontalAlignment: Text.AlignHCenter
-                opacity: 0.7
-                Layout.fillWidth: true
-                Layout.margins: 24
-            }
+    // The "+" button is always visible: it is not part of the scrolling list
+    Item {
+        id: addBar
 
-            Item {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 88
+        anchors.bottom: parent.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+        height: 72
 
-                AddButton {
-                    anchors.centerIn: parent
-                    onClicked: root.addRequested()
-                }
-            }
+        AddButton {
+            anchors.centerIn: parent
+            onClicked: root.addRequested()
         }
     }
 }

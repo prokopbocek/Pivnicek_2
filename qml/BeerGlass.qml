@@ -53,7 +53,9 @@ Item {
     }
     readonly property real beerTop: root.interiorBottom - (root.interiorBottom - root.interiorTop) * root.shownLevel
     readonly property list<point> beerShape: root.slice(root.beerTop, root.mugBottom - 0.5, 0.6)
-    readonly property list<point> foamShape: root.slice(root.beerTop, Math.min(root.beerTop + 6, root.mugBottom - 0.5), 0.6)
+    // The foam melts as the beer goes: full with a full mug, gone at the half of it
+    readonly property real foam: Math.max(0, Math.min(1, (root.shownLevel - 0.5) * 2))
+    readonly property list<point> foamShape: root.slice(root.beerTop, Math.min(root.beerTop + 6 * root.foam, root.mugBottom - 0.5), 0.6)
 
     // The weather: how much of each part is shown
     readonly property real smile: (root.level - 0.5) * 2 // 1 = a smile, -1 = a frown
@@ -260,9 +262,10 @@ Item {
             }
         }
 
-        // The foam: a cap on the beer with bubbles on its top that rise above the rim when the mug is full
+        // The foam: a cap on the beer with bubbles on its top that rise above the rim when the mug is full; it melts away
+        // before the half of the mug
         Item {
-            visible: root.fillState > 0
+            visible: root.fillState > 0 && root.foam > 0
 
             Shape {
                 preferredRendererType: Shape.CurveRenderer
@@ -278,13 +281,16 @@ Item {
                 model: [{"x": -10.5, "d": 9}, {"x": -1, "d": 12}, {"x": 9.5, "d": 11}, {"x": 12, "d": 6}]
 
                 Rectangle {
-                    required property var modelData
+                    id: bubble
 
-                    x: root.mugCenter + modelData.x * root.halfWidth(root.beerTop) / 15 - modelData.d / 2
-                    y: Math.min(root.beerTop + 0.5, 70.5 - modelData.d / 2) - modelData.d / 2
-                    width: modelData.d
-                    height: modelData.d
-                    radius: modelData.d / 2
+                    required property var modelData
+                    readonly property real size: bubble.modelData.d * root.foam
+
+                    x: root.mugCenter + bubble.modelData.x * root.halfWidth(root.beerTop) / 15 - bubble.size / 2
+                    y: Math.min(root.beerTop + 0.5, 70.5 - bubble.size / 2) - bubble.size / 2
+                    width: bubble.size
+                    height: bubble.size
+                    radius: bubble.size / 2
                     color: "#FFF8E1"
                 }
             }

@@ -123,9 +123,9 @@ QVariantMap MenuItemModel::get(int row) const
     return m_items.at(row).toVariantMap();
 }
 
-QVariantMap MenuItemModel::itemDefaults() const
+QVariantMap MenuItemModel::itemDefaults(int category) const
 {
-    return MenuItemData::defaults().toVariantMap();
+    return MenuItemData::forNewItem(ItemCategory::Value(category)).toVariantMap();
 }
 
 int MenuItemModel::indexOfId(qint64 id) const
