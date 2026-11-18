@@ -46,12 +46,26 @@ double AlcoholCalculator::consumedFraction(qint64 addedAtMs, qint64 nowMs, doubl
     return std::clamp(static_cast<double>(nowMs - addedAtMs) / averageMs, 0.0, 1.0);
 }
 
+// include full volume of all except for most present beer
+// most present beer is a fraction it was added less than averageMinutes ago
 double AlcoholCalculator::consumedVolumeMl(const QList<qint64> &recordTimes, double beerVolumeMl,
                                            double averageMinutes, qint64 nowMs)
 {
     double volume = 0;
-    for (const qint64 addedAt : recordTimes)
-        volume += beerVolumeMl * consumedFraction(addedAt, nowMs, averageMinutes);
+    size_t counter = 0;
+    size_t numRecords = recordTimes.size();
+    for (const qint64 addedAt : recordTimes)    // sorted by oldest first
+    {
+        if (counter < numRecords - 1)
+        {
+            volume += beerVolumeMl;     
+        }
+        else
+        {
+			volume += beerVolumeMl * consumedFraction(addedAt, nowMs, averageMinutes);
+        }
+        ++counter;
+    }
     return volume;
 }
 
