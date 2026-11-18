@@ -5,6 +5,7 @@ package cz.prokopbocek.pivnicek2;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
 import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -18,6 +19,8 @@ import android.os.Build;
 
 // The reminders of a missed beer (SPEC.MD 3.16). The application schedules up to three alarms (schedule()); every
 // alarm is received here, without Qt running, and posts a notification whose tap brings the application to the front.
+// The reminders work only while the application is in the recent apps (3.17 point 4): ReminderService cancels them when
+// the user dismisses it, and onReceive() posts nothing when it is not there any more.
 public class ReminderReceiver extends BroadcastReceiver {
     private static final String CHANNEL_ID = "reminders";
     private static final String EXTRA_TEXT = "text";
@@ -36,6 +39,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         PendingIntent pending = PendingIntent.getBroadcast(context, index, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAtMs, pending);
+        ReminderService.start(context);
     }
 
     // Cancels the alarms that are set
@@ -56,6 +60,7 @@ public class ReminderReceiver extends BroadcastReceiver {
     public static void cancelAll(Context context) {
         cancelAlarms(context);
         context.getSystemService(NotificationManager.class).cancel(NOTIFICATION_ID);
+        ReminderService.stop(context);
     }
 
     // Asks for POST_NOTIFICATIONS (Android 13 and newer) when it is not granted; the answer is not awaited
@@ -67,8 +72,20 @@ public class ReminderReceiver extends BroadcastReceiver {
         activity.requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, PERMISSION_REQUEST_CODE);
     }
 
+    // True while the application has a task in the recent apps (running or minimized); false after the user swiped it away
+    private static boolean hasTask(Context context) {
+        ActivityManager activities = context.getSystemService(ActivityManager.class);
+        return !activities.getAppTasks().isEmpty();
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
+        // The application was dismissed (the service may not have been told): the alarm is dropped
+        if (!hasTask(context)) {
+            cancelAll(context);
+            return;
+        }
+
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         // Without the permission (or when the user switched the notifications off) nothing is shown
         if (!manager.areNotificationsEnabled())

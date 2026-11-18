@@ -967,5 +967,10 @@ Posezení, která je používala, se nezmění.</numerusform>
         <source>Immediate</source>
         <translation>Okamžité</translation>
     </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="159"/>
+        <source>Notifications</source>
+        <translation>Oznámení</translation>
+    </message>
 </context>
 </TS>

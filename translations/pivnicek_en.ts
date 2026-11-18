@@ -956,5 +956,10 @@ The sessions that used them are not changed.</numerusform>
         <source>Immediate</source>
         <translation>Immediate</translation>
     </message>
+    <message>
+        <location filename="../qml/SettingsScreen.qml" line="159"/>
+        <source>Notifications</source>
+        <translation>Notifications</translation>
+    </message>
 </context>
 </TS>

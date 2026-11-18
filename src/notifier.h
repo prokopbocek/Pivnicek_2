@@ -9,7 +9,9 @@
 
 // The reminders of a missed beer in Android (SPEC.MD 3.16): the notifications are scheduled with the AlarmManager and
 // posted by a Java BroadcastReceiver (android/src/.../ReminderReceiver.java), so they appear when the application is
-// minimized or not running. Android only; on other platforms it only remembers what would be scheduled.
+// minimized. They are dropped when the user dismisses the application from the recent apps (SPEC.MD 3.17 point 4:
+// ReminderService.java and the check in the receiver). Android only; on other platforms it only remembers what would
+// be scheduled.
 // The functions are static; QML calls them through the singleton.
 class Notifier : public QObject
 {

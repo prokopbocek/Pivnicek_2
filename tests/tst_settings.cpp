@@ -102,6 +102,52 @@ private slots:
         QCOMPARE(settings.alcoholMetering(), QStringLiteral("immediate"));
     }
 
+    void notificationsAreOnByDefault()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        AppSettings settings(&db);
+        QVERIFY(settings.notifications());
+    }
+
+    void anUnknownNotificationsValueMeansOn()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(db.setSetting(AppSettings::notificationsKey(), QStringLiteral("maybe")));
+        AppSettings settings(&db);
+        QVERIFY(settings.notifications());
+        QVERIFY(AppSettings::notificationsFromValue(QString()));
+        QVERIFY(!AppSettings::notificationsFromValue(QStringLiteral("off")));
+    }
+
+    void notificationsPersistAndSignalOnlyARealChange()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            AppSettings settings(&db);
+            QSignalSpy spy(&settings, &AppSettings::notificationsChanged);
+            settings.setNotifications(true); // already so
+            QCOMPARE(spy.count(), 0);
+            settings.setNotifications(false);
+            QCOMPARE(spy.count(), 1);
+            settings.setNotifications(false);
+            QCOMPARE(spy.count(), 1);
+        }
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            AppSettings settings(&db);
+            QVERIFY(!settings.notifications());
+            settings.setNotifications(true);
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        AppSettings settings(&db);
+        QVERIFY(settings.notifications());
+    }
+
     void bothSettingsPersist()
     {
         {

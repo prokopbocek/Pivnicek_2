@@ -60,7 +60,8 @@ public:
     SessionController(Database *database, CheckModel *checkModel, QObject *parent = nullptr);
 
     // The alcohol metering of the settings is used by the estimate and the estimate is calculated again when it changes
-    // (SPEC.MD 3.17 point 1); the settings must outlive the controller. Without settings the metering is continuous.
+    // (SPEC.MD 3.17 point 1); the notifications switch decides whether the reminders are scheduled (point 3). The settings
+    // must outlive the controller. Without settings the metering is continuous and the notifications are on.
     void setSettings(AppSettings *settings);
 
     bool isStarted() const { return m_session && m_session->state == SessionState::Active; }
@@ -103,10 +104,12 @@ public slots:
     // Calculates the average beer consumption time again (the guest was edited); emits changed() when it differs
     void refreshAverage();
     // Schedules the reminders of a missed beer again from the last beer record, the average and the grace period of the
-    // guest (SPEC.MD 3.16); no reminders without a beer record. Also done when the average or the grace period
-    // changes, a beer is added or taken back, the session starts or ends, and at the start of the application: the
-    // application connects it to the change of the language as well.
+    // guest (SPEC.MD 3.16); no reminders without a beer record or while the notifications are switched off. Also done
+    // when the average or the grace period changes, a beer is added or taken back, the session starts or ends, and at
+    // the start of the application: the application connects it to the change of the language as well.
     void rescheduleReminders();
+    // The notifications switch changed (SPEC.MD 3.17 point 3): off cancels the reminders, on schedules them again
+    void applyNotifications();
 
 signals:
     void changed();
@@ -121,6 +124,8 @@ private:
     bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
     // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure
     int entryCount() const;
+    // The notifications switch of the settings (on without settings)
+    bool notificationsOn() const;
     // The alcohol metering of the settings (continuous without settings)
     AlcoholCalculator::AlcoholMetering metering() const;
     // The average beer consumption time of the guest of the current session with the current beer records

@@ -176,6 +176,16 @@ Targets were measured with `uiautomator dump` (dp = px / 2.625).
 | A new beer cancels and restarts the series, the series survives the language change | earlier (29) |
 | The screen off, Doze on a real phone | not tried: milestone 20 |
 
+### 3.17 points 2–4 (milestone 32)
+
+| Check | Result |
+|-------|--------|
+| Back key and the back gesture on the check screen do not fold the application; in a dialog they close it; on Settings they go back | PASS (en, D, P; gesture navigation) |
+| *Notifications* switch off: no pending alarm and the service stopped; on: the three alarms again | PASS (en, D, P) |
+| Average 1 min, grace 1 min, application minimized (Home): the notification arrives | PASS (en) |
+| The application swiped away from the recent apps: the shown notification disappears, no alarm stays pending or fires; starting it again schedules the series | PASS (en) |
+| Vendors' task killers, the phone asleep | not tried: milestone 36 |
+
 ## Upgrade test (milestone 19 package → Phase 3 build)
 
 The package was built from commit `2b5e23e` (milestone 19) and installed on a clean emulator (database version 3). Data: an active beer

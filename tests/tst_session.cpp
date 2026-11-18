@@ -1384,6 +1384,61 @@ private slots:
                  QList<qint64>({ record.addedAt + 50 * 60000, record.addedAt + 60 * 60000 }));
     }
 
+    void theNotificationsSwitchControlsTheReminders()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        AppSettings settings(&db);
+        SessionController controller(&db, &model);
+        controller.setSettings(&settings);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.addBeer());
+        QCOMPARE(Notifier::scheduledTimes().size(), 3);
+
+        // Off: everything is cancelled and nothing is scheduled by a new beer, an edit of the guest or a language change
+        settings.setNotifications(false);
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+        QVERIFY(controller.addBeer());
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+        controller.refreshAverage();
+        controller.rescheduleReminders();
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+
+        // On: the series of the active beer check is scheduled again, from the last beer record
+        settings.setNotifications(true);
+        const qint64 added = controller.lastBeerAt();
+        QCOMPARE(Notifier::scheduledTimes().size(), 3);
+        QVERIFY(Notifier::scheduledTimes().first() > added);
+    }
+
+    void theNotificationsSwitchedOffAtTheStartSchedulesNothing()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            QVERIFY(controller.startBeerCheck(beerId));
+            QVERIFY(controller.addBeer());
+            AppSettings settings(&db);
+            settings.setNotifications(false);
+        }
+        Notifier::cancel();
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        AppSettings settings(&db);
+        QVERIFY(!settings.notifications());
+        SessionController controller(&db, &model);
+        controller.setSettings(&settings);
+        QVERIFY(Notifier::scheduledTimes().isEmpty());
+        settings.setNotifications(true);
+        QCOMPARE(Notifier::scheduledTimes().size(), 3);
+    }
+
     // ---- the alcohol estimate (milestone 28, SPEC.MD 3.15) ----
 
     void theAlcoholEstimateFollowsTheRecords()

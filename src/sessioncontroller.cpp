@@ -36,11 +36,15 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
 void SessionController::setSettings(AppSettings *settings)
 {
     if (m_settings)
-        disconnect(m_settings, &AppSettings::alcoholMeteringChanged, this, &SessionController::refreshAlcohol);
+        disconnect(m_settings, nullptr, this, nullptr);
     m_settings = settings;
-    if (m_settings)
+    if (m_settings) {
         connect(m_settings, &AppSettings::alcoholMeteringChanged, this, &SessionController::refreshAlcohol);
+        connect(m_settings, &AppSettings::notificationsChanged, this, &SessionController::applyNotifications);
+    }
     refreshAlcohol();
+    // The constructor scheduled the reminders before the setting was known
+    rescheduleReminders();
 }
 
 bool SessionController::startStandardCheck(qint64 locationId)
@@ -84,7 +88,7 @@ bool SessionController::addBeer()
     // A new beer ends the notifications of the old series, also the one that is shown, and starts a new one. The
     // first beer of a check asks for the notification permission; it is not asked again before the next first beer.
     Notifier::cancel();
-    if (m_beerHistory->count() == 1)
+    if (m_beerHistory->count() == 1 && notificationsOn())
         Notifier::requestPermission();
     rescheduleReminders();
     return true;
@@ -137,13 +141,27 @@ void SessionController::refreshAverage()
 
 void SessionController::rescheduleReminders()
 {
-    if (!isBeerCheck() || m_beerHistory->count() == 0) {
+    if (!notificationsOn() || !isBeerCheck() || m_beerHistory->count() == 0) {
         Notifier::cancel();
         return;
     }
     const int graceMinutes = currentGuest().value_or(Guest()).beerGraceMinutes;
     Notifier::schedule(ReminderSchedule::pendingTimes(lastBeerAt(), m_averageBeerMinutes, graceMinutes,
                                                       QDateTime::currentMSecsSinceEpoch()));
+}
+
+void SessionController::applyNotifications()
+{
+    // Off: rescheduleReminders() cancels. On: the series of an active beer check with a beer record is scheduled and the
+    // permission is asked for (nothing happens when it is granted already).
+    if (notificationsOn() && isBeerCheck() && m_beerHistory->count() > 0)
+        Notifier::requestPermission();
+    rescheduleReminders();
+}
+
+bool SessionController::notificationsOn() const
+{
+    return !m_settings || m_settings->notifications();
 }
 
 std::optional<Guest> SessionController::currentGuest() const

@@ -59,6 +59,12 @@
             android:name="cz.prokopbocek.pivnicek2.ReminderReceiver"
             android:exported="false" />
 
+        <!-- Cancels the reminders when the user dismisses the application from the recent apps (src/.../ReminderService.java) -->
+        <service
+            android:name="cz.prokopbocek.pivnicek2.ReminderService"
+            android:exported="false"
+            android:stopWithTask="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.qtprovider"

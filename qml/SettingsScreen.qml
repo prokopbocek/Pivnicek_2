@@ -8,7 +8,7 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The settings screen: the theme, the language and the alcohol metering. A choice is applied and remembered at once.
+// The settings screen: the theme, the language, the alcohol metering and the notifications. A choice is applied and remembered at once.
 Page {
     id: root
 
@@ -136,6 +136,17 @@ Page {
                     current: root.appSettings.alcoholMetering
                     onChosen: value => root.appSettings.alcoholMetering = value
                 }
+            }
+
+            SwitchDelegate {
+                text: qsTr("Notifications")
+                checked: root.appSettings.notifications
+                onToggled: root.appSettings.notifications = checked
+                Layout.fillWidth: true
+                Layout.minimumHeight: Style.touchTarget
+                Layout.topMargin: 16
+                leftPadding: 16
+                rightPadding: 16
             }
         }
     }

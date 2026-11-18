@@ -2003,7 +2003,7 @@ Questions Q28–Q32 (6.4) were confirmed by the author (2026-11-18); they are de
 The milestones 31, 32 and the first half of 34 (the standard check) are independent; 33 and the second half of 34 both change `BeerCheckView`,
 so 33 goes first. Size: S ≈ one session of work, M ≈ two.
 
-### Milestone 31 – Alcohol metering *(planned)*
+### Milestone 31 – Alcohol metering *(done)*
 
 Goal: 3.15 (the corrected consumed volume) and 3.17 point 1. The text of the specification was already corrected; this milestone brings
 the code, the tests and the user interface in line.
@@ -2031,7 +2031,12 @@ and match the hand calculation; Czech and English.
 
 **Acceptance:** 3.15 and 3.17 point 1 verified; the setting survives a restart; all earlier tests pass.
 
-### Milestone 32 – Back does not fold the application; notifications switch; reminders only while the application runs *(planned)*
+*Implementation Notes:*
+- **Files:** `src/alcoholcalculator.{h,cpp}` (corrected `consumedVolumeMl`, the `AlcoholMetering` enum, the parameter of `estimate()`), `src/appsettings.{h,cpp}` (`alcoholMetering`, `immediateValue()`), `src/sessioncontroller.{h,cpp}` (`setSettings()`, `metering()`, the recalculation when the setting changes), `src/main.cpp`, `qml/SettingsScreen.qml` (the section *Alcohol metering*), `translations/pivnicek_{cs,en}.ts`.
+- **Tests:** `tst_alcohol`, `tst_settings` and `tst_session` extended as listed above.
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
+
+### Milestone 32 – Back does not fold the application; notifications switch; reminders only while the application runs *(done)*
 
 Goal: 3.17 points 2, 3 and 4.
 
@@ -2061,6 +2066,12 @@ starting the application again reschedules the series.
 *Not verifiable on the emulator:* the behaviour of vendors' task killers (milestone 36, a real phone).
 
 **Acceptance:** 3.17 points 2–4 verified; Release packages still pass `build.ps1 -CheckLicenses`.
+
+*Implementation Notes:*
+- **Files:** `qml/Main.qml` (Back always accepted), `qml/SettingsScreen.qml` (the *Notifications* switch), `src/appsettings.{h,cpp}` (`notifications`, stored as `on` / `off`, default on), `src/sessioncontroller.{h,cpp}` (`notificationsOn()`, `applyNotifications()`, `rescheduleReminders()` cancels while off), `src/notifier.h`, `translations/pivnicek_{cs,en}.ts`; tests in `tst_settings` and `tst_session`.
+- **Android:** new `android/src/cz/prokopbocek/pivnicek2/ReminderService.java` (`stopWithTask="false"`, `onTaskRemoved()` cancels the alarms and the notification) declared in `android/AndroidManifest.xml`; `ReminderReceiver.java` starts / stops it and **both mechanisms (a) and (b) are used**: `onReceive()` posts nothing and cancels the rest when `ActivityManager.getAppTasks()` is empty. No permission added; `CMakeLists.txt` unchanged (the whole `android/` directory is the package source); no new `QML_ELEMENT` types.
+- **Back:** `android:enableOnBackInvokedCallback="true"` was already in the manifest; on the emulator (API 37, gesture navigation) both the Back key and the edge swipe leave the check screen open, close a dialog, and go back from Settings.
+- **Verified:** desktop tests 20/20, `qmllint` clean, Debug x86_64 package rebuilt into `bin/`. Emulator: three alarms pending after a beer; the switch off → 0 pending alarms and the service stopped, on → 3; with the application minimized the notification arrives; swiped away from the recent apps → the notification disappears, no alarm stays pending and none fires; starting the application again schedules the series. *Not isolated:* mechanism (b) alone (the service cannot be stopped from `adb` as it is not exported) and vendors' task killers (milestone 36).
 
 ### Milestone 33 – Beer check display: clouds of the sun, sober time estimate, beer history *(planned)*
 

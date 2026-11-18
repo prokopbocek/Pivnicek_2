@@ -236,12 +236,12 @@ ApplicationWindow {
         anchors.fill: parent
         focus: true
 
-        // The Android back button goes back one screen; on the check it is left to the system (leaves the app).
-        // Key events of the focused item (e.g. a text field) bubble up to here.
+        // The Android back button goes back one screen; on the check it does nothing: the application is left only by
+        // Home or the system gesture (SPEC.MD 3.17 point 2). Key events of the focused item (e.g. a text field) bubble
+        // up to here.
         Keys.onBackPressed: event => {
-            event.accepted = depth > 1
-            if (event.accepted)
-                root.goBack()
+            event.accepted = true
+            root.goBack()
         }
 
         initialItem: Item {

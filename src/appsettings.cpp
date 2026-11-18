@@ -24,6 +24,7 @@ AppSettings::AppSettings(Database *database, QObject *parent)
         m_theme = normalizedTheme(m_database->setting(themeKey()).value_or(QString()));
         m_language = normalizedLanguage(m_database->setting(languageKey()).value_or(QString()));
         m_alcoholMetering = normalizedAlcoholMetering(m_database->setting(alcoholMeteringKey()).value_or(QString()));
+        m_notifications = notificationsFromValue(m_database->setting(notificationsKey()).value_or(QString()));
     }
 }
 
@@ -46,6 +47,11 @@ QString AppSettings::normalizedAlcoholMetering(const QString &value)
     if (value == continuousValue() || value == immediateValue())
         return value;
     return continuousValue();
+}
+
+bool AppSettings::notificationsFromValue(const QString &value)
+{
+    return value != QLatin1String("off");
 }
 
 QString AppSettings::resolveLanguage(const QString &systemLanguage, const QString &languageSetting)
@@ -92,4 +98,15 @@ void AppSettings::setAlcoholMetering(const QString &alcoholMetering)
         qWarning("Cannot store the alcoholMetering: %s", qPrintable(m_database->lastError()));
     m_alcoholMetering = value;
     emit alcoholMeteringChanged();
+}
+
+void AppSettings::setNotifications(bool notifications)
+{
+    if (notifications == m_notifications)
+        return;
+    const QString value = notifications ? QStringLiteral("on") : QStringLiteral("off");
+    if (m_database && !m_database->setSetting(notificationsKey(), value))
+        qWarning("Cannot store the notifications: %s", qPrintable(m_database->lastError()));
+    m_notifications = notifications;
+    emit notificationsChanged();
 }
