@@ -1332,8 +1332,8 @@ Goal: the changes listed under *Changes to current behavior* in the Phase 2 docu
 - **Main menu entry "Menu"** (the same text in Czech and English, edit icon); the menu configuration screen is titled
   "Menu".
 - **"Go to check"** button on the menu configuration screen (pops the navigation to the check screen).
-- **New entries start with counter 0.** `CheckModel::addMenuItem` creates an entry with `count 0`; the database
-  accepts 0 already.
+- **New entries start with counter 1** *(milestone 34, 3.17 point 8; milestone 10 had 0)*. `CheckModel::addMenuItem` creates an
+  entry with `count 1`; the database accepts 0 ("−" at 1 gives 0).
 - **"−" on an entry with counter 0 removes the entry** (no confirmation, question Q7): `CheckModel::decrement`
   removes the row at 0; the unit tests `counterStopsAtZeroAndRowStays` etc. are rewritten for the new rule.
 - **Back from the item configuration dialog goes to the check screen** (toolbar arrow and Android back); Save /
@@ -1342,7 +1342,7 @@ Goal: the changes listed under *Changes to current behavior* in the Phase 2 docu
   higher than the view, on the check screen (question Q4).
 - The text of milestones 0–8 stays as history; section 3 is the current behaviour.
 
-**Tests:** `tst_checkmodel` (entry starts at 0; "−" at 0 removes; "−" above 0 decrements; persistence); on the
+**Tests:** `tst_checkmodel` (entry starts at 1 *(milestone 34; 0 in milestone 10)*; "−" at 0 removes; "−" above 0 decrements; persistence); on the
 emulator: all navigation paths, no overscroll with few entries, scrolling still works with many entries.
 
 **Acceptance:** the behaviour of 3.2 and 3.3 verified on the emulator in Czech and English; all earlier tests pass.
@@ -1355,7 +1355,7 @@ emulator: all navigation paths, no overscroll with few entries, scrolling still 
   accessible name of the hamburger button is now "Main menu" / "Hlavní nabídka"; new text "Go to check" /
   "Přejít na účet"; the delete message of the item configuration dialog says "Entries already on the check stay
   there." (`tst_translations` allows "Menu" to be the same in Czech).
-- **Check model:** `CheckModel::addMenuItem` creates an entry with counter 0; `decrement` removes the entry at 0
+- **Check model:** `CheckModel::addMenuItem` creates an entry with counter 0 *(counter 1 since milestone 34)*; `decrement` removes the entry at 0
   (no confirmation, Q7); the "−" button is always enabled. `tst_checkmodel` rewritten for the new rules
   (`newEntryStartsWithCounterZero`, `decrementAtZeroRemovesTheEntry`, persistence); all 7 desktop tests pass.
 - **Navigation (`Main.qml`):** `goBack()` is used by the toolbar arrow and the Android back button; a page with
@@ -2103,7 +2103,7 @@ sober time in both views and both languages, a history across midnight (the syst
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
 - **Verified:** Debug x86_64 package rebuilt into `bin/` and installed on the emulator: the history row (date normal, time bold), *Sober in 08:08* after a touch, the glass with the sun at 0 % (clouds over the sun) and 100 %.
 
-### Milestone 34 – Standard check entry starts at 1; total price of the beer check *(planned)*
+### Milestone 34 – Standard check entry starts at 1; total price of the beer check *(done)*
 
 Goal: 3.17 points 8 and 9.
 
@@ -2129,6 +2129,12 @@ taken back, a later edit of the item's price does not change the check (snapshot
 without, 1 / 5 / 50 beers (the marks shrink, no overlap), Czech and English, light and dark, landscape, the font is really the bundled one (not a system fallback).
 
 **Acceptance:** 3.3 and 3.17 points 8 and 9 verified; the package passes `build.ps1 -CheckLicenses` (a font is not a Qt module); the About screen shows the font's notice.
+
+*Implementation Notes:*
+- **Files:** `src/checkmodel.{h,cpp}` (a new entry has counter 1), `src/sessioncontroller.h` (`hasBeerTotal`, `beerTotal`, notified by `changed`; the text is made by `NumberFormat.number(total, 2)`), `src/aboutinfo.{h,cpp}` (`Document::FontLicense`), `qml/BeerTotal.qml`, `qml/TallyMarks.qml` (`reservedBottom`: the marks are laid out above the strip, at most 40 % of the sheet), `qml/BeerCheckView.qml` (the total is excluded from the counting gesture in `isOnButton()`), `qml/AboutScreen.qml`, `translations/pivnicek_{cs,en}.ts`.
+- **Font:** *Patrick Hand* (Patrick Wagesreiter, SIL OFL 1.1, https://fonts.google.com/specimen/Patrick+Hand; 210 KB; digits, `,` `.` and the Czech letters – the Latin-ext subset) in `resources/fonts/PatrickHand-Regular.ttf`, the licence with its copyright line in `LICENSES/OFL-1.1.txt`; the notice is in `THIRD_PARTY_NOTICES.txt` (`tools/generate-notices.ps1` adds the font and reads the text from `LICENSES/OFL-1.1.txt`), in the About screen (a new expander) and in `COPYRIGHT` (the font is not the work of the author of the application).
+- **`CMakeLists.txt`:** `PIVNICEK_FONT_FILE` resource (`qrc:/qt/qml/Pivnicek/fonts/PatrickHand-Regular.ttf`), `OFL-1.1.txt` in `PIVNICEK_LICENSE_FILES`, `qml/BeerTotal.qml`; no new `QML_ELEMENT` type (`BeerTotal` is a QML component). Tests: `tst_checkmodel`, `tst_session` (the total, price 0 / empty / negative, 0 beers, beer taken back, snapshot, restart), `tst_numberformat`, `tst_aboutinfo`, `tst_licensing`.
+- **Verified:** desktop tests 20/20, no `qmllint` warning in the changed files; Debug x86_64 package on the emulator: a beer with a price of 42.5 – *85*, *977,5* and *3527,5* in the bundled font with two lines under it, the marks shrink at 83 beers without touching it; no total without a price. *Not done:* the standard check on the emulator, English, dark theme and landscape (milestone 35), `build.ps1 -CheckLicenses` (needs a Release package, milestone 36).
 
 ### Milestone 35 – Phase 3 follow-up polish and verification *(planned)*
 

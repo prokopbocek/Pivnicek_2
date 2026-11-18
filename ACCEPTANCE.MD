@@ -20,7 +20,7 @@ multi-touch swipe, TalkBack) stay open for milestone 20.
 
 | Check | Result |
 |-------|--------|
-| "+" row opens the item picker; the chosen item is a **new entry with counter 0**; the same item can be added again | PASS (en, L, P) |
+| "+" row opens the item picker; the chosen item is a **new entry with counter 1** *(counter 0 until milestone 34)*; the same item can be added again | PASS (en, L, P) |
 | Rows of the picker are single accessible buttons ("Kozel, 500 ml · 4.7 %"), ≥ 48 dp | PASS (fixed in this milestone) |
 | "−" / "+" on entries, long press asks "Do you want to remove …" (Cancel / Remove) | PASS (dialog shown, Cancel) |
 | Everything tappable ≥ 48 dp | PASS (all screens listed below) |

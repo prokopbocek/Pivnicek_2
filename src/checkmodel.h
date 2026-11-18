@@ -39,7 +39,7 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    // Appends a new row (counter 0) with a snapshot of the configured item. The same item can be added many times.
+    // Appends a new row (counter 1) with a snapshot of the configured item. The same item can be added many times.
     Q_INVOKABLE bool addMenuItem(qint64 menuItemId);
     Q_INVOKABLE bool increment(int row);
     // Decrements the counter; on an entry that already has counter 0 the entry is removed from the check

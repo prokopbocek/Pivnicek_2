@@ -101,9 +101,14 @@ foreach(n RANGE 1 5)
     list(APPEND PIVNICEK_MARK_FILES ${mark_file})
 endforeach()
 
+# The handwriting font of the total of the beer check (SPEC.MD 3.17 point 9): Patrick Hand, SIL Open Font License 1.1
+# (LICENSES/OFL-1.1.txt); qrc:/qt/qml/Pivnicek/fonts/PatrickHand-Regular.ttf (see qml/BeerTotal.qml)
+set(PIVNICEK_FONT_FILE resources/fonts/PatrickHand-Regular.ttf)
+set_source_files_properties(${PIVNICEK_FONT_FILE} PROPERTIES QT_RESOURCE_ALIAS fonts/PatrickHand-Regular.ttf)
+
 # The legal texts of LICENSES/ are compiled into the application (qrc:/qt/qml/Pivnicek/licenses/<file>), so that they
 # cannot be missing from the package; the About screen shows them (SPEC.MD 3.6, src/aboutinfo.cpp).
-set(PIVNICEK_LICENSE_FILES LGPL-3.0.txt GPL-3.0.txt FREEWARE.txt THIRD_PARTY_NOTICES.txt)
+set(PIVNICEK_LICENSE_FILES LGPL-3.0.txt GPL-3.0.txt FREEWARE.txt THIRD_PARTY_NOTICES.txt OFL-1.1.txt)
 set(PIVNICEK_LICENSE_RESOURCES "")
 foreach(license_file IN LISTS PIVNICEK_LICENSE_FILES)
     set(license_path LICENSES/${license_file})
@@ -150,9 +155,11 @@ qt_add_qml_module(pivnicek
         qml/LoadingScreen.qml
         qml/BeerHistory.qml
         qml/TallyMarks.qml
+        qml/BeerTotal.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
         ${PIVNICEK_MARK_FILES}
+        ${PIVNICEK_FONT_FILE}
         ${PIVNICEK_LICENSE_RESOURCES}
     SOURCES
         ${PIVNICEK_CORE_SOURCES}

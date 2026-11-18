@@ -59,7 +59,7 @@ private slots:
         QCOMPARE(check.property("count").toInt(), 0);
     }
 
-    void newEntryStartsWithCounterZero()
+    void newEntryStartsWithCounterOne()
     {
         CheckModel check(m_db);
         QSignalSpy inserted(&check, &QAbstractItemModel::rowsInserted);
@@ -77,8 +77,8 @@ private slots:
         QCOMPARE(check.data(index, CheckModel::PriceRole).toDouble(), 40.0);
         QCOMPARE(check.data(index, CheckModel::VolumeMlRole).toInt(), 500);
         QCOMPARE(check.data(index, CheckModel::AlcoholRole).toDouble(), 4.0);
-        QCOMPARE(check.data(index, CheckModel::CountRole).toInt(), 0);
-        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).first().count, 0);
+        QCOMPARE(check.data(index, CheckModel::CountRole).toInt(), 1);
+        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).first().count, 1);
         QCOMPARE(check.roleNames().value(CheckModel::CountRole), QByteArray("count"));
     }
 
@@ -98,8 +98,8 @@ private slots:
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Cola"), QStringLiteral("Kozel")}));
         // independent counters
         QVERIFY(check.increment(0));
-        QCOMPARE(counter(check, 0), 1);
-        QCOMPARE(counter(check, 2), 0);
+        QCOMPARE(counter(check, 0), 2);
+        QCOMPARE(counter(check, 2), 1);
     }
 
     void incrementAndDecrement()
@@ -111,14 +111,14 @@ private slots:
         QVERIFY(check.increment(0));
         QVERIFY(check.increment(0));
         QVERIFY(check.increment(0));
-        QCOMPARE(counter(check, 0), 3);
+        QCOMPARE(counter(check, 0), 4);
         QCOMPARE(changed.count(), 3);
         QCOMPARE(changed.first().at(2).value<QList<int>>(), QList<int>{CheckModel::CountRole});
 
         QVERIFY(check.decrement(0));
-        QCOMPARE(counter(check, 0), 2);
+        QCOMPARE(counter(check, 0), 3);
         QCOMPARE(check.rowCount(), 1); // above 0 the entry stays
-        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).first().count, 2);
+        QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).first().count, 3);
     }
 
     void decrementAtZeroRemovesTheEntry()
@@ -126,7 +126,7 @@ private slots:
         CheckModel check(m_db);
         check.addMenuItem(m_kozel);
         check.addMenuItem(m_cola);
-        QVERIFY(check.increment(0));
+        QCOMPARE(counter(check, 0), 1);
         QVERIFY(check.decrement(0));
         QCOMPARE(counter(check, 0), 0);
         QCOMPARE(check.rowCount(), 2); // 1 -> 0 does not remove the entry
@@ -139,6 +139,9 @@ private slots:
         QCOMPARE(names(check), QStringList{QStringLiteral("Cola")});
         QCOMPARE(m_db->checkEntries(m_db->currentCheck()->id).size(), 1);
 
+        QCOMPARE(counter(check, 0), 1);
+        QVERIFY(check.decrement(0)); // 1 -> 0
+        QCOMPARE(check.rowCount(), 1);
         QVERIFY(check.decrement(0)); // the last entry too
         QCOMPARE(check.rowCount(), 0);
         QVERIFY(!check.decrement(0)); // nothing left
@@ -183,7 +186,8 @@ private slots:
             check.increment(1);
             check.increment(1);
             check.increment(2);
-            check.decrement(2); // 1 -> 0
+            check.decrement(2); // 2 -> 1
+            check.decrement(0); // 1 -> 0
             check.decrement(0); // 0 -> removed
         }
         // a completely new database connection and models, as after an application restart
@@ -195,8 +199,8 @@ private slots:
         CheckModel check(m_db);
 
         QCOMPARE(names(check), (QStringList{QStringLiteral("Guláš"), QStringLiteral("Kozel")}));
-        QCOMPARE(counter(check, 0), 3);
-        QCOMPARE(counter(check, 1), 0);
+        QCOMPARE(counter(check, 0), 4);
+        QCOMPARE(counter(check, 1), 1);
         QCOMPARE(check.rowCount(), 2);
     }
 
@@ -226,7 +230,7 @@ private slots:
         QCOMPARE(check.data(check.index(0, 0), CheckModel::MenuItemIdRole).toLongLong(), -1);
         QCOMPARE(check.data(check.index(1, 0), CheckModel::MenuItemIdRole).toLongLong(), m_cola);
         QVERIFY(check.increment(0)); // the row still works
-        QCOMPARE(counter(check, 0), 1);
+        QCOMPARE(counter(check, 0), 2);
     }
 
 private:

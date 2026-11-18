@@ -7,7 +7,7 @@ import QtQuick
 import QtQuick.Layouts
 
 // The check screen of a beer check (SPEC.MD 3.8, 3.14): the entry area (the beer with its counter and the glass), and
-// the tally marks.
+// the tally marks and the total of the check.
 // A swipe down counts a beer, like a bar drawn with a pen on a paper check; a long press on the counter takes the
 // last beer back.
 Item {
@@ -31,6 +31,7 @@ Item {
     function isOnButton(point: point): bool {
         return entryArea.isOnButton(entryArea.mapFromItem(root, point))
             || beerHistory.contains(beerHistory.mapFromItem(root, point))
+            || (beerTotal.visible && beerTotal.contains(beerTotal.mapFromItem(root, point)))
     }
 
     // In landscape the beer and the counter are on the left and the tally takes the whole height on the right
@@ -65,11 +66,27 @@ Item {
         }
 
         TallyMarks {
+            id: tally
+
             count: root.sessionController.beerCount
             checkId: root.sessionController.checkId
+            reservedBottom: beerTotal.strip
             Accessible.name: qsTr("%n beer(s)", "", root.sessionController.beerCount)
             Layout.fillWidth: true
             Layout.fillHeight: true
+
+            // The total of the check at the bottom right of the sheet (3.17 point 9); the marks stay above it
+            BeerTotal {
+                id: beerTotal
+
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                anchors.rightMargin: beerTotal.margin
+                anchors.bottomMargin: beerTotal.margin
+                checkId: root.sessionController.checkId
+                text: root.sessionController.hasBeerTotal && NumberFormat.revision >= 0
+                      ? NumberFormat.number(root.sessionController.beerTotal, 2) : ""
+            }
         }
     }
 

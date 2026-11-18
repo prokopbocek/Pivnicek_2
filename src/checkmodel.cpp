@@ -79,7 +79,7 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
 
     CheckEntryData entry;
     entry.item = *item;
-    entry.count = 0;
+    entry.count = 1;
     entry.id = m_database->insertCheckEntry(m_checkId, entry);
     if (entry.id < 0)
         return false;

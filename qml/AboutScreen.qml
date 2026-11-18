@@ -220,6 +220,10 @@ Page {
                 title: qsTr("Third-party notices")
                 document: AboutInfo.ThirdPartyNotices
             }
+            Expander {
+                title: qsTr("Handwriting font Patrick Hand – SIL Open Font License")
+                document: AboutInfo.FontLicense
+            }
         }
     }
 }

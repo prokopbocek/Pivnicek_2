@@ -183,6 +183,7 @@ private slots:
     void licenseTextsAreBundled();
     void lgplTextHasItsTitle();
     void gplTextHasItsTitle();
+    void fontIsBundledWithItsLicence();
 };
 
 void TestLicensing::allowListIsRead()
@@ -325,7 +326,7 @@ void TestLicensing::permissionAuditRejectsOtherPermissions()
 void TestLicensing::licenseTextsExist_data()
 {
     QTest::addColumn<QString>("file");
-    for (const char *name : { "LGPL-3.0.txt", "GPL-3.0.txt", "FREEWARE.txt", "THIRD_PARTY_NOTICES.txt" })
+    for (const char *name : { "LGPL-3.0.txt", "GPL-3.0.txt", "FREEWARE.txt", "THIRD_PARTY_NOTICES.txt", "OFL-1.1.txt" })
         QTest::newRow(name) << QString::fromLatin1(name);
 }
 
@@ -339,7 +340,7 @@ void TestLicensing::licenseTextsExist()
 void TestLicensing::licenseTextsAreBundled_data()
 {
     QTest::addColumn<QString>("file");
-    for (const char *name : { "LGPL-3.0.txt", "GPL-3.0.txt", "FREEWARE.txt", "THIRD_PARTY_NOTICES.txt" })
+    for (const char *name : { "LGPL-3.0.txt", "GPL-3.0.txt", "FREEWARE.txt", "THIRD_PARTY_NOTICES.txt", "OFL-1.1.txt" })
         QTest::newRow(name) << QString::fromLatin1(name);
 }
 
@@ -368,6 +369,31 @@ void TestLicensing::gplTextHasItsTitle()
     const QString text = readText(projectDir().filePath(QStringLiteral("LICENSES/GPL-3.0.txt")));
     QVERIFY(text.trimmed().startsWith(QStringLiteral("GNU GENERAL PUBLIC LICENSE")));
     QVERIFY(text.contains(QStringLiteral("Version 3, 29 June 2007")));
+}
+
+// The handwriting font of the total of the beer check (SPEC.MD 3.17 point 9): the file is in the resources, its licence
+// (SIL OFL 1.1) carries the copyright line of the author and is part of the notices, and the COPYRIGHT note says that
+// the font is not the work of the author of the application
+void TestLicensing::fontIsBundledWithItsLicence()
+{
+    const QString font = QStringLiteral("resources/fonts/PatrickHand-Regular.ttf");
+    QFileInfo fontFile(projectDir().filePath(font));
+    QVERIFY2(fontFile.exists() && fontFile.size() > 10000, "the handwriting font file is missing");
+    QVERIFY(fontFile.size() < 500 * 1024); // a small file
+
+    const QString cmake = readText(projectDir().filePath(QStringLiteral("CMakeLists.txt")));
+    QVERIFY2(cmake.contains(font), "the font is not added to the resources of the QML module");
+    QVERIFY(cmake.contains(QStringLiteral("${PIVNICEK_FONT_FILE}")));
+
+    const QString licence = readText(projectDir().filePath(QStringLiteral("LICENSES/OFL-1.1.txt")));
+    QVERIFY(licence.contains(QStringLiteral("SIL OPEN FONT LICENSE Version 1.1")));
+    QVERIFY(licence.contains(QStringLiteral("Copyright (c) 2010-2012 Patrick Wagesreiter")));
+
+    const QString notices = readText(projectDir().filePath(QStringLiteral("LICENSES/THIRD_PARTY_NOTICES.txt")));
+    QVERIFY(notices.contains(QStringLiteral("Patrick Hand")));
+    QVERIFY(notices.contains(QStringLiteral("--- OFL-1.1 ---")));
+
+    QVERIFY(readText(projectDir().filePath(QStringLiteral("COPYRIGHT"))).contains(QStringLiteral("Patrick Hand")));
 }
 
 QTEST_APPLESS_MAIN(TestLicensing)

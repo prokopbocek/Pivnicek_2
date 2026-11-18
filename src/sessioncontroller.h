@@ -42,6 +42,10 @@ class SessionController : public QObject
     Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
     Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
+    // The total of the beer check: the price from the snapshot of the beer times the beers counted (SPEC.MD 3.17 point 9);
+    // `hasBeerTotal` is false for a beer without a price (or with a price of 0 or less) and for 0 beers
+    Q_PROPERTY(bool hasBeerTotal READ hasBeerTotal NOTIFY changed FINAL)
+    Q_PROPERTY(double beerTotal READ beerTotal NOTIFY changed FINAL)
     // The beer records of the current check, newest first (3.14)
     Q_PROPERTY(BeerHistoryModel *beerHistory READ beerHistory CONSTANT FINAL)
     // The time of the last beer record in milliseconds since the epoch, -1 when there is none (a Phase 2 check has none)
@@ -73,6 +77,11 @@ public:
     QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
     QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
+    bool hasBeerTotal() const
+    {
+        return isBeerCheck() && m_check->beer && m_check->beer->price && *m_check->beer->price > 0 && m_check->beerCount > 0;
+    }
+    double beerTotal() const { return hasBeerTotal() ? *m_check->beer->price * m_check->beerCount : 0.0; }
     BeerHistoryModel *beerHistory() const { return m_beerHistory; }
     qint64 lastBeerAt() const;
     double averageBeerMinutes() const { return m_averageBeerMinutes; }

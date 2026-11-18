@@ -7,13 +7,18 @@ import QtQuick
 
 // The tally area of the beer check: a sheet of paper with one hand-drawn mark per counted beer (SPEC.MD 3.8). The
 // marks are laid out in rows from the top left; when the sheet is full, all marks become smaller together (the
-// whole sheet is rescaled), so that they never overlap.
+// whole sheet is rescaled), so that they never overlap. The owner may place an item (the total of the check, 3.17
+// point 9) at the bottom of the sheet and tell the sheet the height to keep free for it (`reservedBottom`): the marks
+// are laid out above that strip.
 Rectangle {
     id: root
 
     // The number of marks, and the check they belong to (it chooses the shapes)
     required property int count
     required property real checkId
+    // The height of the strip at the bottom that the marks must not use; at most 40 % of the sheet
+    property real reservedBottom: 0
+    readonly property real markAreaHeight: height - Math.min(reservedBottom, height * 0.4)
 
     // A mark is about 2 cm long (the physical size of the screen); 2 cm at 160 dpi when the density is not known
     readonly property real fullMarkLength: {
@@ -24,7 +29,7 @@ Rectangle {
     // The distance of two rows, as a multiple of the length of a mark
     readonly property real rowPitch: 1.15
     // 1 while the marks fit in their full size, less when the sheet is full
-    readonly property real scale: fitScale(count, width, height)
+    readonly property real scale: fitScale(count, width, markAreaHeight)
     readonly property real markLength: fullMarkLength * scale
     // The marks are drawn on a 1:5 sheet (resources/marks/mark<n>.svg)
     readonly property real markWidth: markLength / 5

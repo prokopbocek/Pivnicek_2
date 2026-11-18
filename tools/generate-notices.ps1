@@ -88,7 +88,16 @@ $libcxx = [pscustomobject]@{
     License   = 'Apache-2.0 WITH LLVM-exception'
     Copyright = "Copyright (c) The LLVM Project contributors.`nPart of the LLVM Project, under the Apache License v2.0 with LLVM Exceptions. See https://llvm.org/LICENSE.txt"
 }
-$list = @($components.Values | Sort-Object Name) + $libcxx
+# The handwriting font of the total of the beer check (resources/fonts, SPEC.MD 3.17 point 9); its licence text is the
+# file LICENSES\OFL-1.1.txt (with the copyright line of the author), read from the repository
+$font = [pscustomobject]@{
+    Name      = 'Patrick Hand (PatrickHand-Regular.ttf)'
+    Module    = 'the application resources (handwriting font)'
+    Version   = ''
+    License   = 'OFL-1.1'
+    Copyright = "Copyright (c) 2010-2012 Patrick Wagesreiter (mail@patrickwagesreiter.at)`nhttps://fonts.google.com/specimen/Patrick+Hand"
+}
+$list = @($components.Values | Sort-Object Name) + $libcxx + $font
 
 # --- 2. The licences that are involved ------------------------------------------------------------------------------
 function Get-LicenseIds([string]$Expression) {
@@ -96,6 +105,8 @@ function Get-LicenseIds([string]$Expression) {
 }
 
 function Get-LicenseText([string]$Id) {
+    $own = Join-Path $repository "LICENSES\$Id.txt"
+    if ($Id -eq 'OFL-1.1' -and (Test-Path $own)) { return (Get-Content $own -Raw -Encoding UTF8).Trim() }
     if ($extractedTexts.ContainsKey($Id)) { return $extractedTexts[$Id].Trim() }
     $cached = Join-Path $CacheDir "$Id.txt"
     if (-not (Test-Path $cached)) {
@@ -118,7 +129,8 @@ Add "THIRD-PARTY NOTICES - Pivnicek 2.0"
 Add $line
 Add "This application is built with Qt $QtVersion, which is used under the GNU LGPL version 3 (see the licence texts"
 Add "of the LGPL and the GPL, shown in the About screen). Qt contains the third-party components below, and the"
-Add "application package contains the LLVM C++ runtime. Their notices and licences are reproduced here."
+Add "application package contains the LLVM C++ runtime and the handwriting font Patrick Hand (SIL Open Font License"
+Add "1.1; the font is not part of Qt). Their notices and licences are reproduced here."
 Add ""
 Add "The components are those listed in The Qt Company's SBOM files for the Qt modules used by the application"
 Add "(qtbase, qtdeclarative, qtsvg); not every component is necessarily present in every Qt build. Where a"
@@ -131,7 +143,7 @@ Add "PART 1 - COMPONENTS ($($list.Count))"
 Add $line
 foreach ($c in $list) {
     Add ""
-    Add "* $($c.Name) $($c.Version)"
+    Add (("* $($c.Name) $($c.Version)").TrimEnd())
     Add "  Part of: $($c.Module)"
     Add "  Licence: $($c.License)"
     if ($c.Copyright -and $c.Copyright -ne 'NOASSERTION') {

@@ -103,6 +103,11 @@
         <source>Third-party notices</source>
         <translation>Third-party notices</translation>
     </message>
+    <message>
+        <location filename="../qml/AboutScreen.qml" line="224"/>
+        <source>Handwriting font Patrick Hand – SIL Open Font License</source>
+        <translation>Handwriting font Patrick Hand – SIL Open Font License</translation>
+    </message>
 </context>
 <context>
     <name>AddButton</name>
@@ -115,7 +120,7 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="70"/>
+        <location filename="../qml/BeerCheckView.qml" line="74"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n beer</numerusform>
@@ -123,17 +128,17 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="217"/>
+        <location filename="../qml/BeerCheckView.qml" line="234"/>
         <source>Remove last beer</source>
         <translation>Remove last beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="218"/>
+        <location filename="../qml/BeerCheckView.qml" line="235"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Do you want to take the last beer back from the counter?</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="219"/>
+        <location filename="../qml/BeerCheckView.qml" line="236"/>
         <source>Remove</source>
         <translation>Remove</translation>
     </message>
@@ -233,6 +238,14 @@
         <location filename="../qml/BeerSelectionDialog.qml" line="111"/>
         <source>Start</source>
         <translation>Start</translation>
+    </message>
+</context>
+<context>
+    <name>BeerTotal</name>
+    <message>
+        <location filename="../qml/BeerTotal.qml" line="56"/>
+        <source>Total: %1</source>
+        <translation>Total: %1</translation>
     </message>
 </context>
 <context>

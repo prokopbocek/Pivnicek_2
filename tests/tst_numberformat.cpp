@@ -58,6 +58,21 @@ private slots:
         QCOMPARE(formatter.number(4.7, 1), QStringLiteral("4.7"));
     }
 
+    // The total of the beer check (SPEC.MD 3.17 point 9): the price times the beers, at most 2 decimals, no currency
+    void totalOfTheBeerCheckInBothLanguages()
+    {
+        NumberFormat formatter;
+        QLocale::setDefault(QLocale(QLocale::Czech, QLocale::CzechRepublic));
+        QCOMPARE(formatter.number(42.5 * 3, 2), QStringLiteral("127,5"));
+        QCOMPARE(formatter.number(40 * 5, 2), QStringLiteral("200"));
+        QCOMPARE(formatter.number(39.9 * 3, 2), QStringLiteral("119,7")); // no floating point noise
+        QCOMPARE(formatter.number(1234.56 * 50, 2), QStringLiteral("61728")); // no grouping
+        QLocale::setDefault(QLocale(QLocale::English, QLocale::UnitedStates));
+        QCOMPARE(formatter.number(42.5 * 3, 2), QStringLiteral("127.5"));
+        QCOMPARE(formatter.number(39.9 * 3, 2), QStringLiteral("119.7"));
+        QCOMPARE(formatter.number(12.345 * 2, 2), QStringLiteral("24.69"));
+    }
+
     void numberOfEmptyValues()
     {
         NumberFormat formatter;

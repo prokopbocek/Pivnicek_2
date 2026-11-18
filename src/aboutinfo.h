@@ -30,6 +30,8 @@ public:
         Lgpl,
         Gpl,
         ThirdPartyNotices,
+        // The licence of the handwriting font (SIL Open Font License 1.1, with the copyright line of its author)
+        FontLicense,
     };
     Q_ENUM(Document)
 

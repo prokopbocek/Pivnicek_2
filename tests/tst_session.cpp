@@ -846,7 +846,7 @@ private slots:
             QCOMPARE(closed->state, SessionState::Closed);
             QVERIFY(closed->closedAt.isValid());
             QCOMPARE(db.checkEntries(checkId).size(), 1);
-            QCOMPARE(db.checkEntries(checkId).first().count, 1);
+            QCOMPARE(db.checkEntries(checkId).first().count, 2); // starts at 1, one "+"
             QCOMPARE(db.currentSession()->state, SessionState::New);
             QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
             QCOMPARE(db.sessions().size(), round + 2);
@@ -939,7 +939,9 @@ private slots:
 
         QVERIFY(controller.startStandardCheck());
         QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
-        QCOMPARE(model.data(model.index(0), CheckModel::CountRole).toInt(), 0); // a new row starts at 0
+        QCOMPARE(model.data(model.index(0), CheckModel::CountRole).toInt(), 1); // a new row starts at 1 (3.17 point 8)
+        QVERIFY(model.decrement(0)); // "-" at 1 gives 0, and the row is still an entry (Q19)
+        QCOMPARE(model.data(model.index(0), CheckModel::CountRole).toInt(), 0);
         QCOMPARE(model.rowCount(), 1);
         QVERIFY(controller.newSession());
         QCOMPARE(closed.count(), 1);
@@ -1745,6 +1747,122 @@ private slots:
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.beerCount(), 5);
         QCOMPARE(db.beerRecordTimes(checkId).size(), 1);
+    }
+
+    // ---- the total of the beer check (SPEC.MD 3.17 point 9) ----
+
+    void theTotalIsThePriceTimesTheBeers()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemData item = beerItem(QStringLiteral("Kozel"));
+        item.price = 42.5;
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(!controller.hasBeerTotal()); // the new state
+        QVERIFY(controller.startBeerCheck(db.insertMenuItem(item)));
+        QVERIFY(!controller.hasBeerTotal()); // 0 beers
+        QCOMPARE(controller.beerTotal(), 0.0);
+
+        QSignalSpy changed(&controller, &SessionController::changed);
+        QVERIFY(controller.addBeer());
+        QCOMPARE(changed.count(), 1);
+        QVERIFY(controller.hasBeerTotal());
+        QCOMPARE(controller.beerTotal(), 42.5);
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerTotal(), 127.5);
+
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(changed.count(), 4); // every beer and every beer taken back
+        QCOMPARE(controller.beerTotal(), 85.0);
+        QVERIFY(controller.removeLastBeer());
+        QVERIFY(controller.removeLastBeer());
+        QVERIFY(!controller.hasBeerTotal()); // 0 beers again
+        QCOMPARE(controller.beerTotal(), 0.0);
+    }
+
+    void thereIsNoTotalWithoutAPositivePrice()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+
+        // an empty price
+        QVERIFY(controller.startBeerCheck(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(controller.addBeer());
+        QVERIFY(!controller.hasBeerTotal());
+        QCOMPARE(controller.beerTotal(), 0.0);
+        QVERIFY(controller.newSession());
+
+        // a price of 0 and a negative price
+        for (const double price : { 0.0, -5.0 }) {
+            MenuItemData item = beerItem(QStringLiteral("Budvar"));
+            item.price = price;
+            QVERIFY(controller.startBeerCheck(db.insertMenuItem(item)));
+            QVERIFY(controller.addBeer());
+            QVERIFY(controller.addBeer());
+            QVERIFY(!controller.hasBeerTotal());
+            QCOMPARE(controller.beerTotal(), 0.0);
+            QVERIFY(controller.newSession());
+        }
+    }
+
+    void aStandardCheckHasNoTotal()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemData item = beerItem(QStringLiteral("Kozel"));
+        item.price = 40;
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(model.addMenuItem(db.insertMenuItem(item)));
+        QVERIFY(!controller.hasBeerTotal());
+        QCOMPARE(controller.beerTotal(), 0.0);
+    }
+
+    void aLaterEditOfThePriceDoesNotChangeTheTotal()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemData item = beerItem(QStringLiteral("Kozel"));
+        item.price = 40;
+        item.id = db.insertMenuItem(item);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startBeerCheck(item.id));
+        QVERIFY(controller.addBeer());
+
+        item.price = 99;
+        QVERIFY(db.updateMenuItem(item)); // the check keeps the snapshot
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerTotal(), 80.0);
+        QVERIFY(db.removeMenuItem(item.id));
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerTotal(), 120.0);
+    }
+
+    void theTotalSurvivesARestart()
+    {
+        MenuItemData item = beerItem(QStringLiteral("Kozel"));
+        item.price = 39.9;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(controller.startBeerCheck(db.insertMenuItem(item)));
+            for (int i = 0; i < 3; ++i)
+                QVERIFY(controller.addBeer());
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.hasBeerTotal());
+        QVERIFY(qAbs(controller.beerTotal() - 119.7) < 1e-9);
     }
 
 private:

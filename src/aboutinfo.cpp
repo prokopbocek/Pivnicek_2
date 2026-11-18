@@ -114,6 +114,8 @@ QString AboutInfo::fileName(Document document)
         return QStringLiteral("LGPL-3.0.txt");
     case Gpl:
         return QStringLiteral("GPL-3.0.txt");
+    case FontLicense:
+        return QStringLiteral("OFL-1.1.txt");
     case ThirdPartyNotices:
         break;
     }

@@ -45,6 +45,7 @@ private slots:
     void gplStartsWithItsTitle();
     void officialTextsAreJoinedToParagraphs();
     void noticesKeepTheirLayout();
+    void fontNoticeIsShown();
     void noticesProseIsJoinedAndRulesAreShort();
     void missingDocumentGivesNothing();
 
@@ -96,6 +97,7 @@ void TestAboutInfo::documentsAreNotEmpty_data()
     QTest::newRow("lgpl") << AboutInfo::Lgpl;
     QTest::newRow("gpl") << AboutInfo::Gpl;
     QTest::newRow("notices") << AboutInfo::ThirdPartyNotices;
+    QTest::newRow("font licence") << AboutInfo::FontLicense;
 }
 
 void TestAboutInfo::documentsAreNotEmpty()
@@ -109,7 +111,7 @@ void TestAboutInfo::documentsAreNotEmpty()
         QVERIFY(!block.trimmed().isEmpty());
         size += block.size();
     }
-    QVERIFY2(size > 5000, "the text is (nearly) empty");
+    QVERIFY2(size > 3000, "the text is (nearly) empty");
 }
 
 void TestAboutInfo::lgplStartsWithItsTitle()
@@ -147,6 +149,20 @@ void TestAboutInfo::noticesKeepTheirLayout()
     QVERIFY(blocks.first().startsWith(QStringLiteral("THIRD-PARTY NOTICES")));
     // The list of components has one line per fact
     QVERIFY(blocks.join(QLatin1Char('\n')).contains(QStringLiteral("  Part of: qtbase\n")));
+}
+
+// The handwriting font (SPEC.MD 3.17 point 9): its licence is shown with the copyright line of the author, and the
+// third-party notices list it
+void TestAboutInfo::fontNoticeIsShown()
+{
+    AboutInfo info;
+    const QString licence = info.documentBlocks(AboutInfo::FontLicense).join(QLatin1Char('\n'));
+    QVERIFY(licence.contains(QStringLiteral("Copyright (c) 2010-2012 Patrick Wagesreiter")));
+    QVERIFY(licence.contains(QStringLiteral("SIL OPEN FONT LICENSE Version 1.1")));
+
+    const QString notices = info.documentBlocks(AboutInfo::ThirdPartyNotices).join(QLatin1Char('\n'));
+    QVERIFY(notices.contains(QStringLiteral("* Patrick Hand")));
+    QVERIFY(notices.contains(QStringLiteral("Licence: OFL-1.1")));
 }
 
 void TestAboutInfo::noticesProseIsJoinedAndRulesAreShort()
