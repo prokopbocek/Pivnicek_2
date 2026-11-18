@@ -40,8 +40,8 @@
     </message>
     <message>
         <location filename="../qml/AboutScreen.qml" line="174"/>
-        <source>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.</source>
-        <translation>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.</translation>
+        <source>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check, which are shown only while the application is running and can be switched off in the settings.</source>
+        <translation>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check, which are shown only while the application is running and can be switched off in the settings.</translation>
     </message>
     <message>
         <location filename="../qml/AboutScreen.qml" line="178"/>

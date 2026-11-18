@@ -228,10 +228,12 @@ ColumnLayout {
                     Accessible.ignored: true
                 }
                 Label {
-                    text: NumberFormat.revision >= 0 ? soberTime.valueText : ""
+                    // The date and the time are always two lines (the date is the wider one, so it decides the size of the font)
+                    text: NumberFormat.revision >= 0 ? soberTime.valueText.replace(" ", "\n") : ""
                     font.pixelSize: 20
                     font.bold: true
-                    wrapMode: Text.WordWrap
+                    fontSizeMode: Text.HorizontalFit // a narrow column (landscape) must not let the date run into the concentration
+                    minimumPixelSize: 12
                     horizontalAlignment: Text.AlignHCenter
                     Layout.fillWidth: true
                     Accessible.ignored: true

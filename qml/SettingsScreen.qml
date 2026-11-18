@@ -142,6 +142,7 @@ Page {
                 text: qsTr("Notifications")
                 checked: root.appSettings.notifications
                 onToggled: root.appSettings.notifications = checked
+                Accessible.role: Accessible.CheckBox
                 Layout.fillWidth: true
                 Layout.minimumHeight: Style.touchTarget
                 Layout.topMargin: 16

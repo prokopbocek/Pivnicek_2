@@ -1,4 +1,4 @@
-# Pivníček 2.0 – acceptance checklists (SPEC.MD section 3: milestone 19; sections 3.11–3.16: milestone 30, below)
+# Pivníček 2.0 – acceptance checklists (SPEC.MD section 3: milestone 19; sections 3.11–3.16: milestone 30; section 3.17: milestones 32 and 35, below)
 
 Run on the Android emulator (Medium_Phone_API_37.0, x86_64, 1080×2400 at 420 dpi) with the Debug build of milestone 19,
 on 2026-11-16. Legend: **PASS** = tried in this run; **earlier** = verified in the milestone named, not repeated;
@@ -6,7 +6,7 @@ on 2026-11-16. Legend: **PASS** = tried in this run; **earlier** = verified in t
 P = portrait, W = landscape.
 
 The checks that need a finger on a real phone (the feel of the 2 cm marks and of the gesture, the haptic tick, a
-multi-touch swipe, TalkBack) stay open for milestone 20.
+multi-touch swipe, TalkBack) stay open for milestone 36 (the release, a real phone).
 
 ## 3.1 Categories and items, 3.2 Menu configuration
 
@@ -58,7 +58,7 @@ multi-touch swipe, TalkBack) stay open for milestone 20.
 | Kill in the middle of a 3 s swipe: counter and picture unchanged after the restart | PASS |
 | Kill within 250 ms after a counted swipe: the beer is not counted (see "Known limits") | PASS (behaviour documented) |
 | Up / sideways / short / slow swipes, a touch on "+" , the mouse wheel, a second finger | not tried: `adb shell input` cannot produce multi-touch or a wheel; thresholds covered by `tst_swiperecogniser` |
-| Feel of 2 cm and of the gesture, haptic tick | not tried: needs a real phone (milestone 20) |
+| Feel of 2 cm and of the gesture, haptic tick | not tried: needs a real phone (milestone 36) |
 
 ## 3.9 Guest dialog and closed sessions
 
@@ -148,7 +148,7 @@ Targets were measured with `uiautomator dump` (dp = px / 2.625).
 | Row 1 like an entry (−, name, counter, +), "−" disabled at 0, targets 48 × 48 dp | PASS (en/cs, L/D, P/W) |
 | Row 2: glass, concentration, sober time; the sober time is a 110 × 48 dp button | PASS (en/cs, L/D, P/W) |
 | The glass: full with the smiling sun (just after a beer), empty with the storm; its accessible name tells the percentage ("Beer glass, 0 % full", "Sklenice piva, 0 % plná") | PASS (en/cs, D, P) |
-| History: folded shows the last record, a touch / a swipe up unfolds it to the middle of the screen, a swipe down at the top folds it, no beer is counted by these swipes (500 records: the list scrolls, the counter stays 500) | PASS (en, D, P/W) |
+| History (the date on the left, the time on the right in bold, no seconds; 3.17 point 7): folded shows the last record, a touch / a swipe up unfolds it to the middle of the screen, a swipe down at the top folds it, no beer is counted by these swipes (500 records: the list scrolls, the counter stays 500) | PASS (en, D, P/W) |
 | The history is one accessible button ("Beer history, 6 records, last: …") | PASS (en/cs) |
 | Kill with the history unfolded: after the restart it is folded, the records are there | PASS |
 | 500 beers with 500 records: all marks visible, the concentration "213.43 ‰" and the date fit, no overlap | PASS (en/cs, D, P) |
@@ -160,7 +160,7 @@ Targets were measured with `uiautomator dump` (dp = px / 2.625).
 |-------|--------|
 | The concentration "0,42 ‰" (cs) / "0.42 ‰" (en), recalculated at every beer and every minute (0,42 → 0,41) | PASS (en/cs, D) |
 | Accessible name "Alcohol concentration: 0.42 per mille" / "Koncentrace alkoholu: … promile" | PASS |
-| The sober time: the time when it is today ("03:45"), the date and time otherwise ("16-01-2027 07:17", "2027-01-16 07:17"), wrapped to two lines when long | PASS (en/cs, D, P) |
+| The sober time: the time when it is today ("03:45"), the date and time otherwise ("16-01-2027 07:17", "2027-01-16 07:17"), wrapped to two lines when long; the label above it says "Sober at" / "Střízlivý v" (the remaining time: "Sober in" / "Střízlivý za", `HH:MM`, no seconds; 3.17 point 6) | PASS (en/cs, D, P) |
 | A touch toggles the remaining time; "Sober" at 0 | earlier (28); `tst_session` |
 | The About text says it is not a statement that driving is safe | earlier (28) |
 
@@ -174,7 +174,7 @@ Targets were measured with `uiautomator dump` (dp = px / 2.625).
 | After the third notification the series is paused; the start of the application sets no alarm for notifications that are overdue | PASS (no alarm was set after the start, all three were overdue) |
 | The permission dialog appears at the first beer of an upgraded installation; *Don't allow*: no crash, the alarms are set but the receiver posts nothing (the permission is checked when an alarm fires, so a permission given later in the system settings works without another beer) | PASS (en, D) |
 | A new beer cancels and restarts the series, the series survives the language change | earlier (29) |
-| The screen off, Doze on a real phone | not tried: milestone 20 |
+| The screen off, Doze on a real phone | not tried: milestone 36 |
 
 ### 3.17 points 2–4 (milestone 32)
 
@@ -185,6 +185,45 @@ Targets were measured with `uiautomator dump` (dp = px / 2.625).
 | Average 1 min, grace 1 min, application minimized (Home): the notification arrives | PASS (en) |
 | The application swiped away from the recent apps: the shown notification disappears, no alarm stays pending or fires; starting it again schedules the series | PASS (en) |
 | Vendors' task killers, the phone asleep | not tried: milestone 36 |
+
+## 3.17 Phase 3 follow-up – the whole checklist (milestone 35)
+
+Run on the Android emulator (Medium_Phone_API_37.0, x86_64, 1080×2400 at 420 dpi) with the Debug build of milestone 35, on 2026-11-18.
+Points 2–4 were verified in milestone 32 (the table above); here they are repeated only where milestone 35 changed something.
+
+| Point | Check | Result |
+|-------|-------|--------|
+| 1 | Settings: *Alcohol metering* with *Continuous* (default) and *Immediate*; the choice is applied at once (0,62 ‰ → 1,16 ‰ for two beers) and kept (`alcoholMetering` in the database) | PASS (en/cs, L/D, P) |
+| 1 | The radio buttons and the switch are ≥ 48 dp high (126 px), the state is reported (`checked`); Czech texts "Měření alkoholu", "Průběžné", "Okamžité", "Oznámení" | PASS (en/cs, L/D, P) |
+| 3 | The *Notifications* switch is now one actionable element (`CompoundButton`, clickable, checked); before it was reported as a plain text that is not clickable (the role is set to `CheckBox`). Off → 3 alarms fewer in `dumpsys alarm`, on → 3 again | PASS (en, L, P) |
+| 5 | The clouds of the sun at 42 %, 32 % and 11 %: one cloud on the left far from the sun, both clouds closer, both covering the sun with the storm; clipped to the glass area | PASS (en, L, P; the same at 32 % in D) |
+| 6 | "Sober at" / "Střízlivý v", "Sober in" / "Střízlivý za", "Sober" / "Střízlivý" without the label; no seconds; the label is part of the accessible name ("Sober time estimate, Sober at: …") | PASS (en/cs, L/D, P) |
+| 6 | **Landscape:** the date of the sober time (two lines) ran into the concentration; the value now shrinks to its column (`HorizontalFit`, the date and the time are always two lines) | fixed in milestone 35, PASS (cs, D, W) |
+| 7 | History: the date on the left, the time on the right in bold, no seconds; the date of the first record of a new day is bold (rows of two days made in the database); the dates follow the language | PASS (en/cs, L/D, P/W) |
+| 7 | The history is one accessible element: "Beer history, 3 records, last: 18-11-2026 23:39" (date and time in one sentence); the rows themselves are not read one by one (as in milestone 26) | PASS (cs) |
+| 8 | A new entry of a standard check starts with 1, "−" gives 0, "−" at 0 removes the entry | PASS (en, L, P) |
+| 9 | The total of a beer check with a price (45.5 × 2 = *91*, × 3 = *136,5* in Czech, *136.5* in English): the handwriting font, the colour of the marks, two lines under it, recalculated at every beer, no total for a check made without a price; the accessible name "Total: 136.5" / "Celkem: 136,5" | PASS (en/cs, L/D, P/W) |
+| 9 | The sheet of the marks stays above the total (83 beers in milestone 34); the total is outside the counting gesture; it is covered by the unfolded history, which unfolds over the whole sheet | PASS (milestone 34, D, P) |
+| – | Landscape: the entry area, the sheet with the total and the history are laid out side by side, nothing overlaps | PASS (cs, D, W) |
+| – | Life cycle: `am kill` with the total shown and the three alarms pending: the alarms stay, after the start the check, the total and the history are as before | PASS (cs, L, P) |
+| – | The language and the theme changed at run time on the settings screen and the check screen: the labels "Střízlivý v / za", the history dates, the settings texts, the total's accessible name | PASS (en ↔ cs, L ↔ D) |
+| – | The font scale of the system (2.0): the application keeps its own text sizes (see the known limits); the total grows with it and does not overlap the marks | PASS (cs, D, P) |
+| – | Translations of the new texts (Czech proof-read; the About screen now says in both languages that the reminders work only while the application runs and can be switched off, and calls the screen "pivní účet", not "pivní kontrola") | done, `tst_translations` |
+
+**Upgrade test (milestone 30 package → milestone 35 build, `adb install -r`).** The milestone 30 package (commit `4fa6f27`) was installed on a clean
+emulator and filled on the screens: a beer check with 3 beers and no price (closed), a standard check (Pilsner × 2, Rum × 0; closed), a beer check with a
+price of 45.5 and 2 beers (active) and the guest *Anna* (female, 28, 61.5 kg).
+
+| Check | Result |
+|-------|--------|
+| The database before and after the installation: the same sessions, checks, entries, beer records, guest and settings (`diff` of the dumps is empty; version 6) | PASS |
+| The application starts; the active check shows its 2 beers, the history and the total *91*; the closed sessions open in the session dialog (the Pilsner × 2 and Rum × 0 of the standard check are kept – counter 0 stays valid for old entries) | PASS |
+| The two new settings have their defaults: *Continuous*, *Notifications* on (the keys are written only when the user changes them) | PASS |
+| The concentration is calculated with the corrected formula after the upgrade (the active check: 2 beers → 0.62 ‰; the milestone 30 build showed 1.29 ‰ for 3 beers just before; the formula itself is covered by `tst_alcohol`) | PASS |
+
+**What needs a real phone (milestone 36):** the haptic click, the feel of the gesture, the animated glass and sun at the real frame rate, the legibility of the
+handwriting font and of the two lines at the real size, the reminders with the phone asleep and after a swipe from the recent apps (vendors' task killers), the Back
+gesture of a phone with three-button navigation, TalkBack.
 
 ## Upgrade test (milestone 19 package → Phase 3 build)
 
@@ -220,9 +259,12 @@ them. The Phase 3 build was installed over it (`adb install -r`).
 - In landscape Android shows the keyboard in its full-screen mode for the text fields (the name of a location, the guest dialog); this is
   the behaviour of the platform, the same for the earlier dialogs.
 - The reminders are checked on an emulator only; Doze, the screen off, the haptic click and the feel of the gesture and of the glass
-  wait for a real phone (milestone 20).
+  wait for a real phone (milestone 36).
 - A new beer check offers only the two beers of the menu (*Pilsner Urquell Large / Small*); the rest of the pre-configured menu are
   drinks and food, which the *Choose a beer* dialog does not list (the answer to the open point 3 of milestone 29a: the menu is complete).
 - Changing the language at run time was tried on the settings screen and then on the check, Sessions and Locations screens; it was not
   tried while a Locations dialog was open.
+- The text sizes of the application are fixed (`font.pixelSize`) and do not follow the font scale of the system; only the total of the beer check does. This is the
+  case on all the screens since Phase 1 and is left as it is.
+- The unfolded history covers the sheet of the marks and with it the total (it unfolds over the whole sheet up to the middle of the screen).
 - `qmllint` reports nothing new for the files of milestones 21–30 (the warnings are those of the older files listed above).

@@ -40,8 +40,8 @@
     </message>
     <message>
         <location filename="../qml/AboutScreen.qml" line="174"/>
-        <source>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check.</source>
-        <translation>Jediné oprávnění, o které aplikace žádá, je zobrazování oznámení. Používá se pouze pro upozornění na zapomenuté pivo v pivní kontrole.</translation>
+        <source>The only permission the application asks for is showing notifications. It is used only for the reminders of a missed beer in the beer check, which are shown only while the application is running and can be switched off in the settings.</source>
+        <translation>Jediné oprávnění, o které aplikace žádá, je zobrazování oznámení. Používá se pouze pro upozornění na zapomenuté pivo v pivním účtu, která se zobrazují jen při spuštěné aplikaci a lze je v nastavení vypnout.</translation>
     </message>
     <message>
         <location filename="../qml/AboutScreen.qml" line="178"/>
@@ -51,7 +51,7 @@
     <message>
         <location filename="../qml/AboutScreen.qml" line="181"/>
         <source>The alcohol concentration and the sober time shown in the beer check are a rough calculation, not a measurement. They are not a statement that it is safe to drive.</source>
-        <translation>Koncentrace alkoholu a čas vystřízlivění zobrazené v pivní kontrole jsou hrubý výpočet, nikoli měření. Nejsou tvrzením, že je bezpečné řídit.</translation>
+        <translation>Koncentrace alkoholu a čas vystřízlivění zobrazené v pivním účtu jsou hrubý výpočet, nikoli měření. Nejsou tvrzením, že je bezpečné řídit.</translation>
     </message>
     <message>
         <location filename="../qml/AboutScreen.qml" line="186"/>

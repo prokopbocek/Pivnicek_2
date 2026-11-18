@@ -2136,7 +2136,7 @@ without, 1 / 5 / 50 beers (the marks shrink, no overlap), Czech and English, lig
 - **`CMakeLists.txt`:** `PIVNICEK_FONT_FILE` resource (`qrc:/qt/qml/Pivnicek/fonts/PatrickHand-Regular.ttf`), `OFL-1.1.txt` in `PIVNICEK_LICENSE_FILES`, `qml/BeerTotal.qml`; no new `QML_ELEMENT` type (`BeerTotal` is a QML component). Tests: `tst_checkmodel`, `tst_session` (the total, price 0 / empty / negative, 0 beers, beer taken back, snapshot, restart), `tst_numberformat`, `tst_aboutinfo`, `tst_licensing`.
 - **Verified:** desktop tests 20/20, no `qmllint` warning in the changed files; Debug x86_64 package on the emulator: a beer with a price of 42.5 – *85*, *977,5* and *3527,5* in the bundled font with two lines under it, the marks shrink at 83 beers without touching it; no total without a price. *Not done:* the standard check on the emulator, English, dark theme and landscape (milestone 35), `build.ps1 -CheckLicenses` (needs a Release package, milestone 36).
 
-### Milestone 35 – Phase 3 follow-up polish and verification *(planned)*
+### Milestone 35 – Phase 3 follow-up polish and verification *(done)*
 
 - Landscape, dark theme, cutouts, touch targets ≥ 48 dp and contrast for the new settings (the radio buttons, the switch), the new history rows, the sober time label
   and the total; the font scale of the system.
@@ -2150,6 +2150,12 @@ without, 1 / 5 / 50 beers (the marks shrink, no overlap), Czech and English, lig
 
 **Acceptance:** the written checklist of 3.17 passes on the emulator in both languages and themes; what needs a real phone (the haptic click, the feel of the gesture, the
 glass, the behaviour of the reminders with the phone asleep and after a swipe from the recent apps, the legibility of the handwriting font) is listed for milestone 36.
+
+*Implementation Notes:*
+- **Files:** `qml/SettingsScreen.qml` (the *Notifications* switch has the role `CheckBox`, so that Android reports it as a clickable, checked control; it was a non-clickable text), `qml/BeerEntryArea.qml` (the sober time value is always two lines and shrinks to its column, so that in landscape the date no longer runs into the concentration), `qml/AboutScreen.qml` and `translations/pivnicek_{cs,en}.ts` (the notification text says that the reminders work only while the application runs and can be switched off; Czech "pivní účet" instead of "pivní kontrola").
+- **`ACCEPTANCE.MD`:** new section *3.17 – the whole checklist (milestone 35)* with the **upgrade test from the milestone 30 package** (the databases before and after are identical, the new settings have their defaults), the earlier rows for sober time and history updated, "milestone 20" references changed to 36, two known limits added (the text sizes do not follow the system font scale; the unfolded history covers the total). `CMakeLists.txt` unchanged; no new `QML_ELEMENT` types.
+- **Verified:** desktop tests 20/20, `all_qmllint` reports nothing in the changed files; Debug x86_64 package rebuilt into `bin/` and run on the emulator: Czech / English, light / dark, portrait / landscape, the clouds at 42 / 32 / 11 %, the history across two days, the total (*91*, *136,5*), kill with the alarms pending, the language and the theme changed at run time.
+- **Left for milestone 36 (a real phone):** the haptic click, the feel of the gesture, the frame rate of the glass, the legibility of the handwriting font, the reminders with the phone asleep and after a swipe from the recent apps, TalkBack, `build.ps1 -CheckLicenses` on the Release package.
 
 ### Milestone 36 – Release for real phones (arm64-v8a) *(the former milestone 20; the last milestone: the publication of the application)*
 
