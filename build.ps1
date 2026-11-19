@@ -20,7 +20,12 @@
 
 .EXAMPLE
     .\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab
-    Release APK + AAB for real phones -> bin\Release-android_arm64_v8a
+    Release APK + AAB for real phones -> bin\Release-android_arm64_v8a (unsigned)
+
+.EXAMPLE
+    .\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -KeystorePath D:\keys\pivnicek-release.jks -KeyAlias pivnicek -CheckLicenses
+    Signed release APK + AAB (the keystore stays outside the repository; the passwords are asked for, or taken from
+    QT_ANDROID_KEYSTORE_STORE_PASS / QT_ANDROID_KEYSTORE_KEY_PASS) and the licence audit of the result
 
 .EXAMPLE
     .\build.ps1 -Toolset mingw_64 -Test
@@ -60,6 +65,11 @@ param(
     [switch]$Aab,
     # Desktop toolsets only: run the unit tests (ctest) after the build
     [switch]$Test,
+    # Android Release only: sign the .apk / .aab with this keystore (keep it OUTSIDE the repository, SPEC.MD milestone 36).
+    # The passwords are read from QT_ANDROID_KEYSTORE_STORE_PASS / QT_ANDROID_KEYSTORE_KEY_PASS or asked for; they are
+    # never put on the command line, in the build tree or in a log.
+    [string]$KeystorePath,
+    [string]$KeyAlias,
     # Android only: audit the built package for the free Qt licence (tools\check-apk-libraries.ps1, SPEC.MD 2.5.2).
     # A Debug package fails the audit on purpose: Debug packages must never be distributed.
     [switch]$CheckLicenses,
@@ -109,6 +119,17 @@ if ($CheckLicenses -and -not $isAndroid) {
     throw "-CheckLicenses works only with Android toolsets (it audits the .apk / .aab)"
 }
 
+$sign = [bool]$KeystorePath
+if ($sign) {
+    if (-not $isAndroid -or $Configuration -ne 'Release') { throw "-KeystorePath works only with a Release build for an Android toolset" }
+    if (-not $KeyAlias) { throw "-KeystorePath needs -KeyAlias" }
+    Assert-Path $KeystorePath 'Keystore' 'KeystorePath'
+    $KeystorePath = (Resolve-Path $KeystorePath).Path
+    if ($KeystorePath.StartsWith($SourceDir, [System.StringComparison]::OrdinalIgnoreCase)) {
+        throw "The release keystore must be stored outside the repository ($SourceDir)"
+    }
+}
+
 if ($isAndroid) {
     Assert-Path $qtHostDir "Qt host kit '$QtHostToolset'" 'QtHostToolset'
     Assert-Path $AndroidSdk 'Android SDK' 'AndroidSdk'
@@ -117,6 +138,16 @@ if ($isAndroid) {
     $env:JAVA_HOME = $JavaHome
     $env:ANDROID_SDK_ROOT = $AndroidSdk
     $env:ANDROID_NDK_ROOT = $AndroidNdk
+    if ($sign) {
+        function Read-Secret([string]$Prompt) {
+            $secure = Read-Host $Prompt -AsSecureString
+            [System.Net.NetworkCredential]::new('', $secure).Password
+        }
+        if (-not $env:QT_ANDROID_KEYSTORE_STORE_PASS) { $env:QT_ANDROID_KEYSTORE_STORE_PASS = Read-Secret 'Keystore password' }
+        if (-not $env:QT_ANDROID_KEYSTORE_KEY_PASS) { $env:QT_ANDROID_KEYSTORE_KEY_PASS = $env:QT_ANDROID_KEYSTORE_STORE_PASS }
+        $env:QT_ANDROID_KEYSTORE_PATH = $KeystorePath
+        $env:QT_ANDROID_KEYSTORE_ALIAS = $KeyAlias
+    }
 }
 else {
     Assert-Path (Join-Path $MinGwRoot 'bin\g++.exe') 'MinGW' 'MinGwRoot'
@@ -146,6 +177,7 @@ if ($isAndroid) {
         "-DANDROID_NDK_ROOT=$(ConvertTo-CMakePath $AndroidNdk)",
         '-DQT_NO_GLOBAL_APK_TARGET_PART_OF_ALL=ON'
     )
+    if ($sign) { $configureArgs += @('-DQT_ANDROID_SIGN_APK=ON', '-DQT_ANDROID_SIGN_AAB=ON') }
 }
 else {
     $configureArgs += @(
@@ -178,6 +210,8 @@ if ($isAndroid) {
     $configDir = $Configuration.ToLower()
     $packages = Get-ChildItem (Join-Path $buildDir 'android-build*') -Recurse -Include '*.apk', '*.aab' -ErrorAction SilentlyContinue |
         Where-Object { $_.FullName -match "\\build\\outputs\\(apk|bundle)\\$configDir\\" }
+    # A signed build must not leave the unsigned package next to the signed one (it could be distributed by mistake)
+    if ($sign) { $packages = $packages | Where-Object { $_.Name -notlike '*-unsigned.apk' } }
     if (-not $packages) { throw "No .apk/.aab found under $buildDir" }
     $packages | Copy-Item -Destination $binDir
 }

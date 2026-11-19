@@ -113,7 +113,13 @@ foreach ($path in $Package) {
         if (-not (Test-Path $Aapt2Exe)) {
             throw "aapt2 not found: $Aapt2Exe (use -AndroidSdk / -BuildToolsVersion / -Aapt2Exe, or -SkipPermissions)"
         }
-        $permissions = @(Get-PermissionNames (& $Aapt2Exe dump permissions (Resolve-Path $path).Path))
+        $aaptOutput = @(& $Aapt2Exe dump permissions (Resolve-Path $path).Path)
+        # The output always starts with the "package: <name>" line; nothing means aapt2 did not run properly, and an
+        # audit that sees no permissions must not pass for that reason
+        if (-not ($aaptOutput -match '^package:')) {
+            throw "aapt2 printed no manifest data for $path; the permissions could not be audited (use -SkipPermissions only after checking them by hand)"
+        }
+        $permissions = @(Get-PermissionNames $aaptOutput)
         Write-Host "  permissions: $(if ($permissions) { $permissions -join ', ' } else { '(none)' })"
         foreach ($permission in $permissions) {
             if (-not (Test-Match $permission $allow.permission)) {

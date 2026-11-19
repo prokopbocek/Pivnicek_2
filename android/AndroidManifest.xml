@@ -6,7 +6,9 @@
      filled in by androiddeployqt from the properties in CMakeLists.txt.
      Differences from the template: android:roundIcon and android:theme (the splash screen, see res/values*), and
      the removal of the permissions that Qt's modules add but this application does not need (it uses no network
-     and no external storage; see SPEC.MD 2.5.3), the notification permission and the receiver of the reminders. -->
+     and no external storage; see SPEC.MD 2.5.3), the notification permission and the receiver of the reminders, and
+     android:allowBackup="false" (the data - the guest, the checks - must stay only on the phone, as the About screen and
+     the privacy statement say; the default would copy the database to the Google account of the user). -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     package="org.qtproject.example"
@@ -27,6 +29,7 @@
         android:smallScreens="true" />
     <application
         android:name="org.qtproject.qt.android.bindings.QtApplication"
+        android:allowBackup="false"
         android:hardwareAccelerated="true"
         android:label="-- %%INSERT_APP_NAME%% --"
         android:icon="-- %%INSERT_APP_ICON%% --"
