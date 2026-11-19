@@ -23,6 +23,8 @@ Guest guest(Guest::Gender gender, int age, double weightKg, int heightCm)
     result.age = age;
     result.weightKg = weightKg;
     result.heightCm = heightCm;
+    // The tests of the concentration and of the volume count toward 0; the threshold has its own tests
+    result.sobrietyThreshold = 0;
     return result;
 }
 
@@ -117,6 +119,45 @@ private slots:
         const AlcoholCalculator::Result female = AlcoholCalculator::calculate(Gender::Female, 35, 60, 170, 1000, 5, 1);
         QVERIFY(female.concentration > 0);
         QVERIFY(near(female.hoursToSober, female.concentration / 0.12, 1e-9));
+    }
+
+    void theSoberTimeCountsTowardTheSobrietyThreshold()
+    {
+        // The example of the document with the threshold of 0.3 per mille: the concentration stays 1.30937, the time to
+        // sober is (1.30937 - 0.3) / 0.15 = 6.7291 hours instead of 8.7291
+        const AlcoholCalculator::Result result =
+            AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 2000, 5, 3, 0.3);
+        QVERIFY2(near(result.concentration, 1.30937), qPrintable(QString::number(result.concentration, 'f', 5)));
+        QVERIFY2(near(result.hoursToSober, 6.7291), qPrintable(QString::number(result.hoursToSober, 'f', 4)));
+    }
+
+    void aConcentrationAtOrBelowTheThresholdIsSober()
+    {
+        // One 500 ml beer right away is about 0.4399 per mille; with a higher threshold there is nothing to wait for
+        const AlcoholCalculator::Result below = AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 500, 5, 0, 1.0);
+        QVERIFY(below.concentration > 0);
+        QCOMPARE(below.hoursToSober, 0.0);
+        // A threshold equal to the concentration is sober too
+        const AlcoholCalculator::Result equal =
+            AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 500, 5, 0, below.concentration);
+        QCOMPARE(equal.hoursToSober, 0.0);
+    }
+
+    void theEstimateUsesTheThresholdOfTheGuest()
+    {
+        const qint64 now = 1000 * hour;
+        const QList<qint64> records{now - 210 * minute, now - 150 * minute, now - 90 * minute, now - 40 * minute};
+        Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        g.sobrietyThreshold = 0.3;
+        const AlcoholCalculator::Result estimate = AlcoholCalculator::estimate(g, 500, 5, records, 30, now);
+        const AlcoholCalculator::Result expected =
+            AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 2000, 5, 3.5, 0.3);
+        QCOMPARE(estimate.concentration, expected.concentration);
+        QCOMPARE(estimate.hoursToSober, expected.hoursToSober);
+        // The threshold shortens the wait by threshold / beta but never below 0
+        g.sobrietyThreshold = 0;
+        QVERIFY(near(AlcoholCalculator::estimate(g, 500, 5, records, 30, now).hoursToSober,
+                     estimate.hoursToSober + 0.3 / 0.15, 1e-9));
     }
 
     void theConsumedFractionOfTheExampleOfTheDocument()

@@ -425,8 +425,9 @@ private slots:
             QVERIFY(query.exec(QStringLiteral("DROP TABLE location")));
             // ... the beer history of version 6
             QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
-            // ... and the guest columns of version 5
-            for (const char *column : {"height_cm", "avg_beer_minutes", "avg_edited_at", "beer_grace_minutes"})
+            // ... and the guest columns of versions 5 and 7
+            for (const char *column : {"height_cm", "avg_beer_minutes", "avg_edited_at", "beer_grace_minutes",
+                                       "sobriety_threshold"})
                 QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN %1").arg(QLatin1String(column))));
             QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 3")));
             raw.close();

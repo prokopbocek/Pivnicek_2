@@ -95,37 +95,10 @@ Page {
             spacing: 8
 
             // Category
-            RowLayout {
-                spacing: 8
+            CategoryBar {
+                category: root.category
                 Layout.fillWidth: true
-
-                Repeater {
-                    model: [
-                        {value: ItemCategory.Beer, label: qsTr("Beer")},
-                        {value: ItemCategory.Drink, label: qsTr("Drinks")},
-                        {value: ItemCategory.Food, label: qsTr("Food")}
-                    ]
-
-                    delegate: Button {
-                        id: categoryButton
-
-                        required property var modelData
-                        readonly property bool selected: root.category === modelData.value
-
-                        display: AbstractButton.TextUnderIcon
-                        text: modelData.label
-                        icon.source: Icons.forCategory(modelData.value)
-                        icon.color: "transparent" // keep the colours of the icon
-                        icon.width: 32
-                        icon.height: 32
-                        // The selected category is amber; the others keep the default look
-                        Material.background: selected ? Material.Amber : root.Material.background
-                        Material.foreground: selected ? Style.onAccent : root.Material.foreground
-                        Layout.fillWidth: true
-                        Layout.preferredWidth: 1
-                        onClicked: root.selectCategory(modelData.value)
-                    }
-                }
+                onSelected: value => root.selectCategory(value)
             }
 
             TextField {

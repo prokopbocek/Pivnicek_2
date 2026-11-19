@@ -8,8 +8,9 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The guest dialog: edits the name, the gender, the age, the weight, the height, the beer grace period and the
-// average beer consumption time of the guest of the current session. Every field is pre-filled; a value that does not
+// The guest dialog: edits the name, the gender, the age, the weight, the height, the beer grace period, the
+// average beer consumption time and the sobriety threshold of the guest of the current session. Every field is
+// pre-filled; a value that does not
 // pass the check is replaced by its default when saving, and the dialog stays open with an info line (SPEC.MD 3.13).
 Page {
     id: root
@@ -42,11 +43,12 @@ Page {
         heightField.text = NumberFormat.number(guest.heightCm, 0)
         graceField.text = NumberFormat.number(guest.beerGraceMinutes, 0)
         averageField.text = NumberFormat.number(guest.avgBeerMinutes, 0)
+        thresholdField.text = NumberFormat.number(guest.sobrietyThreshold, 6)
     }
 
     function save() {
         const replaced = guestEditor.save(nameField.text, ageField.text, gender, weightField.text, heightField.text,
-                                          graceField.text, averageField.text)
+                                          graceField.text, averageField.text, thresholdField.text)
         if (replaced < 0)
             return
         if (replaced === 0) {
@@ -158,6 +160,17 @@ Page {
 
                 placeholderText: qsTr("Average beer consumption time (minutes)")
                 inputMethodHints: Qt.ImhDigitsOnly
+                Layout.fillWidth: true
+                Material.accent: Material.Amber
+                EnterKey.type: Qt.EnterKeyNext
+                onAccepted: thresholdField.forceActiveFocus()
+            }
+
+            TextField {
+                id: thresholdField
+
+                placeholderText: qsTr("Sobriety threshold (‰)")
+                inputMethodHints: Qt.ImhFormattedNumbersOnly
                 Layout.fillWidth: true
                 Material.accent: Material.Amber
                 EnterKey.type: Qt.EnterKeyDone

@@ -65,19 +65,22 @@ QVariantMap GuestEditor::guest() const
         {QStringLiteral("heightCm"), guest.heightCm},
         {QStringLiteral("beerGraceMinutes"), guest.beerGraceMinutes},
         {QStringLiteral("avgBeerMinutes"), currentAverageMinutes(*m_database, guest)},
+        {QStringLiteral("sobrietyThreshold"), guest.sobrietyThreshold},
     };
 }
 
 int GuestEditor::validate(const QString &name, const QVariant &age, int gender, const QVariant &weightKg,
                           const QVariant &heightCm, const QVariant &beerGraceMinutes,
-                          const QVariant &avgBeerMinutes) const
+                          const QVariant &avgBeerMinutes, const QVariant &sobrietyThreshold) const
 {
     Guest guest;
-    return parse(guest, QString(), name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes);
+    return parse(guest, QString(), name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes,
+                 sobrietyThreshold);
 }
 
 int GuestEditor::save(const QString &name, const QVariant &age, int gender, const QVariant &weightKg,
-                      const QVariant &heightCm, const QVariant &beerGraceMinutes, const QVariant &avgBeerMinutes)
+                      const QVariant &heightCm, const QVariant &beerGraceMinutes, const QVariant &avgBeerMinutes,
+                      const QVariant &sobrietyThreshold)
 {
     const std::optional<Session> session = m_database->currentSession();
     if (!session)
@@ -90,7 +93,7 @@ int GuestEditor::save(const QString &name, const QVariant &age, int gender, cons
     const double storedAverage = guest->avgBeerMinutes;
     const std::optional<qint64> storedEditedAt = guest->avgEditedAt;
     const int replaced = parse(*guest, m_database->defaultGuestName(), name, age, gender, weightKg, heightCm,
-                               beerGraceMinutes, avgBeerMinutes);
+                               beerGraceMinutes, avgBeerMinutes, sobrietyThreshold);
     if (guest->avgBeerMinutes == shownAverage) {
         // Not changed: the shown value is rounded and the calculated average must not replace the configured one
         guest->avgBeerMinutes = storedAverage;
@@ -109,7 +112,7 @@ int GuestEditor::save(const QString &name, const QVariant &age, int gender, cons
 
 int GuestEditor::parse(Guest &guest, const QString &defaultName, const QString &name, const QVariant &age, int gender,
                        const QVariant &weightKg, const QVariant &heightCm, const QVariant &beerGraceMinutes,
-                       const QVariant &avgBeerMinutes)
+                       const QVariant &avgBeerMinutes, const QVariant &sobrietyThreshold)
 {
     int replaced = 0;
 
@@ -152,6 +155,11 @@ int GuestEditor::parse(Guest &guest, const QString &defaultName, const QString &
     } else {
         guest.avgBeerMinutes = Guest::defaultAvgBeerMinutes;
         replaced |= AvgBeerInvalid;
+    }
+
+    if (!parseDouble(sobrietyThreshold, minSobrietyThreshold, maxSobrietyThreshold, guest.sobrietyThreshold)) {
+        guest.sobrietyThreshold = Guest::defaultSobrietyThreshold;
+        replaced |= SobrietyInvalid;
     }
 
     return replaced;

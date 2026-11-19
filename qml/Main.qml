@@ -115,9 +115,10 @@ ApplicationWindow {
         }
     }
 
-    // Opens the item configuration dialog of the item with the given id, or of a new item for -1
-    function openItemConfiguration(itemId) {
-        stack.push(itemConfigurationDialog, {itemId: itemId})
+    // Opens the item configuration dialog of the item with the given id, or of a new item for -1 (pre-selecting the
+    // given category, SPEC.MD 3.19)
+    function openItemConfiguration(itemId, category = ItemCategory.Beer) {
+        stack.push(itemConfigurationDialog, {itemId: itemId, category: category})
     }
 
     // Back from a screen: the item configuration dialog goes to the check screen, the others one level up
@@ -286,7 +287,7 @@ ApplicationWindow {
 
         MenuConfigurationScreen {
             menuItemModel: root.menuItemModel
-            onAddRequested: root.openItemConfiguration(-1)
+            onAddRequested: category => root.openItemConfiguration(-1, category)
             onEditRequested: itemId => root.openItemConfiguration(itemId)
             onGoToCheckRequested: stack.pop(null)
         }

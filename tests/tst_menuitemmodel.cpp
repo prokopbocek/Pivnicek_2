@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "database.h"
+#include "menucategorymodel.h"
 #include "menuitemmodel.h"
 
 #include <QSignalSpy>
@@ -373,6 +374,63 @@ private slots:
         QCOMPARE(names(model), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Guláš")}));
         QCOMPARE(model.data(model.index(0, 0), MenuItemModel::VolumeMlRole).toInt(), 500);
         QVERIFY(model.data(model.index(1, 0), MenuItemModel::VolumeMlRole).isNull());
+    }
+
+    // ---- the category filter of the toolbar (SPEC.MD 3.19) ----
+
+    void categoryModelShowsOnlyTheSelectedCategory()
+    {
+        MenuItemModel model(m_db);
+        QVERIFY(model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0) > 0);
+        QVERIFY(model.addItem(ItemCategory::Drink, QStringLiteral("Rum"), QVariant(), 40, 37.5) > 0);
+        QVERIFY(model.addItem(ItemCategory::Food, QStringLiteral("Guláš"), QVariant(), QVariant(), QVariant()) > 0);
+        QVERIFY(model.addItem(ItemCategory::Beer, QStringLiteral("Bernard"), QVariant(), 500, 4.5) > 0);
+
+        MenuCategoryModel filtered;
+        filtered.setMenuItemModel(&model);
+        QCOMPARE(filtered.category(), int(ItemCategory::Beer)); // beer is the initial category
+        QCOMPARE(filtered.rowCount(), 2);
+        QCOMPARE(filtered.property("count").toInt(), 2);
+        // The roles pass through and the order of the menu is kept
+        QCOMPARE(filtered.data(filtered.index(0, 0), MenuItemModel::NameRole).toString(), QStringLiteral("Bernard"));
+        QCOMPARE(filtered.data(filtered.index(1, 0), MenuItemModel::NameRole).toString(), QStringLiteral("Kozel"));
+        QCOMPARE(filtered.data(filtered.index(1, 0), MenuItemModel::VolumeMlRole).toInt(), 500);
+
+        QSignalSpy categoryChanged(&filtered, &MenuCategoryModel::categoryChanged);
+        QSignalSpy countChanged(&filtered, &MenuCategoryModel::countChanged);
+        filtered.setCategory(ItemCategory::Food);
+        QCOMPARE(categoryChanged.size(), 1);
+        QVERIFY(!countChanged.isEmpty());
+        QCOMPARE(filtered.rowCount(), 1);
+        QCOMPARE(filtered.data(filtered.index(0, 0), MenuItemModel::NameRole).toString(), QStringLiteral("Guláš"));
+
+        // The same category again changes nothing
+        filtered.setCategory(ItemCategory::Food);
+        QCOMPARE(categoryChanged.size(), 1);
+    }
+
+    void categoryModelFollowsTheSourceModel()
+    {
+        MenuItemModel model(m_db);
+        MenuCategoryModel filtered;
+        filtered.setMenuItemModel(&model);
+        QCOMPARE(filtered.menuItemModel(), &model);
+        filtered.setCategory(ItemCategory::Drink);
+        QCOMPARE(filtered.rowCount(), 0);
+
+        QSignalSpy countChanged(&filtered, &MenuCategoryModel::countChanged);
+        const qint64 id = model.addItem(ItemCategory::Drink, QStringLiteral("Rum"), QVariant(), 40, 37.5);
+        QVERIFY(id > 0);
+        QCOMPARE(filtered.rowCount(), 1);
+        QVERIFY(!countChanged.isEmpty());
+
+        // An item moved to another category leaves the filtered list; removing it from the menu removes it here too
+        QVERIFY(model.updateItem(id, ItemCategory::Beer, QStringLiteral("Rum"), QVariant(), 500, 4.0));
+        QCOMPARE(filtered.rowCount(), 0);
+        filtered.setCategory(ItemCategory::Beer);
+        QCOMPARE(filtered.rowCount(), 1);
+        QVERIFY(model.removeItem(id));
+        QCOMPARE(filtered.rowCount(), 0);
     }
 
 private:

@@ -28,6 +28,8 @@ set(PIVNICEK_CORE_SOURCES
     src/database.cpp
     src/menuitemmodel.h
     src/menuitemmodel.cpp
+    src/menucategorymodel.h
+    src/menucategorymodel.cpp
     src/checkmodel.h
     src/checkmodel.cpp
     src/guest.h
@@ -133,6 +135,7 @@ qt_add_qml_module(pivnicek
         qml/AddButton.qml
         qml/DialogButton.qml
         qml/ItemSummary.qml
+        qml/CategoryBar.qml
         qml/ItemPickerDialog.qml
         qml/MenuConfigurationScreen.qml
         qml/ItemConfigurationDialog.qml

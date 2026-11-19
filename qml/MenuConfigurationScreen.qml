@@ -6,13 +6,18 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The menu configuration screen: tap an item to edit it, the "+" button below the list (always visible) adds a new one
+// The menu configuration screen: the category toolbar filters the list (SPEC.MD 3.19), tap an item to edit it, the
+// "+" button below the list (always visible) adds a new one of the selected category
 Page {
     id: root
 
     required property MenuItemModel menuItemModel
 
-    signal addRequested()
+    // The category selected in the toolbar; the list shows only its items
+    property int category: ItemCategory.Beer
+
+    // Add a new item of the given category
+    signal addRequested(int category)
     signal editRequested(int itemId)
     // The "Go to check" button was pressed
     signal goToCheckRequested()
@@ -36,15 +41,37 @@ Page {
         }
     }
 
-    ListView {
-        id: list
+    // The items of the selected category, in the order of the menu
+    MenuCategoryModel {
+        id: filteredItems
+
+        menuItemModel: root.menuItemModel
+        category: root.category
+    }
+
+    CategoryBar {
+        id: categoryBar
 
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
+        anchors.topMargin: 8
+        anchors.leftMargin: 16
+        anchors.rightMargin: 16
+        category: root.category
+        onSelected: value => root.category = value
+    }
+
+    ListView {
+        id: list
+
+        anchors.top: categoryBar.bottom
+        anchors.topMargin: 8
+        anchors.left: parent.left
+        anchors.right: parent.right
         anchors.bottom: addBar.top
         clip: true
-        model: root.menuItemModel
+        model: filteredItems
 
         ScrollBar.vertical: ScrollBar {}
 
@@ -95,10 +122,10 @@ Page {
         }
 
         footer: Label {
-            visible: root.menuItemModel.count === 0
+            visible: filteredItems.count === 0
             width: ListView.view.width
             height: visible ? implicitHeight : 0
-            text: qsTr("No items yet. Add the first one with the + button.")
+            text: qsTr("No items in this category yet. Add one with the + button.")
             wrapMode: Text.Wrap
             horizontalAlignment: Text.AlignHCenter
             opacity: 0.7
@@ -117,7 +144,7 @@ Page {
 
         AddButton {
             anchors.centerIn: parent
-            onClicked: root.addRequested()
+            onClicked: root.addRequested(root.category)
         }
     }
 }

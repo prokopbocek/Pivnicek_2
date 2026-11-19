@@ -8,7 +8,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// Dialog to choose one of the configured items; choosing an item closes the dialog
+// Dialog to choose one of the configured items; the category toolbar filters the list (SPEC.MD 3.19) and keeps its
+// selection while the application runs; choosing an item closes the dialog
 Dialog {
     id: root
 
@@ -17,6 +18,9 @@ Dialog {
     }
 
     required property MenuItemModel menuItemModel
+
+    // The category selected in the toolbar; the list shows only its items
+    property int category: ItemCategory.Beer
 
     // The user chose the item with this id
     signal picked(int itemId)
@@ -32,40 +36,75 @@ Dialog {
     topPadding: 0
     bottomPadding: 0
 
-    contentItem: ListView {
-        clip: true
-        model: root.menuItemModel
-        implicitHeight: contentHeight
+    // The items of the selected category, in the order of the menu
+    MenuCategoryModel {
+        id: filteredItems
 
-        ScrollBar.vertical: ScrollBar {}
+        menuItemModel: root.menuItemModel
+        category: root.category
+    }
 
-        delegate: ItemDelegate {
-            id: row
+    contentItem: ColumnLayout {
+        spacing: 0
 
-            required property int itemId
-            required property int category
-            required property string name
-            required property var volumeMl
-            required property var alcohol
+        CategoryBar {
+            category: root.category
+            Layout.fillWidth: true
+            Layout.topMargin: 8
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            onSelected: value => root.category = value
+        }
 
-            width: ListView.view.width
-            leftPadding: 24
-            rightPadding: 24
-            // One element for a screen reader: the name and the details, and the tap
-            Accessible.role: Accessible.Button
-            Accessible.name: NumberFormat.revision >= 0 ? row.name + ", " + NumberFormat.details(row.volumeMl, row.alcohol) : ""
-            Accessible.onPressAction: row.clicked()
-            onClicked: {
-                root.picked(itemId)
-                root.close()
+        ListView {
+            clip: true
+            model: filteredItems
+            implicitHeight: contentHeight
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            Layout.topMargin: 8
+
+            ScrollBar.vertical: ScrollBar {}
+
+            delegate: ItemDelegate {
+                id: row
+
+                required property int itemId
+                required property int category
+                required property string name
+                required property var volumeMl
+                required property var alcohol
+
+                width: ListView.view.width
+                leftPadding: 24
+                rightPadding: 24
+                // One element for a screen reader: the name and the details, and the tap
+                Accessible.role: Accessible.Button
+                Accessible.name: NumberFormat.revision >= 0 ? row.name + ", " + NumberFormat.details(row.volumeMl, row.alcohol) : ""
+                Accessible.onPressAction: row.clicked()
+                onClicked: {
+                    root.picked(itemId)
+                    root.close()
+                }
+
+                contentItem: ItemSummary {
+                    category: row.category
+                    name: row.name
+                    volumeMl: row.volumeMl
+                    alcohol: row.alcohol
+                    readable: false
+                }
             }
 
-            contentItem: ItemSummary {
-                category: row.category
-                name: row.name
-                volumeMl: row.volumeMl
-                alcohol: row.alcohol
-                readable: false
+            footer: Label {
+                visible: filteredItems.count === 0
+                width: ListView.view.width
+                height: visible ? implicitHeight : 0
+                text: qsTr("No items in this category.")
+                wrapMode: Text.Wrap
+                horizontalAlignment: Text.AlignHCenter
+                opacity: 0.7
+                padding: 24
             }
         }
     }

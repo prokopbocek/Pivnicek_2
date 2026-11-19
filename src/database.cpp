@@ -120,6 +120,12 @@ const QList<QStringList> &migrations()
                 ")"),
             QStringLiteral("CREATE INDEX beer_record_check ON beer_record(check_id)"),
         },
+        // 6 -> 7: the sobriety threshold of the guest (SPEC.MD 3.19). The literal is Guest::defaultSobrietyThreshold
+        // at the time of this migration; it must not follow later changes.
+        {
+            QStringLiteral("ALTER TABLE guest ADD COLUMN sobriety_threshold REAL"),
+            QStringLiteral("UPDATE guest SET sobriety_threshold = 0.3"),
+        },
     };
     return steps;
 }
@@ -180,7 +186,8 @@ MenuItemData readItem(const QSqlQuery &query, int first)
 }
 
 const QString guestColumns = QStringLiteral(
-    "id, name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at");
+    "id, name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at, "
+    "sobriety_threshold");
 
 Guest readGuest(const QSqlQuery &query)
 {
@@ -194,10 +201,12 @@ Guest readGuest(const QSqlQuery &query)
     guest.beerGraceMinutes = query.value(6).toInt();
     guest.avgBeerMinutes = query.value(7).toDouble();
     guest.avgEditedAt = query.value(8).isNull() ? std::nullopt : std::optional<qint64>(query.value(8).toLongLong());
+    guest.sobrietyThreshold = query.value(9).toDouble();
     return guest;
 }
 
-// Binds name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at of a guest
+// Binds name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at,
+// sobriety_threshold of a guest
 void bindGuest(QSqlQuery &query, const Guest &guest)
 {
     query.addBindValue(guest.name);
@@ -208,6 +217,7 @@ void bindGuest(QSqlQuery &query, const Guest &guest)
     query.addBindValue(guest.beerGraceMinutes);
     query.addBindValue(guest.avgBeerMinutes);
     query.addBindValue(toSql(guest.avgEditedAt));
+    query.addBindValue(guest.sobrietyThreshold);
 }
 
 const QString sessionColumns = QStringLiteral("id, name, date, address, state, guest_id, started_at, closed_at");
@@ -584,8 +594,9 @@ qint64 Database::insertGuest(const Guest &guest)
 {
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
-        "INSERT INTO guest (name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)"));
+        "INSERT INTO guest (name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, "
+        "avg_edited_at, sobriety_threshold) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     bindGuest(query, guest);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -632,7 +643,7 @@ bool Database::updateGuest(const Guest &guest)
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
         "UPDATE guest SET name = ?, age = ?, gender = ?, weight_kg = ?, height_cm = ?, beer_grace_minutes = ?, "
-        "avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?"));
+        "avg_beer_minutes = ?, avg_edited_at = ?, sobriety_threshold = ? WHERE id = ?"));
     bindGuest(query, guest);
     query.addBindValue(guest.id);
     if (!query.exec())

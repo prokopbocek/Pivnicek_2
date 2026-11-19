@@ -29,13 +29,15 @@ public:
     {
         double alcoholGrams = 0;     // pure ethanol of the drunk volume
         double concentration = 0;    // per mille, never below 0
-        double hoursToSober = 0;     // from now on, 0 when the concentration is 0
+        double hoursToSober = 0;     // from now until the concentration falls to the sobriety threshold, else 0
     };
 
     // The formula of the document. `heightCm` <= 0 (or `weightKg` <= 0) selects the plain Widmark factor of the gender.
     // `hoursSinceStart` is the time since the start of drinking; the drink is taken as drunk evenly over it.
+    // `soberThreshold` is the concentration (per mille) that counts as sober (SPEC.MD 3.19): the time to sober is the
+    // time until the concentration falls to it, 0 when the concentration is at or below it already.
     static Result calculate(Gender gender, int age, double weightKg, double heightCm, double volumeMl,
-                            double alcoholPercent, double hoursSinceStart);
+                            double alcoholPercent, double hoursSinceStart, double soberThreshold = 0);
 
     // The share (0 ... 1) of a beer added at `addedAtMs` that is consumed at `nowMs` when a beer is consumed evenly over
     // `averageMinutes`: 1 for an average of 0 or less, 0 for a beer from the future (the clock was set back).
@@ -48,7 +50,8 @@ public:
 
     // The estimate for a guest at `nowMs`: the consumed volume of the beer records (any order) of a beer with
     // `beerVolumeMl` and `beerAlcoholPercent`, and the time since the first record. Without records everything is 0.
-    // With `Immediate` metering the volume is `records * beerVolumeMl`.
+    // With `Immediate` metering the volume is `records * beerVolumeMl`. The time to sober counts toward the
+    // sobriety threshold of the guest (SPEC.MD 3.19); the concentration is not affected by it.
     static Result estimate(const Guest &guest, double beerVolumeMl, double beerAlcoholPercent,
                            const QList<qint64> &recordTimes, double averageMinutes, qint64 nowMs,
                            AlcoholMetering metering = AlcoholMetering::Continuous);

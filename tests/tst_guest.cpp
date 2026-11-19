@@ -25,14 +25,15 @@ struct Values
     QVariant height = QStringLiteral("168");
     QVariant grace = QStringLiteral("15");
     QVariant average = QStringLiteral("25");
+    QVariant threshold = QStringLiteral("0,4");
 
     int validate(const GuestEditor &editor) const
     {
-        return editor.validate(name, age, gender, weight, height, grace, average);
+        return editor.validate(name, age, gender, weight, height, grace, average, threshold);
     }
     int save(GuestEditor &editor) const
     {
-        return editor.save(name, age, gender, weight, height, grace, average);
+        return editor.save(name, age, gender, weight, height, grace, average, threshold);
     }
 };
 
@@ -99,6 +100,15 @@ private slots:
         QTest::newRow("average fraction") << "average" << QVariant("12,5") << int(GuestEditor::AvgBeerInvalid);
         QTest::newRow("average text") << "average" << QVariant("x") << int(GuestEditor::AvgBeerInvalid);
         QTest::newRow("average empty") << "average" << QVariant("") << int(GuestEditor::AvgBeerInvalid);
+
+        QTest::newRow("threshold -0.1") << "threshold" << QVariant("-0,1") << int(GuestEditor::SobrietyInvalid);
+        QTest::newRow("threshold 0") << "threshold" << QVariant("0") << ok;
+        QTest::newRow("threshold comma") << "threshold" << QVariant("0,5") << ok;
+        QTest::newRow("threshold point") << "threshold" << QVariant("0.5") << ok;
+        QTest::newRow("threshold 1") << "threshold" << QVariant("1") << ok;
+        QTest::newRow("threshold 1.1") << "threshold" << QVariant("1,1") << int(GuestEditor::SobrietyInvalid);
+        QTest::newRow("threshold text") << "threshold" << QVariant("sober") << int(GuestEditor::SobrietyInvalid);
+        QTest::newRow("threshold empty") << "threshold" << QVariant("") << int(GuestEditor::SobrietyInvalid);
     }
 
     void validate()
@@ -118,8 +128,10 @@ private slots:
             values.height = value;
         else if (field == QLatin1String("grace"))
             values.grace = value;
-        else
+        else if (field == QLatin1String("average"))
             values.average = value;
+        else
+            values.threshold = value;
 
         Database database(m_path);
         QVERIFY(database.open());
@@ -150,8 +162,9 @@ private slots:
         GuestEditor editor(&database);
         const int all = GuestEditor::NameInvalid | GuestEditor::AgeInvalid | GuestEditor::GenderInvalid
                         | GuestEditor::WeightInvalid | GuestEditor::HeightInvalid | GuestEditor::BeerGraceInvalid
-                        | GuestEditor::AvgBeerInvalid;
-        QCOMPARE(editor.validate(QString(), QVariant("x"), 9, QVariant("y"), QVariant(""), QVariant(), QVariant("0")),
+                        | GuestEditor::AvgBeerInvalid | GuestEditor::SobrietyInvalid;
+        QCOMPARE(editor.validate(QString(), QVariant("x"), 9, QVariant("y"), QVariant(""), QVariant(), QVariant("0"),
+                                 QVariant("2")),
                  all);
     }
 
@@ -169,11 +182,13 @@ private slots:
         QCOMPARE(guest.value(QStringLiteral("heightCm")).toInt(), 180);
         QCOMPARE(guest.value(QStringLiteral("beerGraceMinutes")).toInt(), 10);
         QCOMPARE(guest.value(QStringLiteral("avgBeerMinutes")).toDouble(), 30.0);
+        QCOMPARE(guest.value(QStringLiteral("sobrietyThreshold")).toDouble(), 0.3);
         // The defaults themselves pass the check
         QCOMPARE(editor.validate(guest.value(QStringLiteral("name")).toString(), guest.value(QStringLiteral("age")),
                                  guest.value(QStringLiteral("gender")).toInt(), guest.value(QStringLiteral("weightKg")),
                                  guest.value(QStringLiteral("heightCm")), guest.value(QStringLiteral("beerGraceMinutes")),
-                                 guest.value(QStringLiteral("avgBeerMinutes"))),
+                                 guest.value(QStringLiteral("avgBeerMinutes")),
+                                 guest.value(QStringLiteral("sobrietyThreshold"))),
                  0);
     }
 
@@ -197,6 +212,7 @@ private slots:
         QCOMPARE(guest.value(QStringLiteral("heightCm")).toInt(), 168);
         QCOMPARE(guest.value(QStringLiteral("beerGraceMinutes")).toInt(), 15);
         QCOMPARE(guest.value(QStringLiteral("avgBeerMinutes")).toDouble(), 25.0);
+        QCOMPARE(guest.value(QStringLiteral("sobrietyThreshold")).toDouble(), 0.4);
     }
 
     void boundaryValuesAreStoredAsEntered()
@@ -211,6 +227,7 @@ private slots:
         values.height = QStringLiteral("140");
         values.grace = QStringLiteral("0");
         values.average = QStringLiteral("1000");
+        values.threshold = QStringLiteral("1");
         QCOMPARE(values.save(editor), 0);
 
         const QVariantMap guest = editor.guest();
@@ -219,6 +236,7 @@ private slots:
         QCOMPARE(guest.value(QStringLiteral("heightCm")).toInt(), 140);
         QCOMPARE(guest.value(QStringLiteral("beerGraceMinutes")).toInt(), 0);
         QCOMPARE(guest.value(QStringLiteral("avgBeerMinutes")).toDouble(), 1000.0);
+        QCOMPARE(guest.value(QStringLiteral("sobrietyThreshold")).toDouble(), 1.0);
     }
 
     void invalidValuesAreReplacedByTheirDefaults()
@@ -236,9 +254,10 @@ private slots:
         values.height = QStringLiteral("");
         values.grace = QStringLiteral("1001");
         values.average = QStringLiteral("0");
+        values.threshold = QStringLiteral("1,5");
         const int all = GuestEditor::NameInvalid | GuestEditor::AgeInvalid | GuestEditor::GenderInvalid
                         | GuestEditor::WeightInvalid | GuestEditor::HeightInvalid | GuestEditor::BeerGraceInvalid
-                        | GuestEditor::AvgBeerInvalid;
+                        | GuestEditor::AvgBeerInvalid | GuestEditor::SobrietyInvalid;
         QCOMPARE(values.save(editor), all);
         QCOMPARE(changed.size(), 1);
 
@@ -250,12 +269,14 @@ private slots:
         QCOMPARE(guest.value(QStringLiteral("heightCm")).toInt(), 180);
         QCOMPARE(guest.value(QStringLiteral("beerGraceMinutes")).toInt(), 10);
         QCOMPARE(guest.value(QStringLiteral("avgBeerMinutes")).toDouble(), 30.0);
+        QCOMPARE(guest.value(QStringLiteral("sobrietyThreshold")).toDouble(), 0.3);
 
         // Saving what the dialog now shows changes nothing and reports nothing replaced (the dialog then closes)
         QCOMPARE(editor.save(guest.value(QStringLiteral("name")).toString(), guest.value(QStringLiteral("age")),
                              guest.value(QStringLiteral("gender")).toInt(), guest.value(QStringLiteral("weightKg")),
                              guest.value(QStringLiteral("heightCm")), guest.value(QStringLiteral("beerGraceMinutes")),
-                             guest.value(QStringLiteral("avgBeerMinutes"))),
+                             guest.value(QStringLiteral("avgBeerMinutes")),
+                             guest.value(QStringLiteral("sobrietyThreshold"))),
                  0);
     }
 
@@ -430,7 +451,8 @@ private:
             QVERIFY(raw.open());
             QSqlQuery query(raw);
             for (const QString &column : {QStringLiteral("height_cm"), QStringLiteral("avg_beer_minutes"),
-                                          QStringLiteral("avg_edited_at"), QStringLiteral("beer_grace_minutes")}) {
+                                          QStringLiteral("avg_edited_at"), QStringLiteral("beer_grace_minutes"),
+                                          QStringLiteral("sobriety_threshold")}) {
                 QVERIFY2(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN %1").arg(column)),
                          qPrintable(query.lastError().text()));
             }
@@ -464,6 +486,7 @@ private slots:
         QCOMPARE(guest->beerGraceMinutes, 10);
         QCOMPARE(guest->avgBeerMinutes, 30.0);
         QVERIFY(!guest->avgEditedAt);
+        QCOMPARE(guest->sobrietyThreshold, 0.3);
     }
 
     void migrationFromVersion4MapsTheOldGendersAndRanges_data()

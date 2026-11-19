@@ -1724,13 +1724,15 @@ private slots:
                 return;
             checkId = db.currentCheck()->id;
         }
-        // Back to the schema of the previous release: no beer_record table, version 5
+        // Back to the schema of the previous release: no beer_record table and no sobriety threshold (version 7),
+        // version 5
         {
             QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
             raw.setDatabaseName(m_path);
             QVERIFY(raw.open());
             QSqlQuery query(raw);
             QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN sobriety_threshold")));
             QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 5")));
             raw.close();
         }

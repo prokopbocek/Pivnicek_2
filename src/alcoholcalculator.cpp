@@ -14,7 +14,8 @@ constexpr double ethanolDensity = 0.8; // g/ml
 }
 
 AlcoholCalculator::Result AlcoholCalculator::calculate(Gender gender, int age, double weightKg, double heightCm,
-                                                       double volumeMl, double alcoholPercent, double hoursSinceStart)
+                                                       double volumeMl, double alcoholPercent, double hoursSinceStart,
+                                                       double soberThreshold)
 {
     Result result;
     result.alcoholGrams = volumeMl * (alcoholPercent / 100.0) * ethanolDensity;
@@ -34,7 +35,8 @@ AlcoholCalculator::Result AlcoholCalculator::calculate(Gender gender, int age, d
     }
 
     result.concentration = std::max(0.0, result.alcoholGrams / (weightKg * r) - beta * hoursSinceStart);
-    result.hoursToSober = result.concentration > 0 ? result.concentration / beta : 0.0;
+    // Sober = at (or below) the sobriety threshold, not necessarily at 0 (SPEC.MD 3.19)
+    result.hoursToSober = std::max(0.0, (result.concentration - soberThreshold) / beta);
     return result;
 }
 
@@ -72,7 +74,7 @@ AlcoholCalculator::Result AlcoholCalculator::estimate(const Guest &guest, double
         ? static_cast<double>(recordTimes.size()) * beerVolumeMl
         : consumedVolumeMl(recordTimes, beerVolumeMl, averageMinutes, nowMs);
     return calculate(fromGuestGender(guest.gender), guest.age, guest.weightKg, guest.heightCm, volume,
-                     beerAlcoholPercent, hoursSinceStart);
+                     beerAlcoholPercent, hoursSinceStart, guest.sobrietyThreshold);
 }
 
 AlcoholCalculator::Gender AlcoholCalculator::fromGuestGender(Guest::Gender gender)

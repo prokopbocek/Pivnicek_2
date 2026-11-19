@@ -309,7 +309,9 @@ These were found while turning the free licence into rules; they are included in
 Sections 3.1–3.6 describe the application as it is after milestones 9–13 (Phase 1 behaviour plus the changes of the
 Phase 2 document); sections 3.7–3.9 describe the guest / session / beer check functionality of milestones 14–19.
 Sections 3.11–3.16 describe the changes of **Phase 3** (milestones 21–30, done); section 3.17 the **Phase 3 follow-up**
-(milestones 31–35, planned), which also amends 3.3, 3.5, 3.14, 3.15 and 3.16 (notes **[Phase 3 follow-up]**); where they change something in
+(milestones 31–35, planned), which also amends 3.3, 3.5, 3.14, 3.15 and 3.16 (notes **[Phase 3 follow-up]**); section 3.18 the
+**Phase 3 UI tweaks** (milestone 35a) and section 3.19 the **sobriety threshold and the category toolbar** (milestone 35b), which
+amend 3.1–3.3, 3.10, 3.13 and 3.15; where they change something in
 3.1–3.10, the older text carries a note **[Phase 3: …]**.
 Changes to the behaviour implemented in milestones 0–8 are marked **[changed]**, new functionality **[new]**.
 
@@ -362,6 +364,8 @@ selection) the **large variant precedes the small variant** of the same name (3.
 - The **menu configuration screen** lists all items of the menu (sorted by category, then by name, with the
   category icon). Its title and its entry in the main menu are simply **"Menu"** – the same word in Czech and in
   English – with the standard edit (pencil) icon **[changed: was "Menu Configuration" / "Nastavení nabídky"]**.
+  **[Phase 3 sobriety threshold, 3.19: the screen has the same horizontal category toolbar as the item configuration
+  dialog, and the list shows only the items of the selected category.]**
 - **Add** an item (the "+" button **below the list, always visible, not part of the scrolling area** [Phase 3 UI tweaks, 3.18]), **edit** an item (tap on it), **delete** an item (button
   in the item configuration dialog, with a confirmation). Validation messages are localized.
 - A **"Go to check"** button (Czech: "Přejít na účet") at the bottom of the screen navigates to the check screen
@@ -383,6 +387,8 @@ The check screen shows the current check. For a **standard check** (the only typ
   the items of the menu**; the chosen item is appended to the check as a **new entry with counter 0 [changed: was 1]**.
   **[Phase 3 follow-up, 3.17 / milestone 34: the new entry starts with counter 1 again; "−" on 1 gives 0, "−" on 0 removes the entry.
   This reverses question Q5.]**
+  **[Phase 3 sobriety threshold, 3.19: the dialog has the category toolbar of the menu configuration screen and shows
+  only the items of the selected category.]**
   The same item can be on the check several times (each choice adds another, independent entry).
 - **"−" decrements the counter; pressing "−" on an entry with counter 0 removes the entry from the check
   [changed: was "stops at 0, button disabled"]**; question Q7 (confirmation?).
@@ -630,6 +636,15 @@ Existing beer checks (Phase 2) have a `beer_count` but no records; they get none
 (`continuous` default / `immediate`; already read and written by `AppSettings`) and `notifications` (`on` default / `off`, milestone 32).
 A missing or unknown value is the default.
 
+**Phase 3 sobriety threshold** *(milestone 35b)*:
+
+```sql
+-- version 7 (milestone 35b): the sobriety threshold of the guest (3.13, 3.15, 3.19). The literal is the default of
+-- Guest::defaultSobrietyThreshold at the time of this migration.
+ALTER TABLE guest ADD COLUMN sobriety_threshold REAL;
+UPDATE guest SET sobriety_threshold = 0.3;    -- every existing guest gets the default
+```
+
 ### 3.11 Sessions: empty sessions, selection mode, item order [new, Phase 3]
 
 Requirements from `Docs/3.0_Pivnicek_phase_3.txt`, "Changes to current behavior". The numbers of the questions that
@@ -704,6 +719,7 @@ The guest dialog (3.9) is **pre-filled** and gets new fields. The fields, defaul
 | **Height** *(new)* | 180 cm | 140 – 220 cm | whole number |
 | **Beer grace period** *(new)* | 10 minutes | 0 – 1000 minutes | whole number (3.16); 0 = one reminder only |
 | **Average beer consumption time** *(new)* | 30 minutes | 1 – 1000 minutes | whole number; it shows the **current** value, which is calculated from the beer records (3.14); typing a different value **overrides** it and starts the calculation from the beginning |
+| **Sobriety threshold** *(new, milestone 35b)* | 0.3 ‰ | 0 – 1 ‰ | decimal (comma and point); the sober time estimate counts toward it (3.15, 3.19) |
 
 - **A value that does not pass the check when the dialog is confirmed is replaced by its default** (an empty or
   non-numeric field counts as not passing; there is no error text and no blocking). The dialog then stays open and shows the
@@ -834,6 +850,9 @@ is 0)*
   and time. When the concentration is 0 it shows "Sober" / "Střízlivý" in both states. The choice of the view is not stored.
   **[Phase 3 follow-up: the label above the value says which view it is: "Sober at" / "Střízlivý v" for the date and time,
   "Sober in" / "Střízlivý za" for the remaining time, 3.17.]**
+  **[Phase 3 sobriety threshold, 3.19: the estimate counts toward the sobriety threshold of the guest (3.13):
+  `hoursToSober = max(0, (concentration − threshold) / β)`, so "Sober" / "Střízlivý" is shown as soon as the concentration
+  is at or below the threshold. The displayed concentration is not affected.]**
 - **Limits of the model** (Q24): the newest beer is consumed evenly over the average time (the older ones count in full), and the elimination is counted from
   the first beer, so a long break followed by new beers is still underestimated. The estimate is a rough calculation,
   **not a measurement and not a statement that driving is safe**; the About screen (3.6) gets a sentence saying so
@@ -938,6 +957,27 @@ Requirements from `Docs/3.3_pivnicek_phase_3_UI_tweaks.txt` (milestone 35a):
    else is pre-filled. Switching the category of a new item changes the two values only when they still hold the defaults of the previous category
    (`MenuItemModel::itemDefaults(category)`, `MenuItemData::forNewItem()`). The values of an edited item are never touched.
 
+### 3.19 Sobriety threshold and the category toolbar [new, Phase 3 sobriety threshold]
+
+Requirements from `Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt` (milestone 35b). The decisions that interpret them are
+the questions Q33–Q35 (6.5, **proposed and implemented, awaiting the author's confirmation**).
+
+1. **Sobriety threshold** *(Czech: práh střízlivosti)*. A new field of the guest dialog (3.13): the alcohol concentration
+   in **per mille** that counts as sober, default **0.3**, minimum **0**, maximum **1**, a decimal (comma and point are
+   accepted; the replace-by-default rule of 3.13 applies). It is stored per guest (`guest.sobriety_threshold`, migration 7,
+   3.10). The **sober time estimate** (3.15) is calculated **toward this value**: the time until the concentration falls to
+   the threshold, `hoursToSober = max(0, (concentration − threshold) / β)`; at or below the threshold the guest counts as
+   sober ("Sober" / "Střízlivý"). The **alcohol concentration display stays as it is** (the real value, not reduced by the
+   threshold; Q33).
+2. **Category toolbar of the menu configuration screen.** The menu configuration screen (3.2) gets the **same horizontal
+   toolbar with the 3 categories as the item configuration dialog** (one shared component, `CategoryBar`); the list shows
+   **only the items of the selected category** (keeping the order of 3.11 point 4). The screen opens with *Beer* selected;
+   the "+" button adds a new item **of the selected category** (the item configuration dialog opens with it pre-selected,
+   so the volume and alcohol defaults of 3.1 follow it; Q34). The empty-list hint names the category.
+3. **The same mechanism in the "add item" dialog of the standard check** (the item picker, 3.3): the toolbar above the
+   list filters the choice. The selected category is kept while the application runs and is not stored (Q35).
+4. **The beer check stays as it is**: the beer selection (3.8) offers only beers and gets no toolbar.
+
 ## 4. Architecture
 
 Files that exist today are listed plainly; planned files carry the number of the milestone that creates them.
@@ -963,6 +1003,7 @@ Pivnicek_2/
 │  ├─ database.{h,cpp}       # connection, schema, migrations (v3), guests, sessions, checks, entries
 │  ├─ item.{h,cpp}           # ItemCategory, item / entry data, validation
 │  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
+│  ├─ menucategorymodel.{h,cpp}  # [35b] the items of one category: the filter of the category toolbar (3.19)
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
 │  ├─ menuseeder.{h,cpp}     # [11, done] the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # [12, done] theme and language settings, persisted
@@ -988,6 +1029,7 @@ Pivnicek_2/
 │  ├─ MenuConfigurationScreen.qml   # (was MenuConfigPage)
 │  ├─ ItemConfigurationDialog.qml   # (was ItemEditForm)
 │  ├─ ItemPickerDialog.qml, ItemSummary.qml, ConfirmDialog.qml, DialogButton.qml, AddButton.qml
+│  ├─ CategoryBar.qml        # [35b] the shared toolbar with the 3 categories (3.19)
 │  ├─ Icons.qml, Style.qml
 │  ├─ SettingsScreen.qml     # [12]
 │  ├─ AboutScreen.qml        # [13, done]
@@ -1008,7 +1050,8 @@ Pivnicek_2/
 └─ tests/                    # Qt Test (desktop toolset only): tst_item, tst_numberformat, tst_database,
                              # tst_menuitemmodel, tst_checkmodel, tst_translations, tst_licensing; planned:
                              # tst_menuseeder [11, done], tst_settings [12, done], tst_aboutinfo [13, done], tst_session [14, done], tst_guest [16, done], tst_swiperecogniser [18, done], tst_beermarks [18, done];
-                             # Phase 3: tst_location [23], tst_beerrecord [26], tst_beerfill [27], tst_alcohol [28], tst_reminders [29]; Phase 3 follow-up: tst_alcohol / tst_settings / tst_checkmodel / tst_session / tst_beerrecord extended [31–34]
+                             # Phase 3: tst_location [23], tst_beerrecord [26], tst_beerfill [27], tst_alcohol [28], tst_reminders [29]; Phase 3 follow-up: tst_alcohol / tst_settings / tst_checkmodel / tst_session / tst_beerrecord extended [31–34];
+                             # Phase 3 sobriety threshold: tst_guest / tst_alcohol / tst_menuitemmodel extended [35b]
 ```
 
 ## 5. Milestones
@@ -2196,6 +2239,33 @@ real-phone check of milestone 36.
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
 - **Verified:** desktop tests 20/20; no new `qmllint` warning (the eight old *unqualified access* warnings of the two QML files remain: seven now); Debug x86_64 package on the emulator: the menu screen with the fixed "+", the new item dialog with an empty name, 500 / 5 for a beer and 40 / 40 after the switch to Drinks. *Not verified on the emulator:* the locations screen, the foam at the individual levels, a list long enough to scroll.
 
+### Milestone 35b – Sobriety threshold and category toolbar (`Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt`) *(done)*
+
+Goal: 3.19 (and the notes in 3.2, 3.3, 3.10, 3.13 and 3.15; questions Q33–Q35 of 6.5 are **proposed, awaiting the author's
+confirmation**). It comes before the release (milestone 36), which stays the last one.
+
+- The guest dialog gets the **Sobriety threshold** field (‰, default 0.3, range 0–1, decimal); migration **7** adds
+  `guest.sobriety_threshold`; the sober time estimate counts toward the threshold (`AlcoholCalculator::calculate` gets a
+  `soberThreshold` parameter, default 0; `estimate()` passes the guest's value). The concentration display is unchanged;
+  the beer check screen needs no QML change (`soberAt` equals *now* at or below the threshold, which already shows "Sober").
+- The category toolbar of the item configuration dialog becomes the shared **`CategoryBar.qml`**; the menu configuration
+  screen and the item picker of the standard check filter their lists with it through **`MenuCategoryModel`** (a
+  `QSortFilterProxyModel` over `MenuItemModel`, created in QML). The "+" of the menu screen passes the selected category to
+  the new-item dialog. The beer selection of the beer check is untouched.
+
+**Tests:** `tst_guest` (the field, the validation rows, migration 4→7), `tst_alcohol` (`theSoberTimeCountsTowardTheSobrietyThreshold`,
+`aConcentrationAtOrBelowTheThresholdIsSober`, `theEstimateUsesTheThresholdOfTheGuest`), `tst_menuitemmodel`
+(`categoryModelShowsOnlyTheSelectedCategory`, `categoryModelFollowsTheSourceModel`); the downgrade fixtures of `tst_guest`,
+`tst_location` and `tst_session` drop the new column.
+
+**Acceptance:** 3.19 verified on the emulator; what needs a real phone stays listed for milestone 36.
+
+*Implementation Notes:*
+- **Files:** `src/guest.h`, `src/database.cpp` (migration 6→7, the guest columns), `src/guesteditor.{h,cpp}` (`SobrietyInvalid` = 128, the eighth parameter), `src/alcoholcalculator.{h,cpp}`, `qml/GuestDialog.qml` (the `thresholdField`); new `src/menucategorymodel.{h,cpp}` and `qml/CategoryBar.qml`; `qml/ItemConfigurationDialog.qml`, `qml/MenuConfigurationScreen.qml`, `qml/ItemPickerDialog.qml`, `qml/Main.qml` (`openItemConfiguration(itemId, category)`); `translations/pivnicek_{cs,en}.ts` (6 new texts).
+- **`CMakeLists.txt`:** `src/menucategorymodel.{h,cpp}` in `PIVNICEK_CORE_SOURCES`, `qml/CategoryBar.qml` in `QML_FILES`.
+- **New `QML_ELEMENT` types:** `MenuCategoryModel` (creatable from QML, properties `menuItemModel`, `category`, `count`).
+- **Verified:** desktop tests 20/20; `all_qmllint`: no new warning (3 of the old 7 remain in `MenuConfigurationScreen.qml`; the 4 of `ItemConfigurationDialog.qml` disappeared with the toolbar extraction); the Debug x86_64 APK builds. *Not verified on the emulator:* the whole of 3.19 (the toolbar on both screens, the threshold field, the earlier sober time).
+
 ### Milestone 36 – Release for real phones (arm64-v8a) *(the former milestone 20; the last milestone: the publication of the application)*
 
 The release contains the whole of Phase 3 and of its follow-up (section 3, including 3.11–3.17); it is made after milestone 35.
@@ -2290,6 +2360,17 @@ minimum grace period of 0, which also changed the document); they are now decisi
 | Q30 | What does *Immediate* alcohol metering change exactly? | Only the consumed volume: every beer counts in full at once (`n × volume`); the elimination from the first beer, the glass and the average consumption time stay. Applied at once when the setting changes; stored under `alcoholMetering` (`continuous` / `immediate`); default *Continuous*. | 31 |
 | Q31 | The history: "if the date changes during the session, the date also becomes bold", and which texts for the sober estimate? | The date is bold on every row whose date differs from the previous (older) row, never on the oldest row. The sober estimate: "Sober at" / "Střízlivý v" (date and time) and "Sober in" / "Střízlivý za" (remaining time); the remaining time as `HH:MM`, rounded up. | 33 |
 | Q32 | The total of the beer check: when is it shown, what does it contain, which font? | Shown when the price is greater than 0 and at least one beer is counted: `price × count`, locale number, up to 2 decimals, **no currency** (the item price has none). A bundled handwriting font under the SIL OFL (the licence and the notice are added to `LICENSES/`, the notices and the About screen). The double underline is drawn by hand-like lines. It reverses the "no totals" decision of 6.1 rule 7 **for the beer check only**. | 34 |
+
+### 6.5 Questions of the sobriety threshold and the category toolbar (proposed with milestone 35b)
+
+`Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt` is silent in the places below. **The proposals were implemented by
+milestone 35b and await the author's confirmation.**
+
+| # | Question | Decision (proposed, implemented) | Needed by |
+|---|----------|----------------------------------------|-----------|
+| Q33 | "The sobriety estimate is calculated towards this value": does the threshold also change the displayed concentration or when "Sober" is shown? | Only the sober time estimate: `hoursToSober = max(0, (concentration − threshold) / β)`. The concentration shows the real value (the document: "the alcohol volume in blood will stay as it is now"). "Sober" / "Střízlivý" is shown as soon as the concentration is at or below the threshold. The field is a decimal like the weight (comma and point); a value outside 0–1 is replaced by the default 0.3 (the rule of 3.13). | 35b |
+| Q34 | Which category does the menu configuration screen start with, and what does "+" add while a category is selected? | *Beer* (the first category, as in a new item). "+" opens the new-item dialog with the selected category pre-selected; the volume and alcohol defaults follow it (3.1). An item whose category is changed leaves the filtered list when it is saved. | 35b |
+| Q35 | Does the item picker of the standard check remember the selected category? | While the application runs, yes (it is one dialog); it is not stored. The menu configuration screen starts at *Beer* every time it is opened. | 35b |
 
 ## 7. Out of scope (for now)
 
