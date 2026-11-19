@@ -1,0 +1,6 @@
+- a new field on guest configuration screen called "Sobriety Threshold" (Práh støízlivosti). It will be in per mille units. Default is 0.3, minimum 0, maximum 1
+    - the sobriety estimate on beer check screen will be calculated towards this value
+    - the alcohol volume in blood will stay as it is now
+- I would like the menu configuration screen to have same horizontal toolbar as new item configuration screen with the 3 categories. Content will be filtered by selected category
+    - same mechanism will be used in "add item" functionality on standard check
+    - beer check will stay as is because you can only choose beer
