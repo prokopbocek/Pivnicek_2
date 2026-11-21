@@ -147,6 +147,31 @@ if ($isAndroid) {
         if (-not $env:QT_ANDROID_KEYSTORE_KEY_PASS) { $env:QT_ANDROID_KEYSTORE_KEY_PASS = $env:QT_ANDROID_KEYSTORE_STORE_PASS }
         $env:QT_ANDROID_KEYSTORE_PATH = $KeystorePath
         $env:QT_ANDROID_KEYSTORE_ALIAS = $KeyAlias
+
+        # Fail fast: a wrong password or alias would otherwise surface only after the whole build, in apksigner.
+        # (the password is passed to keytool through the environment, never on the command line)
+        $keytool = Join-Path $JavaHome 'bin\keytool.exe'
+        Assert-Path $keytool 'keytool' 'JavaHome'
+        if (-not $DryRun) {
+            $previousPreference = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'   # keytool warnings on stderr must not become terminating errors
+            $keytoolOutput = & $keytool -list -keystore $KeystorePath -storepass:env QT_ANDROID_KEYSTORE_STORE_PASS 2>&1 | ForEach-Object { "$_" }
+            $keytoolExit = $LASTEXITCODE
+            $ErrorActionPreference = $previousPreference
+            if ($keytoolExit -ne 0) {
+                throw "Cannot open keystore $KeystorePath (wrong password?): $($keytoolOutput -join ' ')"
+            }
+            $entries = @($keytoolOutput | ForEach-Object {
+                if ($_ -match '^(?<alias>.+?), .+, (?<type>PrivateKeyEntry|trustedCertEntry|SecretKeyEntry)\b') {
+                    [pscustomobject]@{ Alias = $Matches.alias; Type = $Matches.type }
+                }
+            })
+            $keyEntries = @($entries | Where-Object Type -eq 'PrivateKeyEntry')
+            if (-not ($keyEntries | Where-Object { $_.Alias -ieq $KeyAlias })) {
+                $found = if ($entries) { ($entries | ForEach-Object { "$($_.Alias) ($($_.Type))" }) -join ', ' } else { '(none)' }
+                throw "Keystore $KeystorePath has no private key with alias '$KeyAlias' (-KeyAlias). Entries found: $found"
+            }
+        }
     }
 }
 else {
