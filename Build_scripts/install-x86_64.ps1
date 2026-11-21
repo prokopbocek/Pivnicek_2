@@ -14,15 +14,15 @@
     use -Serial to choose one.
 
 .EXAMPLE
-    .\install-x86_64.ps1
+    .\Build_scripts\install-x86_64.ps1
     Reinstall the Debug build and keep the data.
 
 .EXAMPLE
-    .\install-x86_64.ps1 -Clean
+    .\Build_scripts\install-x86_64.ps1 -Clean
     Uninstall first (this deletes the data of the application), then install.
 
 .EXAMPLE
-    .\install-x86_64.ps1 -AndroidSdk D:\Android\Sdk -Serial emulator-5556
+    .\Build_scripts\install-x86_64.ps1 -AndroidSdk D:\Android\Sdk -Serial emulator-5556
 #>
 [CmdletBinding()]
 param(
@@ -52,10 +52,11 @@ if (-not (Test-Path $AdbExe)) {
 
 # ($PSScriptRoot is not reliable inside the param() block, so the default is resolved here)
 if (-not $Apk) {
-    $apkDir = Join-Path $PSScriptRoot "bin\$Configuration-android_x86_64"
+    $projectRoot = Split-Path $PSScriptRoot -Parent
+    $apkDir = Join-Path $projectRoot "bin\$Configuration-android_x86_64"
     $found = @(Get-ChildItem $apkDir -Filter '*.apk' -ErrorAction SilentlyContinue)
     if ($found.Count -eq 0) {
-        throw "No .apk found in $apkDir. Build it first: .\build-x86_64.ps1 -Configuration $Configuration"
+        throw "No .apk found in $apkDir. Build it first: .\Build_scripts\build-x86_64.ps1 -Configuration $Configuration"
     }
     $Apk = $found[0].FullName
 }

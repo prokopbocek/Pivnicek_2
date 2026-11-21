@@ -15,24 +15,24 @@
     All tool locations are parameters; the defaults match the development machine.
 
 .EXAMPLE
-    .\build.ps1
+    .\Build_scripts\build.ps1
     Debug build for the emulator (android_x86_64) -> bin\Debug-android_x86_64
 
 .EXAMPLE
-    .\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab
+    .\Build_scripts\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab
     Release APK + AAB for real phones -> bin\Release-android_arm64_v8a (unsigned)
 
 .EXAMPLE
-    .\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -KeystorePath D:\keys\pivnicek-release.jks -KeyAlias pivnicek -CheckLicenses
+    .\Build_scripts\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -KeystorePath D:\keys\pivnicek-release.jks -KeyAlias pivnicek -CheckLicenses
     Signed release APK + AAB (the keystore stays outside the repository; the passwords are asked for, or taken from
     QT_ANDROID_KEYSTORE_STORE_PASS / QT_ANDROID_KEYSTORE_KEY_PASS) and the licence audit of the result
 
 .EXAMPLE
-    .\build.ps1 -Toolset mingw_64 -Test
+    .\Build_scripts\build.ps1 -Toolset mingw_64 -Test
     Desktop build of the app and the unit tests, then runs the tests (ctest).
 
 .EXAMPLE
-    .\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk -JavaHome 'C:\Java\jdk-17'
+    .\Build_scripts\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk -JavaHome 'C:\Java\jdk-17'
     Build with tools in non-default locations.
 #>
 [CmdletBinding()]
@@ -43,7 +43,7 @@ param(
     # Qt kit directory name, e.g. android_x86_64, android_arm64_v8a, mingw_64
     [string]$Toolset = 'android_x86_64',
 
-    # Project root; defaults to the folder of this script
+    # Project root; defaults to the parent of this script's folder
     [string]$SourceDir,
 
     [string]$QtRoot = 'C:\Qt',
@@ -84,7 +84,7 @@ $ErrorActionPreference = 'Stop'
 $isAndroid = $Toolset -like 'android_*'
 $name = "$Configuration-$Toolset"
 # ($PSScriptRoot is not reliable inside the param() block, so the default is resolved here)
-if (-not $SourceDir) { $SourceDir = $PSScriptRoot }
+if (-not $SourceDir) { $SourceDir = Split-Path $PSScriptRoot -Parent }
 $SourceDir = (Resolve-Path $SourceDir).Path
 $buildDir = Join-Path $SourceDir "tmp\$name"
 $binDir = Join-Path $SourceDir "bin\$name"

@@ -11,8 +11,8 @@
     Result: bin/<Configuration>-android_x86_64
 
 .EXAMPLE
-    .\build-x86_64.ps1
-    .\build-x86_64.ps1 -Configuration Release -Clean
+    .\Build_scripts\build-x86_64.ps1
+    .\Build_scripts\build-x86_64.ps1 -Configuration Release -Clean
 #>
 & (Join-Path $PSScriptRoot 'build.ps1') -Toolset android_x86_64 @args
 exit $LASTEXITCODE

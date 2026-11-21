@@ -81,12 +81,12 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
 - `<Configuration>` is `Debug` or `Release`; `<Toolset>` is the Qt kit directory name, e.g. `android_x86_64`,
   `android_arm64_v8a` or `mingw_64`. Examples: `tmp/Debug-android_x86_64`, `bin/Release-android_arm64_v8a`.
 - `tmp/` and `bin/` are in `.gitignore`.
-- **`build.ps1`** (PowerShell, in the repository root) configures, builds and packages the project with CMake + Ninja
+- **`Build_scripts/build.ps1`** (PowerShell) configures, builds and packages the project with CMake + Ninja
   and copies the results to `bin/`. All tool locations are parameters whose defaults match the development
   machine: `-QtRoot`, `-QtVersion`, `-QtHostToolset`, `-CMakeExe`, `-NinjaExe`, `-MinGwRoot`, `-AndroidSdk`,
   `-AndroidNdk`, `-JavaHome`. Other switches: `-Configuration`, `-Toolset`, `-Aab`, `-Test`, `-Clean`, `-DryRun`.
   `-Test` (desktop toolsets only) runs the unit tests with ctest after the build:
-  `.\build.ps1 -Toolset mingw_64 -Test`.
+  `.\Build_scripts\build.ps1 -Toolset mingw_64 -Test`.
   The script validates that the tools exist and reports which parameter to change if not.
 - **Wrapper scripts** `build-x86_64.ps1` (emulator) and `build-arm64.ps1` (real phones) call `build.ps1` with the
   matching `-Toolset` and pass all other arguments through unchanged.
@@ -94,18 +94,18 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   emulator with `adb install -r` (the data of the app is kept; `-Clean` uninstalls first, which deletes the data).
   `run-x86_64.ps1` starts the app (`-Restart` stops it first, `-Logcat` shows its log). Both find the emulator
   automatically (`-Serial` to choose one), take `-AndroidSdk` / `-AdbExe`, and support `-DryRun`.
-  Typical cycle: `.\build-x86_64.ps1; .\install-x86_64.ps1; .\run-x86_64.ps1 -Restart`.
+  Typical cycle: `.\Build_scripts\build-x86_64.ps1; .\Build_scripts\install-x86_64.ps1; .\Build_scripts\run-x86_64.ps1 -Restart`.
 
 ```powershell
-.\build.ps1                                                       # Debug, android_x86_64 (emulator)
-.\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab # Release APK + AAB for real phones
-.\build-x86_64.ps1                                                # wrapper: Debug, emulator
-.\build-arm64.ps1 -Configuration Release -Aab                     # wrapper: Release APK + AAB for phones
-.\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk               # non-default tool locations
+.\Build_scripts\build.ps1                                                       # Debug, android_x86_64 (emulator)
+.\Build_scripts\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab # Release APK + AAB for real phones
+.\Build_scripts\build-x86_64.ps1                                                # wrapper: Debug, emulator
+.\Build_scripts\build-arm64.ps1 -Configuration Release -Aab                     # wrapper: Release APK + AAB for phones
+.\Build_scripts\build.ps1 -QtRoot D:\Qt -AndroidSdk D:\Android\Sdk               # non-default tool locations
 ```
 
 > Windows blocks unsigned scripts by default; run it as
-> `powershell -ExecutionPolicy Bypass -File .\build.ps1 ...` if the execution policy complains.
+> `powershell -ExecutionPolicy Bypass -File .\Build_scripts\build.ps1 ...` if the execution policy complains.
 
 ## 2. Cross-cutting requirements
 
@@ -274,7 +274,7 @@ section turns into rules. *(This is an engineering checklist, not legal advice.)
 
 - **Module allow-list test:** a unit test (`tst_licensing`) reads the `find_package(Qt6 … COMPONENTS …)` lists of
   all `CMakeLists.txt` files and fails when a component is not on the allow-list of rule 1.
-- **Package audit:** `build.ps1 -CheckLicenses` (and the release milestone) opens the built `.apk` / `.aab` and
+- **Package audit:** `.\Build_scripts\build.ps1 -CheckLicenses` (and the release milestone) opens the built `.apk` / `.aab` and
   fails when it contains a `libQt6*.so` that is not on the allow-list, or any `Quick3D` / `qmldbg` file.
   The audit is run on Release packages; it is also run once on a Debug package to show that it detects the
   problem (negative test).
@@ -986,8 +986,10 @@ Screens are renamed to the terminology of 2.4 in milestone 10.
 ```
 Pivnicek_2/
 ├─ CMakeLists.txt
-├─ build.ps1 / build-x86_64.ps1 / build-arm64.ps1        # build scripts (see 1.4)
-├─ install-x86_64.ps1 / run-x86_64.ps1                   # emulator scripts (see 1.4)
+├─ Build_scripts/           # build and emulator scripts (see 1.4)
+│  ├─ build.ps1 / build-x86_64.ps1 / build-arm64.ps1
+│  ├─ install-x86_64.ps1 / run-x86_64.ps1
+│  └─ build-and-sign-arm64.ps1
 ├─ SPEC.MD, COPYRIGHT
 ├─ Pivnicek_phase_2.txt      # the author's Phase 2 requirements (merged into this document; kept as the source)
 ├─ LICENSES/                 # [9, done; bundled into the application by 13] FREEWARE.txt, LGPL-3.0.txt, GPL-3.0.txt, THIRD_PARTY_NOTICES.txt
@@ -1071,11 +1073,11 @@ Each milestone ends in a working, committed state. Every milestone's acceptance 
 - Configure two kits: `Android x86_64` (emulator) and `Android arm64-v8a` (device).
 - Set Android package name `cz.prokopbocek.pivnicek2`, app label `Pivníček 2.0`, min/target SDK
   (min SDK per Qt 6.12 requirement, target = installed platform).
-- Make `build.ps1` (section 1.4) work with the real project for both Android toolsets.
+- Make `Build_scripts/build.ps1` (section 1.4) work with the real project for both Android toolsets.
 
 **Acceptance:** the empty app starts on `Medium_Phone_API_37.0` (x86_64), and an `arm64-v8a` debug APK builds
 successfully (it cannot run on the emulator, but must build and package). Both are produced by
-`build.ps1` into `bin/Debug-android_x86_64` and `bin/Debug-android_arm64_v8a`.
+`Build_scripts/build.ps1` into `bin/Debug-android_x86_64` and `bin/Debug-android_arm64_v8a`.
 
 ### Milestone 1 – Project skeleton, localization and conventions *(done)*
 
@@ -1118,7 +1120,7 @@ fails when the project path contains a space (this project lives in `Qt Projects
 - `CheckModel` exposes `addMenuItem(id)`, `increment(row)`, `decrement(row)` (stops at 0), `remove(row)`, `clear()`.
   A row is a snapshot of the item, so editing or deleting a configured item does not change the check.
 - Unit tests: `tests/tst_*.cpp`, built only for desktop toolsets. Run
-  `.\build.ps1 -Toolset mingw_64 -Test`; the details of each test are also written to `tmp/Debug-mingw_64/tst_*.log`.
+  `.\Build_scripts\build.ps1 -Toolset mingw_64 -Test`; the details of each test are also written to `tmp/Debug-mingw_64/tst_*.log`.
 
 ### Milestone 3 – Main screen (check) UI *(done)*
 
@@ -1344,7 +1346,7 @@ automatically (2.5).
   (qtbase, qtdeclarative, qtsvg) plus the LLVM libc++ notice. `COPYRIGHT` mentions the folder.
 - **Audit tools:** `tools/qt-module-allowlist.txt` (the list of rule 1 in machine-readable form);
   `tools/check-apk-libraries.ps1` (opens an `.apk` / `.aab`, lists `libQt6*.so`, fails on anything not on the
-  allow-list or on `Quick3D` / `qmldbg`, and on any permission); `build.ps1 -CheckLicenses` runs it on the package
+  allow-list or on `Quick3D` / `qmldbg`, and on any permission); `.\Build_scripts\build.ps1 -CheckLicenses` runs it on the package
   it has just built.
 - **Test `tst_licensing`:** the Qt components in all `CMakeLists.txt` files are on the allow-list; the allow-list
   check itself rejects `Charts`, `Quick3D`, `QuickTimeline`, `NetworkAuth`; the licence texts exist and are not empty.
@@ -1371,8 +1373,8 @@ when a forbidden component is added); the application still starts and works.
 - **Audit:** `tools/qt-module-allowlist.txt` has the line types `component`, `library`, `permission` and `deny` (a deny
   entry always wins); `tools/check-apk-libraries.ps1 -Package <.apk/.aab>` lists the libraries of the package (and, for
   an `.apk`, its permissions with `aapt2`) and fails on a library or a permission that is not allowed.
-  **`build.ps1 -CheckLicenses`** (Android toolsets) runs it on the packages that were just built:
-  `.\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -CheckLicenses`.
+  **`.\Build_scripts\build.ps1 -CheckLicenses`** (Android toolsets) runs it on the packages that were just built:
+  `.\Build_scripts\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -CheckLicenses`.
 - **`tests/tst_licensing.cpp`** (part of `ctest`): the Qt components of every `CMakeLists.txt` (`find_package`
   `COMPONENTS` and `Qt6::<name>` targets, also over several lines) are on the allow-list; no QML `import` and no C++
   `#include` names a denied module; the check rejects Charts, ChartsQml, Quick3D(+Utils, RuntimeRender),
@@ -1383,7 +1385,7 @@ when a forbidden component is added); the application still starts and works.
 - **Verified:** the Release packages for `arm64-v8a` (APK + AAB) and `x86_64` pass the audit; the Release `x86_64`
   APK (signed with the debug key for the test) installs and starts on the emulator with the previous data and
   requests no permission; all 7 desktop tests pass.
-- Note for running `build.ps1` from a shell that has no `PATHEXT` / `ComSpec` (e.g. some automation tools): Windows
+- Note for running `Build_scripts/build.ps1` from a shell that has no `PATHEXT` / `ComSpec` (e.g. some automation tools): Windows
   PowerShell then cannot start native programs and reports an empty exit code; set both variables.
 ### Milestone 10 – Terminology and the changed behaviour of the check screen *(done)*
 
@@ -1977,13 +1979,13 @@ minimized and with the screen off**, tapping one brings the application to the f
 after the third, a new beer cancels and restarts the series, the series is rescheduled after a process kill.
 *Not verifiable on the emulator:* the behaviour of a real phone in a long Doze (milestone 30 / a real phone).
 
-**Acceptance:** 3.16 verified; Release packages pass `build.ps1 -CheckLicenses` with the one new permission.
+**Acceptance:** 3.16 verified; Release packages pass `.\Build_scripts\build.ps1 -CheckLicenses` with the one new permission.
 
 *Implementation Notes:*
 - **Files:** `src/reminderschedule.{h,cpp}` (pure: `dueTime()`, `dueCount()`, `pendingTimes()`, grace 0 → one notification), `src/notifier.{h,cpp}` (JNI; `schedule()`, `cancel()`, `requestPermission()`), `android/src/cz/prokopbocek/pivnicek2/ReminderReceiver.java` (alarms, channel "Reminders", notification, tap → launcher intent, permission request), `android/AndroidManifest.xml` (`POST_NOTIFICATIONS`, the receiver), `src/sessioncontroller.{h,cpp}` (`rescheduleReminders()` at every beer, beer taken back, guest edit, language change, session start / end and application start), `src/main.cpp`, `src/localization.{h,cpp}` (`languageApplied`), `qml/AboutScreen.qml`, `tools/qt-module-allowlist.txt`, `tests/tst_reminders.cpp`, `tests/tst_licensing.cpp`, `tests/tst_session.cpp`, `translations/*.ts`.
 - **`CMakeLists.txt`:** `src/reminderschedule.{h,cpp}`, `src/notifier.{h,cpp}`; `tests/CMakeLists.txt`: `tst_reminders`. New `QML_ELEMENT` type: `Notifier` (`QML_SINGLETON`).
 - **Verified:** all 20 desktop tests pass. On the emulator (Debug x86_64, API 37) with an average of 1 minute and a grace period of 1 minute: the permission dialog appears at the first beer, three alarms are scheduled (`Scheduled 3 reminder(s)`, the alarms are listed by `dumpsys alarm` as `RTC_WAKEUP … .ReminderReceiver`), the receiver posted a notification while the application was in the background (the channel `reminders` exists with a notification time equal to the alarm). *Not verified:* tapping the notification, the screen off, the pause after the third notification, a process kill with reminders pending (another process kept reinstalling the application on the same emulator during the test).
-- **Found when the author's test failed:** the `bin/Debug-android_x86_64` package that was tested had been built **before** the milestone (it contained neither the receiver nor `POST_NOTIFICATIONS`): the build of the interrupted session never finished. The package was rebuilt and the notifications work in it. After every milestone the package in `bin/` must be rebuilt (`build-x86_64.ps1`) before it is tested.
+- **Found when the author's test failed:** the `bin/Debug-android_x86_64` package that was tested had been built **before** the milestone (it contained neither the receiver nor `POST_NOTIFICATIONS`): the build of the interrupted session never finished. The package was rebuilt and the notifications work in it. After every milestone the package in `bin/` must be rebuilt (`Build_scripts/build-x86_64.ps1`) before it is tested.
 
 ### Milestone 29a – Polish from the author's test (`Docs/3.1_pivnicek_phase_3_polish.txt`) *(done)*
 
@@ -2129,7 +2131,7 @@ any other permission. Emulator (the notifications are only judged on a package b
 starting the application again reschedules the series.
 *Not verifiable on the emulator:* the behaviour of vendors' task killers (milestone 36, a real phone).
 
-**Acceptance:** 3.17 points 2–4 verified; Release packages still pass `build.ps1 -CheckLicenses`.
+**Acceptance:** 3.17 points 2–4 verified; Release packages still pass `.\Build_scripts\build.ps1 -CheckLicenses`.
 
 *Implementation Notes:*
 - **Files:** `qml/Main.qml` (Back always accepted), `qml/SettingsScreen.qml` (the *Notifications* switch), `src/appsettings.{h,cpp}` (`notifications`, stored as `on` / `off`, default on), `src/sessioncontroller.{h,cpp}` (`notificationsOn()`, `applyNotifications()`, `rescheduleReminders()` cancels while off), `src/notifier.h`, `translations/pivnicek_{cs,en}.ts`; tests in `tst_settings` and `tst_session`.
@@ -2192,13 +2194,13 @@ taken back, a later edit of the item's price does not change the check (snapshot
 / `tst_licensing` – the font notice and the licence text are bundled and not empty, the font file is in the resources. Emulator: a beer with a price (set in the Menu) and
 without, 1 / 5 / 50 beers (the marks shrink, no overlap), Czech and English, light and dark, landscape, the font is really the bundled one (not a system fallback).
 
-**Acceptance:** 3.3 and 3.17 points 8 and 9 verified; the package passes `build.ps1 -CheckLicenses` (a font is not a Qt module); the About screen shows the font's notice.
+**Acceptance:** 3.3 and 3.17 points 8 and 9 verified; the package passes `.\Build_scripts\build.ps1 -CheckLicenses` (a font is not a Qt module); the About screen shows the font's notice.
 
 *Implementation Notes:*
 - **Files:** `src/checkmodel.{h,cpp}` (a new entry has counter 1), `src/sessioncontroller.h` (`hasBeerTotal`, `beerTotal`, notified by `changed`; the text is made by `NumberFormat.number(total, 2)`), `src/aboutinfo.{h,cpp}` (`Document::FontLicense`), `qml/BeerTotal.qml`, `qml/TallyMarks.qml` (`reservedBottom`: the marks are laid out above the strip, at most 40 % of the sheet), `qml/BeerCheckView.qml` (the total is excluded from the counting gesture in `isOnButton()`), `qml/AboutScreen.qml`, `translations/pivnicek_{cs,en}.ts`.
 - **Font:** *Patrick Hand* (Patrick Wagesreiter, SIL OFL 1.1, https://fonts.google.com/specimen/Patrick+Hand; 210 KB; digits, `,` `.` and the Czech letters – the Latin-ext subset) in `resources/fonts/PatrickHand-Regular.ttf`, the licence with its copyright line in `LICENSES/OFL-1.1.txt`; the notice is in `THIRD_PARTY_NOTICES.txt` (`tools/generate-notices.ps1` adds the font and reads the text from `LICENSES/OFL-1.1.txt`), in the About screen (a new expander) and in `COPYRIGHT` (the font is not the work of the author of the application).
 - **`CMakeLists.txt`:** `PIVNICEK_FONT_FILE` resource (`qrc:/qt/qml/Pivnicek/fonts/PatrickHand-Regular.ttf`), `OFL-1.1.txt` in `PIVNICEK_LICENSE_FILES`, `qml/BeerTotal.qml`; no new `QML_ELEMENT` type (`BeerTotal` is a QML component). Tests: `tst_checkmodel`, `tst_session` (the total, price 0 / empty / negative, 0 beers, beer taken back, snapshot, restart), `tst_numberformat`, `tst_aboutinfo`, `tst_licensing`.
-- **Verified:** desktop tests 20/20, no `qmllint` warning in the changed files; Debug x86_64 package on the emulator: a beer with a price of 42.5 – *85*, *977,5* and *3527,5* in the bundled font with two lines under it, the marks shrink at 83 beers without touching it; no total without a price. *Not done:* the standard check on the emulator, English, dark theme and landscape (milestone 35), `build.ps1 -CheckLicenses` (needs a Release package, milestone 36).
+- **Verified:** desktop tests 20/20, no `qmllint` warning in the changed files; Debug x86_64 package on the emulator: a beer with a price of 42.5 – *85*, *977,5* and *3527,5* in the bundled font with two lines under it, the marks shrink at 83 beers without touching it; no total without a price. *Not done:* the standard check on the emulator, English, dark theme and landscape (milestone 35), `.\Build_scripts\build.ps1 -CheckLicenses` (needs a Release package, milestone 36).
 
 ### Milestone 35 – Phase 3 follow-up polish and verification *(done)*
 
@@ -2219,7 +2221,7 @@ glass, the behaviour of the reminders with the phone asleep and after a swipe fr
 - **Files:** `qml/SettingsScreen.qml` (the *Notifications* switch has the role `CheckBox`, so that Android reports it as a clickable, checked control; it was a non-clickable text), `qml/BeerEntryArea.qml` (the sober time value is always two lines and shrinks to its column, so that in landscape the date no longer runs into the concentration), `qml/AboutScreen.qml` and `translations/pivnicek_{cs,en}.ts` (the notification text says that the reminders work only while the application runs and can be switched off; Czech "pivní účet" instead of "pivní kontrola").
 - **`ACCEPTANCE.MD`:** new section *3.17 – the whole checklist (milestone 35)* with the **upgrade test from the milestone 30 package** (the databases before and after are identical, the new settings have their defaults), the earlier rows for sober time and history updated, "milestone 20" references changed to 36, two known limits added (the text sizes do not follow the system font scale; the unfolded history covers the total). `CMakeLists.txt` unchanged; no new `QML_ELEMENT` types.
 - **Verified:** desktop tests 20/20, `all_qmllint` reports nothing in the changed files; Debug x86_64 package rebuilt into `bin/` and run on the emulator: Czech / English, light / dark, portrait / landscape, the clouds at 42 / 32 / 11 %, the history across two days, the total (*91*, *136,5*), kill with the alarms pending, the language and the theme changed at run time.
-- **Left for milestone 36 (a real phone):** the haptic click, the feel of the gesture, the frame rate of the glass, the legibility of the handwriting font, the reminders with the phone asleep and after a swipe from the recent apps, TalkBack, `build.ps1 -CheckLicenses` on the Release package.
+- **Left for milestone 36 (a real phone):** the haptic click, the feel of the gesture, the frame rate of the glass, the legibility of the handwriting font, the reminders with the phone asleep and after a swipe from the recent apps, TalkBack, `.\Build_scripts\build.ps1 -CheckLicenses` on the Release package.
 
 ### Milestone 35a – Phase 3 UI tweaks (`Docs/3.3_pivnicek_phase_3_UI_tweaks.txt`) *(done)*
 
@@ -2272,7 +2274,7 @@ The release contains the whole of Phase 3 and of its follow-up (section 3, inclu
 
 - `Android arm64-v8a` Release build signed with a release keystore stored **outside** the repository; APK for
   side-loading and AAB for Google Play (optionally multi-ABI).
-- **Licence gate:** `build.ps1 -CheckLicenses` on the final package (2.5.2) – no GPL-only library, no unneeded
+- **Licence gate:** `.\Build_scripts\build.ps1 -CheckLicenses` on the final package (2.5.2) – no GPL-only library, no unneeded
   permission (the only one added by the application is `POST_NOTIFICATIONS`, milestone 29); the About screen shows the right
   version; `LICENSES/` is complete (including the licence of the handwriting font, milestone 34); the Qt source link works; the Qt 6.12.0 source
   archive is stored with the release artifacts.
@@ -2292,7 +2294,7 @@ specification (section 3) is verified on it.
 only attached device is the x86_64 emulator). The milestone stays open until the checklist of `RELEASE.MD` section 5 is filled in on a phone.*
 
 *Implementation Notes:*
-- **Files:** `build.ps1` (`-KeystorePath` / `-KeyAlias`: signs the APK and AAB through Qt's `QT_ANDROID_SIGN_APK/AAB`, the passwords from `QT_ANDROID_KEYSTORE_*_PASS` or asked for, a keystore inside the repository is refused, the unsigned APK is not copied to `bin/` next to a signed one), `tools/check-apk-libraries.ps1` (the audit fails when `aapt2` prints no manifest data; it used to report "(none)" permissions and pass), `android/AndroidManifest.xml` (`android:allowBackup="false"`: without it Android copied the database, with the guest's age, weight and height, to the user's Google account, against "stored only on this phone"), new `RELEASE.MD` (signing procedure, privacy statement and *Data safety* answers, Czech and English store listing, real-phone checklist, final checklist).
+- **Files:** `Build_scripts/build.ps1` (`-KeystorePath` / `-KeyAlias`: signs the APK and AAB through Qt's `QT_ANDROID_SIGN_APK/AAB`, the passwords from `QT_ANDROID_KEYSTORE_*_PASS` or asked for, a keystore inside the repository is refused, the unsigned APK is not copied to `bin/` next to a signed one), `tools/check-apk-libraries.ps1` (the audit fails when `aapt2` prints no manifest data; it used to report "(none)" permissions and pass), `android/AndroidManifest.xml` (`android:allowBackup="false"`: without it Android copied the database, with the guest's age, weight and height, to the user's Google account, against "stored only on this phone"), new `RELEASE.MD` (signing procedure, privacy statement and *Data safety* answers, Czech and English store listing, real-phone checklist, final checklist).
 - **`CMakeLists.txt`:** unchanged (version 2.0.0, version code 1); no new `QML_ELEMENT` types.
 - **Verified:** a Release `arm64-v8a` APK and AAB built (`bin/Release-android_arm64_v8a`, unsigned): the library audit passed (64 libraries, no Quick3D / `qmldbg`), the permissions are `POST_NOTIFICATIONS` and the library's own `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, `allowBackup=false`, version `2.0.0` / code 1; the signing path worked with a throwaway keystore (deleted; the result carried a v3 signature); desktop tests 20/20; the three Qt source addresses of the About screen answered HTTP 200 (the archive is 423 MiB).
 - **Left for the author:** make the release keystore and sign (`RELEASE.MD` 1), store the Qt 6.12.0 source archive with the release, publish the privacy statement with a contact address, make the store graphics, run `RELEASE.MD` section 5 on a real arm64 phone (including the upgrade install, which needs an earlier release with a lower version code).

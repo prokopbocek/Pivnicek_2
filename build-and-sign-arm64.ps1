@@ -1,1 +1,0 @@
-.\build.ps1 -Configuration Release -Toolset android_arm64_v8a -Aab -KeystorePath C:\Users\proko\Documents\Qt\Keystore\android_release.keystore -KeyAlias pivnicek -CheckLicenses

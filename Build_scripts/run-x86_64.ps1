@@ -13,10 +13,10 @@
     use -Serial to choose one.
 
 .EXAMPLE
-    .\run-x86_64.ps1
+    .\Build_scripts\run-x86_64.ps1
 
 .EXAMPLE
-    .\run-x86_64.ps1 -Restart -Logcat
+    .\Build_scripts\run-x86_64.ps1 -Restart -Logcat
     Start from scratch and show the log of the application (Ctrl+C to stop).
 #>
 [CmdletBinding()]

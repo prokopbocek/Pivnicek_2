@@ -11,8 +11,8 @@
     Result: bin/<Configuration>-android_arm64_v8a
 
 .EXAMPLE
-    .\build-arm64.ps1
-    .\build-arm64.ps1 -Configuration Release -Aab
+    .\Build_scripts\build-arm64.ps1
+    .\Build_scripts\build-arm64.ps1 -Configuration Release -Aab
 #>
 & (Join-Path $PSScriptRoot 'build.ps1') -Toolset android_arm64_v8a @args
 exit $LASTEXITCODE
