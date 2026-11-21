@@ -1,5 +1,6 @@
 build/
 build-*/
+tmp_creator/
 .gradle/
 android/build/
 .cxx/
