@@ -65,7 +65,7 @@ param(
     [switch]$Aab,
     # Desktop toolsets only: run the unit tests (ctest) after the build
     [switch]$Test,
-    # Android Release only: sign the .apk / .aab with this keystore (keep it OUTSIDE the repository, SPEC.MD milestone 36).
+    # Android Release only: sign the .apk / .aab with this keystore (keep it OUTSIDE the repository, MD files/MILESTONES.md milestone 36).
     # The passwords are read from QT_ANDROID_KEYSTORE_STORE_PASS / QT_ANDROID_KEYSTORE_KEY_PASS or asked for; they are
     # never put on the command line, in the build tree or in a log.
     [string]$KeystorePath,

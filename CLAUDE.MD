@@ -7,12 +7,14 @@
 - Device logs: `adb logcat -d -s Qt:V *:F | tail -n 50` (always limit output with `tail`; never run a continuous `adb logcat` stream without `-d`).
 - **Bash output rule:** Always filter build and log outputs. Never print verbose success logs from Ninja or Gradle.
 
-## Milestone Workflow (SPEC.md)
-- When working from `SPEC.md`, implement **only one specified milestone per session**. Do not proceed to the next milestone without explicit instruction.
+## Documentation & Milestone Workflow
+- `SPEC.MD` (root) is the current specification; `MD files/MILESTONES.md` holds the milestone table and the open milestones; `MD files/DECISIONS.md` the valid decisions and open questions. **Do not read `MD files/MILESTONES_ARCHIVE.md`** unless history is explicitly needed.
+- When working from `MD files/MILESTONES.md`, implement **only one specified milestone per session**. Do not proceed to the next milestone without explicit instruction.
 - Before finishing a milestone:
   1. Verify successful compilation and a clean `qmllint` pass.
-  2. Mark the completed milestone as `[x]` in `SPEC.md`.
-  3. Add an *Implementation Notes:* sub-list under the completed milestone (max 4 bullets: modified files, `CMakeLists.txt` updates, and new `QML_ELEMENT` types).
+  2. Mark the completed milestone as `[x] done` in the table of `MD files/MILESTONES.md`.
+  3. Add an *Implementation Notes:* sub-list under the completed milestone (max 4 bullets: modified files, `CMakeLists.txt` updates, and new `QML_ELEMENT` types), then move the milestone description with its notes to `MD files/MILESTONES_ARCHIVE.md` (only the table row stays).
+  4. Update `SPEC.MD` so that it describes the new behaviour (replace the text, do not annotate history).
 
 ## Context & Credit Optimization Rules
 - **Ignore generated files:** Never read or search inside `build/`, `.gradle/`, `.qtcreator/`, or generated files (`moc_*.cpp`, `qrc_*.cpp`, `*.qmltypes`).

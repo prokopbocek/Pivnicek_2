@@ -1,4 +1,4 @@
-# Pivníček 2.0 – release (SPEC.MD milestone 36)
+# Pivníček 2.0 – release (MD files/MILESTONES.md milestone 36)
 
 Copyright (c) 2026 Prokop Bocek. All rights reserved. This file was created by Prokop Bocek.
 
