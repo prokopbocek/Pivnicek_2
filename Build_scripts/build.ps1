@@ -70,7 +70,7 @@ param(
     # never put on the command line, in the build tree or in a log.
     [string]$KeystorePath,
     [string]$KeyAlias,
-    # Android only: audit the built package for the free Qt licence (tools\check-apk-libraries.ps1, SPEC.MD 2.5.2).
+    # Android only: audit the built package for the free Qt licence (tools\check-apk-libraries.ps1, MD files/LICENSING.md 2.5.2).
     # A Debug package fails the audit on purpose: Debug packages must never be distributed.
     [switch]$CheckLicenses,
     # Delete the build tree (tmp/<Configuration>-<Toolset>) before building
@@ -253,7 +253,7 @@ else {
 Get-ChildItem $binDir -Recurse -File | Where-Object { $_.Extension -in '.apk', '.aab', '.exe' } |
     ForEach-Object { Write-Host "  $($_.FullName)" -ForegroundColor Green }
 
-# --- Licence audit of the packages that were just built (SPEC.MD 2.5.2) ---------
+# --- Licence audit of the packages that were just built (MD files/LICENSING.md 2.5.2) ---------
 if ($CheckLicenses) {
     $audited = @(Get-ChildItem $binDir -File | Where-Object { $_.Extension -in '.apk', '.aab' } | ForEach-Object { $_.FullName })
     $checkScript = Join-Path $SourceDir 'tools\check-apk-libraries.ps1'

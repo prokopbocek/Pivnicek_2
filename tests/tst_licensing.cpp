@@ -203,7 +203,7 @@ void TestLicensing::cmakeComponentsAreAllowed()
         const QStringList forbidden = forbiddenComponents(readText(file), allow);
         QVERIFY2(forbidden.isEmpty(),
                  qPrintable(QStringLiteral("%1 uses Qt components that are not allowed (tools/qt-module-allowlist.txt, "
-                                           "SPEC.MD 2.5): %2").arg(file, forbidden.join(QLatin1String(", ")))));
+                                           "MD files/LICENSING.md 2.5): %2").arg(file, forbidden.join(QLatin1String(", ")))));
     }
 }
 
@@ -261,7 +261,7 @@ void TestLicensing::qmlImportsAreAllowed()
         while (it.hasNext()) {
             const QString module = it.next().captured(1);
             QVERIFY2(!matchesAny(module, allow.deny),
-                     qPrintable(QStringLiteral("%1 imports %2, which is not allowed (SPEC.MD 2.5)").arg(file, module)));
+                     qPrintable(QStringLiteral("%1 imports %2, which is not allowed (MD files/LICENSING.md 2.5)").arg(file, module)));
         }
     }
     // The check itself
@@ -283,7 +283,7 @@ void TestLicensing::cppIncludesAreAllowed()
         while (it.hasNext()) {
             const QString module = it.next().captured(1);
             QVERIFY2(!matchesAny(module, allow.deny),
-                     qPrintable(QStringLiteral("%1 includes %2, which is not allowed (SPEC.MD 2.5)").arg(file, module)));
+                     qPrintable(QStringLiteral("%1 includes %2, which is not allowed (MD files/LICENSING.md 2.5)").arg(file, module)));
         }
     }
     QVERIFY(matchesAny(QStringLiteral("QtQuick3D"), allow.deny));

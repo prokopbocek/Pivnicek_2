@@ -29,12 +29,12 @@ The release is the Android `arm64-v8a` package of the version in `CMakeLists.txt
 3. **Check the signature** of the result: `apksigner verify --verbose --print-certs bin\Release-android_arm64_v8a\android-build-release-signed.apk`
    (the certificate must be the release key, not `Android Debug`), and `adb shell dumpsys package cz.prokopbocek.pivnicek2 | findstr versionName`
    after the installation.
-4. **Licence gate** (SPEC.MD 2.5.2): `-CheckLicenses` above must end with *Licence audit passed*. On a machine where `aapt2` prints nothing the
+4. **Licence gate** (MD files/LICENSING.md 2.5.2): `-CheckLicenses` above must end with *Licence audit passed*. On a machine where `aapt2` prints nothing the
    audit now **fails** instead of passing (it used to report "(none)" permissions); then check the permissions by hand:
    `aapt2 dump permissions <apk>` must show only `android.permission.POST_NOTIFICATIONS` and `….DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`
    (the application's own, signature-level permission added by an Android toolkit library), and `aapt2 dump xmltree --file AndroidManifest.xml <apk>` must
    show `allowBackup=false`.
-5. **The Qt source archive** is stored with the release artifacts (the link of the About screen must keep working; LGPL, SPEC.MD 2.5.1 rule 5):
+5. **The Qt source archive** is stored with the release artifacts (the link of the About screen must keep working; LGPL, MD files/LICENSING.md 2.5.1 rule 5):
    `https://download.qt.io/official_releases/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz` (about 423 MiB). The addresses of the About screen
    (the archive, `…/6.12.0/submodules/`, `https://www.qt.io/download-open-source`) answered with HTTP 200 on 2026-11-19. Keep the archive next to the
    package, for example `releases\2.0.0\qt-everywhere-src-6.12.0.tar.xz`, with its checksum from `…/single/md5sums.txt`.

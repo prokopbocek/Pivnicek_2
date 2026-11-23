@@ -8,7 +8,7 @@
 - **Bash output rule:** Always filter build and log outputs. Never print verbose success logs from Ninja or Gradle.
 
 ## Documentation & Milestone Workflow
-- `SPEC.MD` (root) is the current specification; `MD files/MILESTONES.md` holds the milestone table and the open milestones; `MD files/DECISIONS.md` the valid decisions and open questions. **Do not read `MD files/MILESTONES_ARCHIVE.md`** unless history is explicitly needed.
+- `SPEC.MD` (root) is the current specification; `MD files/MILESTONES.md` holds the milestone table and the open milestones; `MD files/DECISIONS.md` the valid decisions and open questions; `MD files/LICENSING.md` the Qt licence rules, `MD files/DATABASE.md` the database model and `MD files/MENU_PRESETS.md` the pre-configured items (read them only when the task touches that area). **Do not read `MD files/MILESTONES_ARCHIVE.md`** unless history is explicitly needed.
 - When working from `MD files/MILESTONES.md`, implement **only one specified milestone per session**. Do not proceed to the next milestone without explicit instruction.
 - Before finishing a milestone:
   1. Verify successful compilation and a clean `qmllint` pass.

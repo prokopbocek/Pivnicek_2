@@ -36,6 +36,9 @@ The documentation is split so that everyday work reads only what it needs:
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
 | `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (milestone 36, the release) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS.md` | The key decisions and the resolved questions that still hold (Q-numbers used in this file), and the open questions. | when a decision is in question |
+| `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
+| `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
+| `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
 | `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35b: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
@@ -210,87 +213,14 @@ These terms are used in the specification, in the user interface and (where prac
 
 ### 2.5 Licensing: the free (open-source) licence of Qt
 
-The application is **freeware** and uses Qt under the free **GNU LGPL version 3** (the installed Qt is the
-open-source edition: `C:\Qt\licenseInfo.txt` says `License type [Opensource]`). This brings obligations, which this
-section turns into rules. *(This is an engineering checklist, not legal advice.)*
+The application is **freeware** and uses Qt under the free **GNU LGPL version 3**. The full rules (allowed and forbidden Qt modules,
+dynamic linking, no QML tooling plugins in a release package, the contents of the About screen, third-party notices, trademarks, the
+automated checks and the further requirements) are in **`MD files/LICENSING.md`** (numbering 2.5.1–2.5.3 kept). In short: only LGPL Qt
+modules, Qt linked dynamically and unmodified, no Debug package is ever distributed, the only Android permission added is `POST_NOTIFICATIONS`.
 
-#### 2.5.1 Rules
-
-1. **Only Qt modules that are available under the LGPLv3 may be used.** Modules that Qt offers only under the
-   GPL (or commercially) must **not** be linked, imported from QML, deployed in the package, or added later.
-   The licence of a module is the `SPDX-License-Identifier` in its headers (`C:\Qt\6.12.0\<kit>\include\<Module>`):
-   `… OR LGPL-3.0-only …` is allowed; `LicenseRef-Qt-Commercial OR GPL-3.0-only` is **not**.
-   Checked on the installed Qt 6.12.0:
-   - **Allowed** (and used): Core, Gui, Network, OpenGL, Qml (+ QmlMeta, QmlModels, QmlWorkerScript, QmlIntegration),
-     Quick (+ QuickLayouts, QuickShapes, QuickEffects, QuickTemplates2, QuickControls2 with its styles), Sql, Svg;
-     build and test tools: LinguistTools, Test.
-   - **Forbidden (GPL-only in this installation):** Qt Charts (+ ChartsQml), the whole **Qt Quick 3D** family
-     (Quick3D, Quick3DUtils, Quick3DRuntimeRender, Quick3DParticles, Quick3DXr, Quick3DHelpers, Quick3DAssetUtils,
-     Quick3DAssetImport, Quick3DIblBaker, Quick3DGlslParser), **Qt Quick Timeline**, **Qt Network Auth**, and the
-     Qt Designer / QML tooling libraries. Any other add-on must be checked before it is used.
-2. **Qt is linked dynamically** (the default on Android: `libQt6*.so` inside the package). Never link Qt statically,
-   and do not modify Qt. (If Qt is ever modified, the modifications must be published under the LGPL.)
-3. **Release packages must not contain the QML tooling (debugging) plugins.** `androiddeployqt` bundles Qt's
-   `qmltooling` plugins by default, even in a Release build, and one of them (`qmldbg_quick3dprofiler`) pulls in
-   `libQt6Quick3DUtils`, which is **GPL-3.0-only**. The remedy:
-   `qt_import_plugins(pivnicek EXCLUDE_BY_TYPE qmltooling)` for every configuration except Debug removes all of
-   them. **Debug packages (which still contain them) must never be distributed.**
-4. **The About screen (3.6) shows** the application name, version and copyright; the freeware terms of the
-   application; **"Built with Qt"** with the Qt version and the addresses from which Qt can be downloaded
-   (source code included); that Qt is used under the LGPLv3; the **complete text of the LGPLv3 and of the GPLv3**
-   (the LGPL is an additional permission on top of the GPL and refers to it); and the notices of the third-party
-   code inside Qt and of the C++ runtime.
-5. **Source code of Qt:** because unmodified Qt is used, a link to Qt's official source archive is sufficient:
-   `https://download.qt.io/official_releases/qt/6.12/6.12.0/single/qt-everywhere-src-6.12.0.tar.xz`
-   (and the module archives under `…/6.12.0/submodules/`); general download page `https://www.qt.io/download-open-source`
-   The addresses are checked again at every release, and the
-   source archive of the exact version should be kept with the release artifacts in case the link disappears.
-6. **The freeware terms of the application must not forbid what the LGPL grants:** replacing the Qt libraries
-   with a modified version of the same Qt, and reverse engineering to the extent needed to debug such
-   modifications. The terms apply to the application's own code only.
-7. **Third-party notices.** Qt contains third-party code (for example FreeType, HarfBuzz, libpng, libjpeg,
-   PCRE2, zlib, SQLite) and the package contains the LLVM C++ runtime (`libc++_shared.so`). Their licence notices
-   are collected into `LICENSES/THIRD_PARTY_NOTICES.txt` and shown in the About screen. The list is generated from
-   the SPDX / SBOM files that Qt installs for the used modules (`C:\Qt\6.12.0\android_arm64_v8a\sbom\qtbase-6.12.0.spdx.json`,
-   `qtdeclarative-…`, `qtsvg-…`) and from Qt's documentation page *Android GNU C++ Run-time Licensing*
-   (`C:\Qt\Docs\Qt-6.12.0\qtdoc\android-runtime-licensing-notes.html`). The handwriting font of the beer check total
-   (3.17) is third-party code as well: only a font under the SIL Open Font License 1.1 (or another licence that allows bundling it in an
-   application) may be used; its licence text is in `LICENSES/` and its notice in `THIRD_PARTY_NOTICES.txt` and the About screen.
-8. **Trademarks:** "Qt" is named only factually ("Built with Qt"). The Qt logo is not used unless Qt's brand
-   guidelines are followed, and nothing suggests that The Qt Company endorses the application.
-9. **The Qt version is pinned** (6.12.0). Changing it re-opens this checklist: licences of modules can differ
-   between versions.
-
-#### 2.5.2 Verification (automated where possible)
-
-- **Module allow-list test:** a unit test (`tst_licensing`) reads the `find_package(Qt6 … COMPONENTS …)` lists of
-  all `CMakeLists.txt` files and fails when a component is not on the allow-list of rule 1.
-- **Package audit:** `.\Build_scripts\build.ps1 -CheckLicenses` opens the built `.apk` / `.aab` and
-  fails when it contains a `libQt6*.so` that is not on the allow-list, or any `Quick3D` / `qmldbg` file.
-  The audit is run on Release packages; it is also run once on a Debug package to show that it detects the
-  problem (negative test).
-- **Texts:** a unit test checks that the licence texts and notices bundled into the application are not empty and
-  that the LGPLv3 text starts with the expected title.
-
-#### 2.5.3 Further requirements
-
-1. **No GPL-only library in the package** (`libQt6Quick3DUtils` came in through the QML tooling plugins; rule 3). This is the one real violation risk.
-2. **Debug builds must not be shipped** (they contain the tooling plugins and a QML debug server).
-3. **The package asks for no permission the application does not need:** `INTERNET`, `ACCESS_NETWORK_STATE` and
-   `WRITE_EXTERNAL_STORAGE` (added by Qt's Android deployment because Qt Network is linked) are removed
-   (`tools:node="remove"` in the manifest); this is also needed for an honest privacy statement. The only permission the
-   application adds is `POST_NOTIFICATIONS` (3.16).
-4. **Personal data.** The application stores guest name, age, gender, weight and height. They stay on the phone (no network), but
-   the privacy statement / Google Play *Data safety* form must say so, and the About screen mentions it.
-5. **Licence texts** are bundled in full (LGPL-3.0 and GPL-3.0), and the repository has a `LICENSES/`
-   folder (own freeware terms, LGPL-3.0, GPL-3.0, OFL-1.1, third-party notices). The own files keep the "created by
-   Prokop Bocek" header (2.2); `COPYRIGHT` points to `LICENSES/`.
-6. **The freeware terms** are the text of 3.6 (Q18); no contact address.
-7. **If the author later wants a closed-source or statically linked build, or a GPL-only Qt module**, a commercial
-   Qt licence is required; the rules above are what the free licence permits.
-8. **`libc++_shared.so`** (LLVM) is bundled: its notice is part of the third-party notices (rule 7).
-9. **The AndroidManifest template** in `android/` is derived from Qt's template; the comment at
-   its top says so. Whether Qt's template files carry a licence of their own is to be checked in the Qt sources.
+> **Before every release (milestone 36) the licensing and the copyright must be re-checked:** `MD files/LICENSING.md`, the copyright header of
+> every file (2.2), `COPYRIGHT`, `LICENSES/` and `THIRD_PARTY_NOTICES.txt`, the licence audit
+> (`.\Build_scripts\build.ps1 -CheckLicenses`) and the Qt source addresses of the About screen.
 
 ## 3. Functional specification
 
@@ -318,24 +248,8 @@ pre-filled (3.18). When the user switches the category of a new item, the two va
 become the defaults of the new one (a value the user has changed is kept). Selecting the *Food* category hides
 the volume and alcohol fields (and their values are not stored).
 
-**Pre-configured menu.** On the first start the menu is filled with these items (price empty). They are
-ordinary items: they can be edited and deleted, and they are created **only once** (deleting them does not bring them
-back).
-
-| Category | Name (Czech) | Volume | Alcohol | English name (Q3) |
-|----------|-----------------------------|--------|---------|---------------------------------------|
-| beer  | Pilsner Urquell Velký | 500 ml | 4,7 % | Pilsner Urquell Large |
-| beer  | Pilsner Urquell Malý  | 300 ml | 4,7 % | Pilsner Urquell Small |
-| drink | Zelená Velká          | 40 ml  | 19 %  | Zelená Large |
-| drink | Zelená Malá           | 20 ml  | 19 %  | Zelená Small |
-| drink | Rum Velký             | 40 ml  | 37,5 % | Rum Large |
-| drink | Rum Malý              | 20 ml  | 37,5 % | Rum Small |
-| food  | Guláš                 | –      | –     | Goulash |
-| food  | Smažák                | –      | –     | Fried cheese (Smažák) |
-| food  | Steak                 | –      | –     | Steak |
-| food  | Salát                 | –      | –     | Salad |
-| food  | Pizza                 | –      | –     | Pizza |
-| food  | Hamburger             | –      | –     | Hamburger |
+**Pre-configured menu.** On the first start the menu is filled with 12 ordinary items (6 beers and drinks, 6 foods; price empty). They can be edited
+and deleted, and they are created **only once**. The list and the English names (Q3) are in `MD files/MENU_PRESETS.md`.
 
 In every list of items (the menu configuration screen, the item picker, the beer
 selection) the **large variant precedes the small variant** of the same name (3.11, Q20).
@@ -511,94 +425,9 @@ contents of a closed session are shown read-only (Q13). The list has a selection
 
 ### 3.10 Persistence
 
-- SQLite database file in `QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)`, created on first run
-  (directory created if it does not exist). Every change is written immediately, so nothing is lost if the app is
-  killed by Android. On start everything is loaded from the database.
-- Schema is versioned (`PRAGMA user_version`) with migrations: an existing migration is never edited, a new one is
-  added. The application must always be able to upgrade the data of the previous release.
-- **Schema, version 1:**
-
-```sql
-CREATE TABLE menu_item (
-    id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    category  INTEGER NOT NULL,          -- 0 beer, 1 drink, 2 food
-    name      TEXT    NOT NULL,
-    price     REAL,                      -- NULL = empty
-    volume_ml INTEGER,                   -- NULL for food
-    alcohol   REAL                       -- percent, NULL for food
-);
-
-CREATE TABLE check_entry (
-    id           INTEGER PRIMARY KEY AUTOINCREMENT,
-    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,
-    category     INTEGER NOT NULL,       -- snapshot of the item at the time of adding
-    name         TEXT    NOT NULL,
-    price        REAL,
-    volume_ml    INTEGER,
-    alcohol      REAL,
-    count        INTEGER NOT NULL DEFAULT 1,
-    position     INTEGER NOT NULL        -- order of the entries on the check
-);
-```
-
-- **Versions 2 and 3** (note that `check` is a reserved word in SQL, so the table is called `guest_check`):
-
-```sql
--- version 2: settings and the "menu was pre-configured" flag
-CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL);   -- 'theme', 'language', 'menu_seeded'
-
--- version 3: guests, sessions, checks
-CREATE TABLE guest (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
-    age INTEGER, gender INTEGER NOT NULL DEFAULT 0, weight_kg REAL);
-CREATE TABLE session (
-    id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, date TEXT,            -- date: yyyy-mm-dd
-    address TEXT, state INTEGER NOT NULL,                                  -- 0 new, 1 active, 2 closed
-    guest_id INTEGER NOT NULL REFERENCES guest(id), started_at TEXT, closed_at TEXT);
-CREATE TABLE guest_check (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    session_id INTEGER NOT NULL REFERENCES session(id) ON DELETE CASCADE,
-    guest_id   INTEGER NOT NULL REFERENCES guest(id),
-    type INTEGER NOT NULL,                                                 -- 0 unknown, 1 standard, 2 beer
-    menu_item_id INTEGER, category INTEGER, name TEXT, price REAL,         -- beer check: the chosen beer (snapshot)
-    volume_ml INTEGER, alcohol REAL, beer_count INTEGER NOT NULL DEFAULT 0);
--- check_entry gets: check_id INTEGER REFERENCES guest_check(id) ON DELETE CASCADE
-```
-
-- **Versions 4–7** (3.11–3.16, 3.19):
-
-```sql
--- version 4: locations. session.address holds the location text (the UI calls it Location)
-CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL);
--- setting 'last_location' = id of the location chosen last
-
--- version 5: the new guest fields; the old rows are brought into the new ranges (3.13)
-ALTER TABLE guest ADD COLUMN height_cm INTEGER;
-ALTER TABLE guest ADD COLUMN avg_beer_minutes REAL;     -- average beer consumption time: the configured starting value (3.14)
-ALTER TABLE guest ADD COLUMN avg_edited_at INTEGER;     -- when the value was last edited in the guest dialog (ms since the epoch, UTC); NULL = never
-ALTER TABLE guest ADD COLUMN beer_grace_minutes INTEGER;
--- UPDATE: gender not in (1, 2) -> 1; age / weight / height / the two times: NULL or outside the range -> the default
-
--- version 6: the beer history
-CREATE TABLE beer_record (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    check_id INTEGER NOT NULL REFERENCES guest_check(id) ON DELETE CASCADE,
-    added_at INTEGER NOT NULL);                 -- milliseconds since the epoch, UTC (time zone and DST safe)
--- the current average consumption time is not stored: it is computed from the records (3.14)
--- the reminders (3.16) need no table: their times are computed from the last record, the average and the grace period
-```
-
-Beer checks that existed before version 6 have a `beer_count` but no records; they get none (3.14 describes what is shown).
-
-Keys of the `setting` table: `theme`, `language`, `menu_seeded`, `last_location`, `last_beer`, `alcoholMetering` (`continuous` default /
-`immediate`) and `notifications` (`on` default / `off`). A missing or unknown value is the default.
-
-```sql
--- version 7: the sobriety threshold of the guest (3.13, 3.15, 3.19). The literal is the default of
--- Guest::defaultSobrietyThreshold at the time of this migration.
-ALTER TABLE guest ADD COLUMN sobriety_threshold REAL;
-UPDATE guest SET sobriety_threshold = 0.3;    -- every existing guest gets the default
-```
+SQLite (`QSQLITE`) in `QStandardPaths::AppDataLocation`; every change is written immediately; the schema is versioned (`PRAGMA user_version`, currently
+**7**) with migrations that are never edited, only added. The tables, the SQL of every version and the keys of the `setting` table are in
+**`MD files/DATABASE.md`**.
 
 ### 3.11 Sessions: empty sessions, selection mode, item order
 
@@ -921,7 +750,7 @@ proposed, awaiting the author's confirmation**).
 Pivnicek_2/
 ├─ CMakeLists.txt
 ├─ SPEC.MD, CLAUDE.MD, COPYRIGHT
-├─ MD files/                 # MILESTONES.md, MILESTONES_ARCHIVE.md, DECISIONS.md (see 1.1)
+├─ MD files/                 # MILESTONES.md, MILESTONES_ARCHIVE.md, DECISIONS.md, LICENSING.md, DATABASE.md, MENU_PRESETS.md (see 1.1)
 ├─ Docs/                     # the author's requirement documents (*.txt), ACCEPTANCE.MD, RELEASE.MD
 ├─ Build_scripts/            # build and emulator scripts (see 1.5)
 │  ├─ build.ps1 / build-x86_64.ps1 / build-arm64.ps1

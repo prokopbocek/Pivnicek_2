@@ -10,7 +10,7 @@
 
 class Database;
 
-// The pre-configured menu (SPEC.MD 3.1): 12 ordinary items that are created once, on the first start.
+// The pre-configured menu (MD files/MENU_PRESETS.md): 12 ordinary items that are created once, on the first start.
 namespace MenuSeeder {
 
 // Setting key of the "the menu was pre-configured" flag
