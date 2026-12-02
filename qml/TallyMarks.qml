@@ -5,17 +5,17 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 
-// The tally area of the beer check: a sheet of paper with one hand-drawn mark per counted beer (SPEC.MD 3.8). The
-// marks are laid out in rows from the top left; when the sheet is full, all marks become smaller together (the
-// whole sheet is rescaled), so that they never overlap. The owner may place an item (the total of the check, 3.17
-// point 9) at the bottom of the sheet and tell the sheet the height to keep free for it (`reservedBottom`): the marks
-// are laid out above that strip.
+// The tally area of the beer check: a sheet of paper with one hand-drawn mark per counted unit of every entry (SPEC.MD
+// 3.8): bars for beer, letters V for wine, little men for drinks. The marks are laid out in rows from the top left,
+// entry after entry; when the sheet is full, all marks become smaller together (the whole sheet is rescaled), so that
+// they never overlap. The owner may place an item (the total of the check, 3.17 point 9) at the bottom of the sheet and
+// tell the sheet the height to keep free for it (`reservedBottom`): the marks are laid out above that strip.
 Rectangle {
     id: root
 
-    // The number of marks, and the check they belong to (it chooses the shapes)
-    required property int count
-    required property real checkId
+    // The marks in the order they are drawn (BeerMarks.mark: the set and the shape of every one)
+    required property list<int> marks
+    readonly property int count: marks.length
     // The height of the strip at the bottom that the marks must not use; at most 40 % of the sheet
     property real reservedBottom: 0
     readonly property real markAreaHeight: height - Math.min(reservedBottom, height * 0.4)
@@ -31,12 +31,11 @@ Rectangle {
     // 1 while the marks fit in their full size, less when the sheet is full
     readonly property real scale: fitScale(count, width, markAreaHeight)
     readonly property real markLength: fullMarkLength * scale
-    // The marks are drawn on a 1:5 sheet (resources/marks/mark<n>.svg)
-    readonly property real markWidth: markLength / 5
-    readonly property real cellWidth: markWidth * 2
+    // Every mark has a cell of the same width, 2/5 of its length (a bar is 1/5 wide, a V and a man 2/5, BeerMarks.aspect)
+    readonly property real cellWidth: markLength * 0.4
     readonly property int marksPerRow: perRow(markLength, width)
     readonly property real rowHeight: markLength * rowPitch
-    readonly property real leftOffset: (width - marksPerRow * cellWidth - cellWidth / 2 + (cellWidth - markWidth)) / 2
+    readonly property real leftOffset: (width - marksPerRow * cellWidth) / 2
 
     // How many marks of the given length fit in a row of the given width
     function perRow(length: real, sheetWidth: real): int {
@@ -77,22 +76,23 @@ Rectangle {
     Accessible.role: Accessible.Graphic
 
     Repeater {
-        model: root.count
+        model: root.marks
 
         delegate: Image {
             id: mark
 
             required property int index
+            required property int modelData
 
             // Every other row is shifted by half a mark, so that closer rows do not run into one long line
             x: root.leftOffset + (index % root.marksPerRow) * root.cellWidth
                + (Math.floor(index / root.marksPerRow) % 2) * root.cellWidth / 2
             y: root.margin + Math.floor(index / root.marksPerRow) * root.rowHeight
-            width: root.markWidth
+            width: root.markLength * BeerMarks.aspect(mark.modelData)
             height: root.markLength
             // Rendered once at the full size and scaled, so that the sheet can shrink smoothly
-            sourceSize: Qt.size(root.fullMarkLength / 5, root.fullMarkLength)
-            source: "qrc:/qt/qml/Pivnicek/marks/mark" + (BeerMarks.shape(root.checkId, index) + 1) + ".svg"
+            sourceSize: Qt.size(root.fullMarkLength * BeerMarks.aspect(mark.modelData), root.fullMarkLength)
+            source: BeerMarks.source(mark.modelData)
         }
     }
 }

@@ -69,34 +69,20 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35h | Alcohol calculation and total price from all entries | [x] done |
 | 35i | Check editing dialog | [x] done |
 | 35j | Glass animations by the primary category (drink glass, wine glass) | [x] done |
-| 35k | Tally marks of wine and drinks; the tally of all entries | [ ] open |
+| 35k | Tally marks of wine and drinks; the tally of all entries | [x] done |
 | 35l | Unfoldable list of entries under the primary entry | [ ] open |
 | 35m | Phase 4 polish and verification | [ ] open |
 | 36 | Release for real phones (arm64-v8a) | [ ] open |
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35j are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35k are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
-
-#### Milestone 35k – Tally marks of wine and drinks; the tally of all entries
-
-- **New marks** (`resources/marks/`, own copyright, SVG, 5 variants each with small differences in shape and thickness, hand-drawn look): **wine = the letter V**, **drinks = a little man (panáček), painted by hand** (Czech
-  tally slang; Q39). Beer keeps the five bars. The shape of a mark is picked at random as in 3.8 rule 3 (a deterministic pseudo-random function, now of the entry and the mark's index within the entry, so a mark never
-  changes when other entries change). A mark is still about 2 cm long (the drawing is fitted to the same size).
-- **The tally area shows the marks of all entries** of the check (Q39): each entry's marks are drawn with the mark of its category, grouped by entry in the order of the entries on the check; the counting
-  **gesture and the "+" button of the check screen still add only to the primary entry** (a mark of the primary category appears); the long press on the counter removes the last mark of the primary entry.
-  The sheet rescales so that the marks never overlap (3.8 rule 5) and never cover the total (3.17).
-- `BeerMarks` is extended (category → mark set, per-entry seed); `TallyMarks.qml` draws a list of (category, seed) marks; the new SVGs are listed in `CMakeLists.txt` and `THIRD_PARTY_NOTICES` is not touched
-  (own artwork).
-- Tests: `tst_beermarks` (determinism, the five variants of each of the three sets, stability when another entry changes).
-
-**Acceptance:** beer, wine and drink entries show bars, V's and little men; every set uses all five variants; the layout stays right with many marks.
 
 #### Milestone 35l – Unfoldable list of entries under the primary entry
 

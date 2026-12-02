@@ -3,6 +3,8 @@
 
 #include "beermarks.h"
 
+#include "item.h"
+
 namespace {
 
 // SplitMix64: a well mixed 64 bit value from a counter
@@ -14,9 +16,9 @@ quint64 mix(quint64 value)
     return value ^ (value >> 31);
 }
 
-quint64 hash(qint64 checkId, int index)
+quint64 hash(qint64 seed, int index)
 {
-    return mix(mix(static_cast<quint64>(checkId)) + static_cast<quint64>(index));
+    return mix(mix(static_cast<quint64>(seed)) + static_cast<quint64>(index));
 }
 
 } // namespace
@@ -26,17 +28,60 @@ BeerMarks::BeerMarks(QObject *parent)
 {
 }
 
-int BeerMarks::shape(qint64 checkId, int index)
+int BeerMarks::shape(qint64 seed, int index)
 {
     if (index < 0)
         index = 0;
 
     // The first mark is any shape; every other mark is shifted from the previous one by 1..4 places (of 5), so
     // it is never the same as its neighbour
-    int result = static_cast<int>(hash(checkId, 0) % kShapeCount);
+    int result = static_cast<int>(hash(seed, 0) % kShapeCount);
     for (int i = 1; i <= index; ++i)
-        result = (result + 1 + static_cast<int>(hash(checkId, i) % (kShapeCount - 1))) % kShapeCount;
+        result = (result + 1 + static_cast<int>(hash(seed, i) % (kShapeCount - 1))) % kShapeCount;
     return result;
+}
+
+int BeerMarks::markSet(int category)
+{
+    switch (category) {
+    case ItemCategory::Wine:
+        return kVees;
+    case ItemCategory::Drink:
+        return kMen;
+    default:
+        return kBars;
+    }
+}
+
+int BeerMarks::mark(int category, qint64 seed, int index)
+{
+    return markSet(category) * kShapeCount + shape(seed, index);
+}
+
+QList<int> BeerMarks::marks(const QList<int> &categories, const QList<qint64> &seeds, const QList<int> &counts)
+{
+    QList<int> result;
+    const qsizetype entries = qMin(categories.size(), qMin(seeds.size(), counts.size()));
+    for (qsizetype entry = 0; entry < entries; ++entry) {
+        for (int index = 0; index < counts.at(entry); ++index)
+            result.append(mark(categories.at(entry), seeds.at(entry), index));
+    }
+    return result;
+}
+
+QString BeerMarks::source(int mark)
+{
+    static const char *const prefixes[kSetCount] = {"mark", "wine", "drink"};
+    const int set = qBound(0, mark / kShapeCount, kSetCount - 1);
+    return QStringLiteral("qrc:/qt/qml/Pivnicek/marks/%1%2.svg")
+        .arg(QLatin1StringView(prefixes[set]))
+        .arg(qBound(0, mark % kShapeCount, kShapeCount - 1) + 1);
+}
+
+double BeerMarks::aspect(int mark)
+{
+    // The bars are drawn on a 1:5 sheet, the V and the man on a 2:5 one
+    return mark / kShapeCount == kBars ? 0.2 : 0.4;
 }
 
 double BeerMarks::markLength(double pixelDensity)

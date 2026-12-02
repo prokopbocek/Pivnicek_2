@@ -3,8 +3,23 @@
 
 #include "beermarks.h"
 
+#include "item.h"
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QSet>
 #include <QtTest>
+
+namespace {
+
+// resources/marks/ of the project
+QDir marksDir()
+{
+    return QDir(QFileInfo(QStringLiteral(__FILE__)).absolutePath() + QStringLiteral("/../resources/marks"));
+}
+
+} // namespace
 
 class TstBeerMarks : public QObject
 {
@@ -83,6 +98,72 @@ private slots:
                 QVERIFY(shape != BeerMarks::shape(42, index - 1));
         }
         QCOMPARE(seen.size(), BeerMarks::kShapeCount);
+    }
+
+    // Milestone 35k: the sets of marks of the three categories
+    void everyCategoryHasItsOwnSet()
+    {
+        QCOMPARE(BeerMarks::markSet(ItemCategory::Beer), BeerMarks::kBars);
+        QCOMPARE(BeerMarks::markSet(ItemCategory::Wine), BeerMarks::kVees);
+        QCOMPARE(BeerMarks::markSet(ItemCategory::Drink), BeerMarks::kMen);
+        QCOMPARE(BeerMarks::markSet(ItemCategory::Food), BeerMarks::kBars);
+    }
+
+    void allFiveShapesOccurInEverySet()
+    {
+        for (const int category : {int(ItemCategory::Beer), int(ItemCategory::Wine), int(ItemCategory::Drink)}) {
+            QSet<int> seen;
+            for (int index = 0; index < 100; ++index) {
+                const int mark = BeerMarks::mark(category, 7, index);
+                QCOMPARE(mark / BeerMarks::kShapeCount, BeerMarks::markSet(category));
+                seen.insert(mark % BeerMarks::kShapeCount);
+            }
+            QCOMPARE(seen.size(), BeerMarks::kShapeCount);
+        }
+    }
+
+    void everyMarkHasAPicture()
+    {
+        QSet<QString> sources;
+        for (int mark = 0; mark < BeerMarks::kSetCount * BeerMarks::kShapeCount; ++mark) {
+            const QString source = BeerMarks::source(mark);
+            sources.insert(source);
+            // the file exists in the resources of the application: qrc:/qt/qml/Pivnicek/marks/<name> is resources/marks/<name>
+            const QString name = source.mid(source.lastIndexOf(u'/') + 1);
+            QVERIFY2(QFile::exists(marksDir().filePath(name)), qPrintable(name));
+        }
+        QCOMPARE(sources.size(), BeerMarks::kSetCount * BeerMarks::kShapeCount);
+        QCOMPARE(BeerMarks::source(0), QStringLiteral("qrc:/qt/qml/Pivnicek/marks/mark1.svg"));
+        QCOMPARE(BeerMarks::source(5), QStringLiteral("qrc:/qt/qml/Pivnicek/marks/wine1.svg"));
+        QCOMPARE(BeerMarks::source(14), QStringLiteral("qrc:/qt/qml/Pivnicek/marks/drink5.svg"));
+    }
+
+    void barsAreNarrowerThanTheOtherMarks()
+    {
+        QVERIFY(BeerMarks::aspect(2) < BeerMarks::aspect(7));
+        QCOMPARE(BeerMarks::aspect(7), BeerMarks::aspect(12));
+    }
+
+    void aCheckHasOneMarkPerCountedUnitEntryAfterEntry()
+    {
+        const QList<int> marks = BeerMarks::marks({ItemCategory::Beer, ItemCategory::Wine, ItemCategory::Drink},
+                                                  {10, 11, 12}, {2, 0, 3});
+        QCOMPARE(marks.size(), 5);
+        QCOMPARE(marks.at(0), BeerMarks::mark(ItemCategory::Beer, 10, 0));
+        QCOMPARE(marks.at(1), BeerMarks::mark(ItemCategory::Beer, 10, 1));
+        for (int i = 0; i < 3; ++i)
+            QCOMPARE(marks.at(2 + i), BeerMarks::mark(ItemCategory::Drink, 12, i));
+        QVERIFY(BeerMarks::marks({}, {}, {}).isEmpty());
+    }
+
+    void aMarkKeepsItsPictureWhenAnotherEntryChanges()
+    {
+        const QList<int> before = BeerMarks::marks({ItemCategory::Beer, ItemCategory::Wine}, {10, 11}, {4, 3});
+        // more beers of the first entry, and a new entry in front of the wine: the wine marks stay as they were
+        const QList<int> after = BeerMarks::marks({ItemCategory::Beer, ItemCategory::Drink, ItemCategory::Wine}, {10, 12, 11},
+                                                  {9, 2, 3});
+        QCOMPARE(after.mid(after.size() - 3), before.mid(4));
+        QCOMPARE(after.mid(0, 4), before.mid(0, 4));
     }
 
     void differentChecksHaveDifferentPictures()

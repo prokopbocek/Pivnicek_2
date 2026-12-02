@@ -120,21 +120,21 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="78"/>
-        <source>%n beer(s)</source>
+        <location filename="../qml/BeerCheckView.qml" line="77"/>
+        <source>%n mark(s)</source>
         <translation>
-            <numerusform>%n pivo</numerusform>
-            <numerusform>%n piva</numerusform>
-            <numerusform>%n piv</numerusform>
+            <numerusform>%n značka</numerusform>
+            <numerusform>%n značky</numerusform>
+            <numerusform>%n značek</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="238"/>
+        <location filename="../qml/BeerCheckView.qml" line="237"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="239"/>
+        <location filename="../qml/BeerCheckView.qml" line="238"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Chcete poslední pivo odebrat z počítadla?</translation>
     </message>

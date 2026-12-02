@@ -97,12 +97,15 @@ foreach(icon IN LISTS PIVNICEK_ICONS)
     list(APPEND PIVNICEK_ICON_FILES ${icon_file})
 endforeach()
 
-# The five hand-drawn tally marks: qrc:/qt/qml/Pivnicek/marks/mark<n>.svg (see qml/TallyMarks.qml, src/beermarks.h)
+# The hand-drawn tally marks, five shapes in each of three sets (beer bars, wine letters V, drink little men):
+# qrc:/qt/qml/Pivnicek/marks/<set><n>.svg (see qml/TallyMarks.qml, src/beermarks.h)
 set(PIVNICEK_MARK_FILES "")
-foreach(n RANGE 1 5)
-    set(mark_file resources/marks/mark${n}.svg)
-    set_source_files_properties(${mark_file} PROPERTIES QT_RESOURCE_ALIAS marks/mark${n}.svg)
-    list(APPEND PIVNICEK_MARK_FILES ${mark_file})
+foreach(mark_set IN ITEMS mark wine drink)
+    foreach(n RANGE 1 5)
+        set(mark_file resources/marks/${mark_set}${n}.svg)
+        set_source_files_properties(${mark_file} PROPERTIES QT_RESOURCE_ALIAS marks/${mark_set}${n}.svg)
+        list(APPEND PIVNICEK_MARK_FILES ${mark_file})
+    endforeach()
 endforeach()
 
 # The handwriting font of the total of the beer check (SPEC.MD 3.17 point 9): Patrick Hand, SIL Open Font License 1.1

@@ -120,20 +120,20 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="78"/>
-        <source>%n beer(s)</source>
+        <location filename="../qml/BeerCheckView.qml" line="77"/>
+        <source>%n mark(s)</source>
         <translation>
-            <numerusform>%n beer</numerusform>
-            <numerusform>%n beers</numerusform>
+            <numerusform>%n mark</numerusform>
+            <numerusform>%n marks</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="238"/>
+        <location filename="../qml/BeerCheckView.qml" line="237"/>
         <source>Remove last beer</source>
         <translation>Remove last beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="239"/>
+        <location filename="../qml/BeerCheckView.qml" line="238"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Do you want to take the last beer back from the counter?</translation>
     </message>

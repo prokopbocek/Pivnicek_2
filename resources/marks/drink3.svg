@@ -1,0 +1,12 @@
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="100" viewBox="0 0 40 100">
+  <!-- Tally mark 3 of 5 of drinks: a little man (panacek), hand-drawn from a few pen strokes, slightly crooked. Ink colour. -->
+  <g fill="none" stroke="#1F2A44" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M21 4.5C26 5 29 10 28 14.5C27 19 22 21 18 19.5C13.5 18 11.5 13.5 13 9.5C14.5 6 18 4 21 4.5"/>
+    <path d="M20.5 21C19.5 36 20.5 50 19.5 59"/>
+    <path d="M6 28C10.5 33 16 35 20 35C24.5 35 29.5 33 34 28"/>
+    <path d="M19.5 59C18 71 12.5 82 7.5 94"/>
+    <path d="M19.5 59C22.5 72 29 82 33 94"/>
+  </g>
+</svg>

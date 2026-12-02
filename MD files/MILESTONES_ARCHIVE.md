@@ -1388,3 +1388,23 @@ The biggest change of the data model; **the user interface stays as it is** (one
 - **`CMakeLists.txt`:** the six new QML files replace `BeerGlass.qml`; no new `QML_ELEMENT` C++ types; no schema change.
 - **Verified:** desktop tests 21/21, `all_qmllint` without new warnings (only the known baseline), the x86_64 Debug package on the emulator: the primary entry switched between beer, wine and drink in the check editing dialog and the right glass appeared each time (empty and full state, sun and clouds with the wine and drink glass). *Not checked:* an `arm64-v8a` build, the Czech texts on the emulator, the dark theme.
 - **Decisions in the implementation:** the vessels share the scene of 96 × 80 units with the weather on the right; the wine and drink glasses use a neutral glass outline (`#6C8190`, over 4:1 on both themes), the wine is red and the drink amber; the foam exists only on the mug.
+
+#### Milestone 35k – Tally marks of wine and drinks; the tally of all entries
+
+- **New marks** (`resources/marks/`, own copyright, SVG, 5 variants each with small differences in shape and thickness, hand-drawn look): **wine = the letter V**, **drinks = a little man (panáček), painted by hand** (Czech
+  tally slang; Q39). Beer keeps the five bars. The shape of a mark is picked at random as in 3.8 rule 3 (a deterministic pseudo-random function, now of the entry and the mark's index within the entry, so a mark never
+  changes when other entries change). A mark is still about 2 cm long (the drawing is fitted to the same size).
+- **The tally area shows the marks of all entries** of the check (Q39): each entry's marks are drawn with the mark of its category, grouped by entry in the order of the entries on the check; the counting
+  **gesture and the "+" button of the check screen still add only to the primary entry** (a mark of the primary category appears); the long press on the counter removes the last mark of the primary entry.
+  The sheet rescales so that the marks never overlap (3.8 rule 5) and never cover the total (3.17).
+- `BeerMarks` is extended (category → mark set, per-entry seed); `TallyMarks.qml` draws a list of (category, seed) marks; the new SVGs are listed in `CMakeLists.txt` and `THIRD_PARTY_NOTICES` is not touched
+  (own artwork).
+- Tests: `tst_beermarks` (determinism, the five variants of each of the three sets, stability when another entry changes).
+
+**Acceptance:** beer, wine and drink entries show bars, V's and little men; every set uses all five variants; the layout stays right with many marks.
+
+*Implementation Notes:*
+- **Files:** `src/beermarks.{h,cpp}` (three sets of marks: `markSet()`, `mark()`, `marks()`, `source()`, `aspect()`; the seed of `shape()` is now the id of the entry), `src/sessioncontroller.{h,cpp}` (`tallyMarks`: one mark per counted unit of every entry, entry after entry, rebuilt in `updateEntries()`), `qml/TallyMarks.qml` (draws a list of marks; a V and a man are 2/5 wide, a bar 1/5, all in cells of the same width), `qml/BeerCheckView.qml`, `translations/pivnicek_{cs,en}.ts` (the accessible name of the tally is now "%n mark(s)").
+- **New resources:** `resources/marks/wine1..5.svg` (letters V) and `drink1..5.svg` (little men), own artwork, 40 × 100 viewBox, ink colour; `CMakeLists.txt` lists the three sets in `PIVNICEK_MARK_FILES`; no new `QML_ELEMENT` types; no schema change.
+- **Tests / verified:** `tst_beermarks` (sets, five shapes in each set, the files exist, marks of a whole check, a mark keeps its picture when another entry changes), `tst_session` (the tally of a beer check with a wine entry, a standard check has none); desktop tests 21/21, `all_qmllint` without new warnings, the x86_64 Debug package builds, installs and starts on the emulator; the 15 drawings were rendered side by side and checked by eye. *Not checked:* a mixed tally on the emulator screen (the layout with many marks of the three sets), an `arm64-v8a` build, the Czech texts on the emulator.
+- **Decisions in the implementation:** the marks of a beer check made before this milestone may have another shape sequence than before (the seed is the entry, no longer the check); the gesture, the "+" button and the long press still work on the primary entry only.

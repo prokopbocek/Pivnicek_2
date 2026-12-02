@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35k–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35l–35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35j: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35k: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -381,7 +381,7 @@ several guests / checks per session, but the user interface offers only one.
 ### 3.8 Beer check
 
 A beer check is a **list of entries** (like the standard check) of which exactly one is the **primary entry** (2.4). The check screen shows the primary
-entry with a counter that is shown as numbers **and** as hand-drawn tally marks; the other entries are created, chosen as the primary entry and removed in the check editing dialog (3.14).
+entry with a counter that is shown as numbers; the tally area shows the hand-drawn tally marks of **all** entries (rule 3); the other entries are created, chosen as the primary entry and removed in the check editing dialog (3.14).
 
 **Rules of the beer check** (enforced by `Database`, `CheckModel` and `SessionController`): only the categories **beer, wine and drink** are allowed (no food);
 **one entry per item**, no duplicates (the standard check allows duplicates); the first entry is the primary entry; **removing the primary entry makes the first
@@ -392,14 +392,17 @@ entry of the check the new primary entry**; the last entry of a beer check canno
    available (never used, or the item was deleted), the **first item of the first non-empty** of the categories beer, drink, wine (menu order: by name); the dialog opens in its category.
    If the menu has none of them, the menu configuration screen opens with a new beer item. The item is stored in the check as a
    snapshot (like entries); it is the primary entry with counter 0.
-2. **Counter and tally.** The screen shows the beer (name, volume, alcohol), a big **counter**, and a **tally area**
-   with one **mark** ("pen-drawn bar") for every counted beer.
-3. **The marks.** There are **5 pre-drawn shapes** (vector drawings, resources `resources/marks/mark1..5.svg`). They
+2. **Counter and tally.** The screen shows the primary item (name, volume, alcohol), a big **counter**, and a **tally area**
+   with one **mark** for every counted unit of **every entry** of the check (the primary entry and the standard entries), grouped by entry in the order of the entries on the check;
+   an entry with counter 0 has no mark. The gesture, the "+" button and the long press on the counter (rules 4 and 5) work on the primary entry only.
+3. **The marks.** There are **three sets of marks by the category of the entry**: a **bar** for beer (`resources/marks/mark1..5.svg`), a letter **V** for wine (`wine1..5.svg`) and a **little man**
+   (*panáček*, Czech tally slang) for drinks (`drink1..5.svg`). Each set has **5 pre-drawn shapes** (vector drawings). They
    are **not perfectly straight**, to look hand-drawn (slightly curved, tilted, with varying thickness). Each new
-   mark takes one of the five shapes **picked at random**. A mark is **about 2 cm long on the screen** (its length in
+   mark takes one of the five shapes of the set of its entry **picked at random**. A mark is **about 2 cm long on the screen** (its length in
    pixels is computed from the physical pixel density of the display, not hard-coded).
-   *Implementation rule:* the "random" choice is a deterministic pseudo-random function of the check and the mark's
-   index, so that the picture is identical after a restart and can be tested.
+   *Implementation rule:* the "random" choice is a deterministic pseudo-random function of the entry and the mark's
+   index within the entry (`BeerMarks::shape`), so that the picture is identical after a restart, a mark never changes when other entries change, and it can be tested.
+   Two neighbouring marks of one entry never have the same shape. A bar is drawn on a 1:5 sheet, a V and a man on a 2:5 one; every mark has a cell of the same width.
 4. **The gesture** (minimal and strict). The beer check screen accepts **only one clear gesture: a swipe of one finger
    from top to bottom**, which imitates drawing a bar with a pen on a paper check. Nothing is drawn while the finger
    moves. The gesture is accepted when the finger is lifted and all of these hold (Q12): the finger
@@ -415,7 +418,7 @@ entry of the check the new primary entry**; the last entry of a beer check canno
    **second finger** appears (a pinch, a two-finger swipe, a resting palm): once more than one finger has been down, the
    touch is dead until **all** fingers are lifted. The screen does not scroll in this mode.
 5. **Undo, overflow, accessibility** (Q12): a long press on the counter
-   removes the last mark (with a confirmation); marks are laid out in rows and, when the area is full, **all marks become smaller together** (the whole
+   removes the last mark of the primary entry (with a confirmation); marks are laid out in rows and, when the area is full, **all marks become smaller together** (the whole
    sheet is rescaled, marks never overlap); a visible "+" button next to the counter is the alternative to the gesture (needed for
    TalkBack and for people who cannot swipe).
 6. **Advanced beer functionality:** the top of the beer check screen is an entry area (3.14) that shows the beer history, the alcohol
@@ -828,7 +831,7 @@ Pivnicek_2/
 │  ├─ swiperecogniser.{h,cpp}# recogniser of the swipe down (pure logic, unit-tested)
 │  ├─ primaryitemmodel.{h,cpp}  # the items a beer check offers as its primary item (beer, drink, wine; filter of MenuItemModel), the default one
 │  ├─ beerhistorymodel.{h,cpp}   # the addition records of the primary entry of the current check (3.14)
-│  ├─ beermarks.{h,cpp}      # which of the 5 shapes a mark has (deterministic), size of a mark
+│  ├─ beermarks.{h,cpp}      # the three sets of marks, which of the 5 shapes a mark has (deterministic, per entry), size of a mark
 │  ├─ location.h, locationmodel.{h,cpp}  # locations (QAbstractListModel), last used location
 │  ├─ selectablelistmodel.{h,cpp}  # base of the list models that have the selection mode (3.11)
 │  ├─ beerrecord.{h,cpp}     # addition record, the calculation of the average beer consumption time (pure logic)
@@ -860,7 +863,7 @@ Pivnicek_2/
 │  ├─ BeerTotal.qml                          # the total price of the beer check: handwriting font, double underline
 │  └─ LoadingScreen.qml                      # the loading animation at start (beer level 20 % → 70 % → 100 %)
 ├─ resources/icons/          # SVG icons
-├─ resources/marks/          # mark1.svg … mark5.svg: the five hand-drawn tally marks
+├─ resources/marks/          # mark1..5.svg (bars), wine1..5.svg (V), drink1..5.svg (little men): the hand-drawn tally marks
 ├─ resources/fonts/          # the handwriting font of the beer check total (SIL OFL; its licence is in LICENSES/)
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, numberformat, database,

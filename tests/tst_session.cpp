@@ -6,6 +6,7 @@
 #include "beerhistorymodel.h"
 #include "beerrecord.h"
 #include "primaryitemmodel.h"
+#include "beermarks.h"
 #include "checkmodel.h"
 #include "database.h"
 #include "legacyschema.h"
@@ -2082,6 +2083,53 @@ private slots:
         QVERIFY(db.updateGuest(guest));
         controller.refreshAverage();
         QCOMPARE(controller.averageBeerMinutes(), 45.0);
+    }
+
+    // ---- the tally marks of all entries (SPEC.MD 3.8 rule 3) ----
+
+    void theTallyHasTheMarksOfAllEntries()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.tallyMarks().isEmpty()); // the new state
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        MenuItemData wine = MenuItemData::forNewItem(ItemCategory::Wine);
+        wine.name = QStringLiteral("Red");
+        const qint64 wineId = db.insertMenuItem(wine);
+        QVERIFY(controller.startBeerCheck(beerId));
+        QVERIFY(controller.tallyMarks().isEmpty()); // counter 0
+
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.addBeer());
+        const qint64 primary = controller.primaryEntryId();
+        QCOMPARE(controller.tallyMarks(), (QList<int>{BeerMarks::mark(ItemCategory::Beer, primary, 0),
+                                                      BeerMarks::mark(ItemCategory::Beer, primary, 1)}));
+
+        // a wine entry is added through the model: its marks follow those of the primary entry
+        QVERIFY(model.addMenuItem(wineId));
+        const QList<int> marks = controller.tallyMarks();
+        QCOMPARE(marks.size(), 3);
+        QCOMPARE(marks.at(2) / BeerMarks::kShapeCount, BeerMarks::kVees);
+        // the "+" of the check screen adds a mark of the primary entry; the marks of the wine do not change
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.tallyMarks().size(), 4);
+        QCOMPARE(controller.tallyMarks().first(2), marks.first(2));
+        QCOMPARE(controller.tallyMarks().last(), marks.last());
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(controller.tallyMarks(), marks);
+    }
+
+    void aStandardCheckHasNoTallyMarks()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startStandardCheck());
+        QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(controller.tallyMarks().isEmpty());
     }
 
     // ---- the total of the beer check (SPEC.MD 3.17 point 9) ----

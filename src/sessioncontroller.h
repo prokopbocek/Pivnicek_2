@@ -63,6 +63,9 @@ class SessionController : public QObject
     // without a price counting 0 (SPEC.MD 3.17 point 9); `hasBeerTotal` is false when the sum is not greater than 0
     Q_PROPERTY(bool hasBeerTotal READ hasBeerTotal NOTIFY changed FINAL)
     Q_PROPERTY(double beerTotal READ beerTotal NOTIFY changed FINAL)
+    // The marks of the tally of the beer check: one per counted unit of every entry, entry after entry in the order of the
+    // entries, each of the set of its category (BeerMarks::mark, SPEC.MD 3.8 rule 3); empty for any other check
+    Q_PROPERTY(QList<int> tallyMarks READ tallyMarks NOTIFY changed FINAL)
     // The addition records of the primary entry of the current check, newest first (3.14)
     Q_PROPERTY(BeerHistoryModel *beerHistory READ beerHistory CONSTANT FINAL)
     // The time of the last record of the primary entry in milliseconds since the epoch, -1 when there is none (a Phase 2 check has none)
@@ -99,6 +102,7 @@ public:
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
     bool hasBeerTotal() const { return isBeerCheck() && m_beerTotal > 0; }
     double beerTotal() const { return hasBeerTotal() ? m_beerTotal : 0.0; }
+    QList<int> tallyMarks() const { return m_tallyMarks; }
     BeerHistoryModel *beerHistory() const { return m_beerHistory; }
     qint64 lastBeerAt() const;
     double averageBeerMinutes() const { return m_averageBeerMinutes; }
@@ -185,6 +189,7 @@ private:
     BeerHistoryModel *m_beerHistory;
     double m_averageBeerMinutes = Guest::defaultAvgBeerMinutes;
     double m_beerTotal = 0;
+    QList<int> m_tallyMarks;
     // The entries of the beer check except the primary one, with their records (calculated by updateEntries())
     QList<AlcoholCalculator::StandardEntry> m_standardEntries;
     double m_alcoholPromile = 0;

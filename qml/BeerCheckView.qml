@@ -72,10 +72,9 @@ Item {
         TallyMarks {
             id: tally
 
-            count: root.sessionController.beerCount
-            checkId: root.sessionController.checkId
+            marks: root.sessionController.tallyMarks
             reservedBottom: beerTotal.strip
-            Accessible.name: qsTr("%n beer(s)", "", root.sessionController.beerCount)
+            Accessible.name: qsTr("%n mark(s)", "", tally.count)
             Layout.fillWidth: true
             Layout.fillHeight: true
 

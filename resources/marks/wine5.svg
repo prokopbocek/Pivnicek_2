@@ -1,0 +1,9 @@
+<!-- Copyright (c) 2026 Prokop Bocek. All rights reserved.
+     This file was created by Prokop Bocek. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="100" viewBox="0 0 40 100">
+  <!-- Tally mark 5 of 5 of wine: a hand-drawn letter V, two pen strokes, not quite straight (slightly curved, tilted, uneven thickness). Ink colour. -->
+  <g fill="none" stroke="#1F2A44" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke-width="7" d="M5.5 24C9.5 47 12.5 80 20 95"/>
+    <path stroke-width="6.5" d="M20.5 94C23.5 71 29.5 55 35 26.5"/>
+  </g>
+</svg>

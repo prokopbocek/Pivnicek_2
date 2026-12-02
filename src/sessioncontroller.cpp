@@ -6,6 +6,7 @@
 #include "alcoholcalculator.h"
 #include "appsettings.h"
 #include "beerhistorymodel.h"
+#include "beermarks.h"
 #include "primaryitemmodel.h"
 #include "beerrecord.h"
 #include "checkmodel.h"
@@ -293,8 +294,14 @@ void SessionController::updateEntries()
 {
     double total = 0;
     QList<AlcoholCalculator::StandardEntry> standardEntries;
+    QList<int> markCategories;
+    QList<qint64> markSeeds;
+    QList<int> markCounts;
     if (isBeerCheck()) {
         for (const CheckEntryData &entry : m_database->checkEntries(m_check->id)) {
+            markCategories.append(int(entry.item.category));
+            markSeeds.append(entry.id);
+            markCounts.append(entry.count);
             if (entry.item.price && *entry.item.price > 0)
                 total += *entry.item.price * entry.count;
             // The primary entry is the beer of the estimate; the others count in full
@@ -309,6 +316,7 @@ void SessionController::updateEntries()
         }
     }
     m_beerTotal = total;
+    m_tallyMarks = BeerMarks::marks(markCategories, markSeeds, markCounts);
     m_standardEntries = standardEntries;
 }
 
