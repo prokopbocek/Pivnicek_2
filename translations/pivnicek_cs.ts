@@ -120,7 +120,7 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="74"/>
+        <location filename="../qml/BeerCheckView.qml" line="78"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n pivo</numerusform>
@@ -129,12 +129,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="234"/>
+        <location filename="../qml/BeerCheckView.qml" line="238"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="235"/>
+        <location filename="../qml/BeerCheckView.qml" line="239"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Chcete poslední pivo odebrat z počítadla?</translation>
     </message>
@@ -142,49 +142,49 @@
 <context>
     <name>BeerEntryArea</name>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="55"/>
+        <location filename="../qml/BeerEntryArea.qml" line="58"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="96"/>
+        <location filename="../qml/BeerEntryArea.qml" line="99"/>
         <source>Add a beer</source>
         <translation>Přidat pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="140"/>
+        <location filename="../qml/BeerEntryArea.qml" line="152"/>
         <source>Alcohol concentration: %1 per mille</source>
         <translation>Koncentrace alkoholu: %1 promile</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="144"/>
+        <location filename="../qml/BeerEntryArea.qml" line="156"/>
         <source>Alcohol</source>
         <translation>Alkohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="190"/>
+        <location filename="../qml/BeerEntryArea.qml" line="202"/>
         <source>Sober</source>
         <translation>Střízlivý</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="220"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Odhad času vystřízlivění, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="208"/>
-        <location filename="../qml/BeerEntryArea.qml" line="224"/>
+        <location filename="../qml/BeerEntryArea.qml" line="220"/>
+        <location filename="../qml/BeerEntryArea.qml" line="236"/>
         <source>Sober in</source>
         <translation>Střízlivý za</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="209"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
         <source>Sober time estimate: %1</source>
         <translation>Odhad času vystřízlivění: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="208"/>
-        <location filename="../qml/BeerEntryArea.qml" line="224"/>
+        <location filename="../qml/BeerEntryArea.qml" line="220"/>
+        <location filename="../qml/BeerEntryArea.qml" line="236"/>
         <source>Sober at</source>
         <translation>Střízlivý v</translation>
     </message>
@@ -274,6 +274,87 @@
     </message>
 </context>
 <context>
+    <name>CheckEditDialog</name>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="29"/>
+        <source>Edit check</source>
+        <translation>Upravit účet</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="51"/>
+        <source>Apply these changes to the check?</source>
+        <translation>Použít tyto změny na účtu?</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="63"/>
+        <source>Average beer consumption time (minutes)</source>
+        <translation>Průměrná doba vypití piva (minuty)</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="76"/>
+        <source>Enter the average beer consumption time in minutes (1 to 1000).</source>
+        <translation>Zadejte průměrnou dobu vypití piva v minutách (1 až 1000).</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="85"/>
+        <source>Only the beers added from now on count toward the new value.</source>
+        <translation>Do nové hodnoty se započítají jen piva přidaná od teď.</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="96"/>
+        <source>Touch an entry to make it the primary one; press it long to remove it. The last entry stays.</source>
+        <translation>Dotykem na položku ji učiníte hlavní, dlouhým stiskem ji odeberete. Poslední položka zůstane.</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="154"/>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="163"/>
+        <source>OK</source>
+        <translation>OK</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="191"/>
+        <source>Remove item</source>
+        <translation>Odebrat položku</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="192"/>
+        <source>Do you want to remove &quot;%1&quot; from the check?</source>
+        <translation>Chcete odebrat „%1“ z účtu?</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="200"/>
+        <source>Change the check</source>
+        <translation>Změnit účet</translation>
+    </message>
+</context>
+<context>
+    <name>CheckEditor</name>
+    <message>
+        <location filename="../src/checkeditor.cpp" line="201"/>
+        <source>New average beer consumption time: %1 min</source>
+        <translation>Nová průměrná doba vypití piva: %1 min</translation>
+    </message>
+    <message>
+        <location filename="../src/checkeditor.cpp" line="204"/>
+        <source>Add: %1</source>
+        <translation>Přidat: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/checkeditor.cpp" line="210"/>
+        <source>Remove: %1</source>
+        <translation>Odebrat: %1</translation>
+    </message>
+    <message>
+        <location filename="../src/checkeditor.cpp" line="213"/>
+        <source>New primary entry: %1</source>
+        <translation>Nová hlavní položka: %1</translation>
+    </message>
+</context>
+<context>
     <name>ConfirmDialog</name>
     <message>
         <location filename="../qml/ConfirmDialog.qml" line="50"/>
@@ -312,12 +393,17 @@
 <context>
     <name>EntryRow</name>
     <message>
-        <location filename="../qml/EntryRow.qml" line="42"/>
+        <location filename="../qml/EntryRow.qml" line="35"/>
+        <source>Primary entry</source>
+        <translation>Hlavní položka</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryRow.qml" line="51"/>
         <source>Decrease</source>
         <translation>Snížit počet</translation>
     </message>
     <message>
-        <location filename="../qml/EntryRow.qml" line="67"/>
+        <location filename="../qml/EntryRow.qml" line="77"/>
         <source>Increase</source>
         <translation>Zvýšit počet</translation>
     </message>
@@ -473,17 +559,17 @@ Položky, které už jsou na účtu, tam zůstanou.</translation>
 <context>
     <name>ItemPickerDialog</name>
     <message>
-        <location filename="../qml/ItemPickerDialog.qml" line="28"/>
+        <location filename="../qml/ItemPickerDialog.qml" line="32"/>
         <source>Choose an item</source>
         <translation>Vyberte položku</translation>
     </message>
     <message>
-        <location filename="../qml/ItemPickerDialog.qml" line="103"/>
+        <location filename="../qml/ItemPickerDialog.qml" line="109"/>
         <source>No items in this category.</source>
         <translation>V této kategorii nejsou žádné položky.</translation>
     </message>
     <message>
-        <location filename="../qml/ItemPickerDialog.qml" line="114"/>
+        <location filename="../qml/ItemPickerDialog.qml" line="120"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
@@ -620,72 +706,72 @@ Posezení, která je používala, se nezmění.</numerusform>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
-        <location filename="../qml/Main.qml" line="385"/>
+        <location filename="../qml/Main.qml" line="404"/>
         <source>New session</source>
         <translation>Nové posezení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="156"/>
+        <location filename="../qml/Main.qml" line="163"/>
         <source>Back</source>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="178"/>
+        <location filename="../qml/Main.qml" line="185"/>
         <source>Session name: %1. Edit</source>
         <translation>Název posezení: %1. Upravit</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="208"/>
+        <location filename="../qml/Main.qml" line="215"/>
         <source>Main menu</source>
         <translation>Hlavní nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="219"/>
+        <location filename="../qml/Main.qml" line="226"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="224"/>
+        <location filename="../qml/Main.qml" line="231"/>
         <source>Guest</source>
         <translation>Host</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="229"/>
+        <location filename="../qml/Main.qml" line="236"/>
         <source>Sessions</source>
         <translation>Posezení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="234"/>
+        <location filename="../qml/Main.qml" line="241"/>
         <source>Locations</source>
         <translation>Podniky</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="239"/>
+        <location filename="../qml/Main.qml" line="246"/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="244"/>
+        <location filename="../qml/Main.qml" line="251"/>
         <source>About</source>
         <translation>O aplikaci</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="442"/>
+        <location filename="../qml/Main.qml" line="461"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Uzavřít aktuální posezení a začít nové? Uzavřené posezení už nelze znovu otevřít.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="441"/>
+        <location filename="../qml/Main.qml" line="460"/>
         <source>Close session</source>
         <translation>Uzavřít posezení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="432"/>
+        <location filename="../qml/Main.qml" line="451"/>
         <source>Remove item</source>
         <translation>Odebrat položku</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="433"/>
+        <location filename="../qml/Main.qml" line="452"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Chcete odebrat „%1“ z účtu?</translation>
     </message>

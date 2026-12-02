@@ -21,6 +21,10 @@ Dialog {
 
     // The category selected in the toolbar; the list shows only its items
     property int category: ItemCategory.Beer
+    // The categories of the toolbar (the beer check offers beer, drinks and wine only, SPEC.MD 3.8)
+    property list<int> categories: [ItemCategory.Beer, ItemCategory.Drink, ItemCategory.Wine, ItemCategory.Food]
+    // The ids of the items that are not offered (already on the check that is being edited)
+    property list<int> excludedItemIds
 
     // The user chose the item with this id
     signal picked(int itemId)
@@ -42,6 +46,7 @@ Dialog {
 
         menuItemModel: root.menuItemModel
         category: root.category
+        excludedItemIds: root.excludedItemIds
     }
 
     contentItem: ColumnLayout {
@@ -49,6 +54,7 @@ Dialog {
 
         CategoryBar {
             category: root.category
+            categories: root.categories
             Layout.fillWidth: true
             Layout.topMargin: 8
             Layout.leftMargin: 16

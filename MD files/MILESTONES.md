@@ -67,7 +67,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35f | Average beer consumption time as a property of the beer check | [x] done |
 | 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [x] done |
 | 35h | Alcohol calculation and total price from all entries | [x] done |
-| 35i | Check editing dialog | [ ] open |
+| 35i | Check editing dialog | [x] done |
 | 35j | Glass animations by the primary category (drink glass, wine glass) | [ ] open |
 | 35k | Tally marks of wine and drinks; the tally of all entries | [ ] open |
 | 35l | Unfoldable list of entries under the primary entry | [ ] open |
@@ -76,30 +76,13 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35h are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35i are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
-
-#### Milestone 35i – Check editing dialog
-
-- **Touching the glass animation** (`BeerGlass` in the entry area, 3.14) opens the **check editing dialog**, a full-screen page like the item configuration dialog (the touch on the glass does not
-  count a beer and does not start the gesture of 3.8). The dialog works on a **draft**; nothing changes until the user presses **OK** and confirms in a **confirmation dialog** (the one of 35c,
-  which lists the changes: the new average, the added / removed entries, the new primary entry; Q40). *Cancel* / Back discards the draft.
-- **Average beer consumption time:** the editable value of the check (the field of the guest dialog, 1–1000 minutes, comma and point, the replace-by-default rule is **not** used here: an invalid value blocks OK
-  with a localized message). A changed value is the **override** of 3.14: it becomes the check's *A₀* and only the records after the edit count (`guest_check.avg_edited_at`, Q37).
-- **List of entries** (visually the same rows as the standard check, `EntryRow`; Q40): the **primary entry is highlighted**; **touching an entry makes it the primary entry**; a big **"+" row below the list**
-  opens the item picker with the 3 categories (Beer, Wine, Drinks) and **adds the entry with counter 1** (an item that is already on the check is not offered / cannot be added twice, Q40);
-  an entry is **removed** by the standard check's gestures (long press with a confirmation); removing the primary entry **automatically selects the first entry** as the primary one; **with one entry left it cannot be removed**.
-  The counters are shown in the rows but are counted on the check screen (35l), not in this dialog (Q40).
-- **Change of the primary entry:** the old primary entry becomes a standard entry (fully consumed, 35h); the glass, the average, the beer history and the reminders now follow the new primary entry's own records.
-  An entry that is added by the dialog gets its first addition record at the moment of the confirmation.
-- Tests: the draft logic is C++ (`CheckEditor`, `QML_ELEMENT`, unit-tested in `tst_checkeditor`: the rules of 35g in the draft, the change summary, apply / discard), the reminders are rescheduled after a change.
-
-**Acceptance:** the dialog opens from the glass, every change is applied only after OK + the confirmation, the rules of the primary entry hold, the glass / history / total / reminders follow the result.
 
 #### Milestone 35j – Glass animations by the primary category
 

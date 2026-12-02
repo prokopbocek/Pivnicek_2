@@ -6,7 +6,8 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// One entry of the check: [-] icon name (volume, alcohol) counter [+]; "-" at counter 0 removes the entry
+// One entry of the check: [-] icon name (volume, alcohol) counter [+]; "-" at counter 0 removes the entry. The check editing
+// dialog (SPEC.MD 3.14) shows the same row without the buttons and marks the primary entry.
 ItemDelegate {
     id: root
 
@@ -18,6 +19,11 @@ ItemDelegate {
     required property var alcohol
     required property int count
 
+    // False hides "-" and "+" (the counters are counted on the check screen)
+    property bool showButtons: true
+    // The primary entry of a beer check is highlighted
+    property bool primaryEntry: false
+
     signal incrementRequested()
     signal decrementRequested()
     // Long press on the row
@@ -25,6 +31,8 @@ ItemDelegate {
 
     leftPadding: 8
     rightPadding: 8
+    highlighted: root.primaryEntry
+    Accessible.description: root.primaryEntry ? qsTr("Primary entry") : ""
 
     onPressAndHold: {
         Haptics.longPress()
@@ -35,6 +43,7 @@ ItemDelegate {
         spacing: 8
 
         RoundButton {
+            visible: root.showButtons
             display: AbstractButton.IconOnly
             Layout.preferredWidth: Style.touchTarget
             Layout.preferredHeight: Style.touchTarget
@@ -60,6 +69,7 @@ ItemDelegate {
         }
 
         RoundButton {
+            visible: root.showButtons
             display: AbstractButton.IconOnly
             Layout.preferredWidth: Style.touchTarget
             Layout.preferredHeight: Style.touchTarget
@@ -67,6 +77,16 @@ ItemDelegate {
             Accessible.name: qsTr("Increase")
             onClicked: root.incrementRequested()
         }
+    }
+
+    // The mark of the primary entry
+    Rectangle {
+        visible: root.primaryEntry
+        anchors.left: parent.left
+        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: 4
+        color: Material.accent
     }
 
     // Separator

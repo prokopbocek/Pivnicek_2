@@ -739,6 +739,18 @@ bool Database::setPrimaryEntry(qint64 checkId, qint64 entryId)
     return true;
 }
 
+bool Database::forgetEntryItem(qint64 entryId)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("UPDATE check_entry SET menu_item_id = NULL WHERE id = ?"));
+    query.addBindValue(entryId);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Check entry %1 does not exist").arg(entryId));
+    return true;
+}
+
 qint64 Database::insertEntryRecord(qint64 entryId, qint64 addedAt)
 {
     QSqlQuery query(connection(m_connectionName));
@@ -1154,6 +1166,21 @@ bool Database::writePrimaryEntry(const GuestCheck &check)
     query.addBindValue(check.beerCount);
     query.addBindValue(primaryId);
     return query.exec() || fail(query.lastError().text());
+}
+
+bool Database::setCheckAverage(qint64 checkId, double minutes, qint64 editedAt)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("UPDATE guest_check SET avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ? AND type = ?"));
+    query.addBindValue(minutes);
+    query.addBindValue(editedAt);
+    query.addBindValue(checkId);
+    query.addBindValue(static_cast<int>(CheckType::Beer));
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Check %1 is not a beer check").arg(checkId));
+    return true;
 }
 
 bool Database::setBeerCount(qint64 checkId, int count)

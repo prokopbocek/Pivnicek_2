@@ -15,6 +15,9 @@ Item {
 
     required property SessionController sessionController
 
+    // The glass was touched: the owner opens the check editing dialog (SPEC.MD 3.14)
+    signal editRequested()
+
     // The length of a centimetre of the screen in the pixels of the coordinate system
     readonly property real pixelsPerCm: Screen.pixelDensity * 10
     // The colour of the stroke of the finger: ink on the paper
@@ -62,6 +65,7 @@ Item {
                 Layout.fillHeight: false
                 onIncrementRequested: root.countBeer()
                 onDecrementRequested: undoDialog.open()
+                onEditRequested: root.editRequested()
             }
         }
 

@@ -19,6 +19,8 @@ class MenuCategoryModel : public QSortFilterProxyModel
     Q_PROPERTY(MenuItemModel *menuItemModel READ menuItemModel WRITE setMenuItemModel NOTIFY menuItemModelChanged FINAL)
     Q_PROPERTY(int category READ category WRITE setCategory NOTIFY categoryChanged FINAL)
     Q_PROPERTY(int count READ rowCount NOTIFY countChanged FINAL)
+    // The ids of the items that are not offered (the items already on a beer check that is being edited, SPEC.MD 3.14)
+    Q_PROPERTY(QList<int> excludedItemIds READ excludedItemIds WRITE setExcludedItemIds NOTIFY excludedItemIdsChanged FINAL)
 
 public:
     explicit MenuCategoryModel(QObject *parent = nullptr);
@@ -29,7 +31,11 @@ public:
     int category() const;
     void setCategory(int category);
 
+    QList<int> excludedItemIds() const;
+    void setExcludedItemIds(const QList<int> &ids);
+
 signals:
+    void excludedItemIdsChanged();
     void menuItemModelChanged();
     void categoryChanged();
     void countChanged();
@@ -39,4 +45,5 @@ protected:
 
 private:
     int m_category = ItemCategory::Beer;
+    QList<int> m_excludedItemIds;
 };

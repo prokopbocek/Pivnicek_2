@@ -9,6 +9,7 @@
 #include "appsettings.h"
 #include "beerhistorymodel.h"
 #include "primaryitemmodel.h"
+#include "checkeditor.h"
 #include "checkmodel.h"
 #include "database.h"
 #include "guesteditor.h"
@@ -66,6 +67,7 @@ int main(int argc, char *argv[])
     CheckModel check(&database);
     SessionController session(&database, &check);
     session.setSettings(&settings);
+    CheckEditor checkEditor(&database, &session);
     GuestEditor guestEditor(&database);
     SessionModel sessions(&database);
     LocationModel locations(&database);
@@ -90,6 +92,7 @@ int main(int argc, char *argv[])
         {QStringLiteral("primaryItemModel"), QVariant::fromValue(&primaryItems)},
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
         {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
+        {QStringLiteral("checkEditor"), QVariant::fromValue(&checkEditor)},
         {QStringLiteral("guestEditor"), QVariant::fromValue(&guestEditor)},
         {QStringLiteral("sessionModel"), QVariant::fromValue(&sessions)},
         {QStringLiteral("locationModel"), QVariant::fromValue(&locations)},

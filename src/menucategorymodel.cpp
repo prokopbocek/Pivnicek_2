@@ -44,8 +44,25 @@ void MenuCategoryModel::setCategory(int category)
     emit countChanged();
 }
 
+QList<int> MenuCategoryModel::excludedItemIds() const
+{
+    return m_excludedItemIds;
+}
+
+void MenuCategoryModel::setExcludedItemIds(const QList<int> &ids)
+{
+    if (ids == m_excludedItemIds)
+        return;
+    beginFilterChange();
+    m_excludedItemIds = ids;
+    endFilterChange(QSortFilterProxyModel::Direction::Rows);
+    emit excludedItemIdsChanged();
+    emit countChanged();
+}
+
 bool MenuCategoryModel::filterAcceptsRow(int sourceRow, const QModelIndex &sourceParent) const
 {
     const QModelIndex item = sourceModel()->index(sourceRow, 0, sourceParent);
-    return sourceModel()->data(item, MenuItemModel::CategoryRole).toInt() == m_category;
+    return sourceModel()->data(item, MenuItemModel::CategoryRole).toInt() == m_category
+        && !m_excludedItemIds.contains(sourceModel()->data(item, MenuItemModel::IdRole).toInt());
 }

@@ -21,6 +21,21 @@ class BeerHistoryModel;
 class CheckModel;
 class Database;
 
+// The changes of the check editing dialog (SPEC.MD 3.14), applied together by SessionController::applyCheckEdit()
+struct CheckEdit
+{
+    // The new average beer consumption time in minutes: an override of the check's value (empty = not changed)
+    std::optional<int> averageMinutes;
+    // The ids of the entries that are removed
+    QList<qint64> removedEntryIds;
+    // The items that are added as new entries with counter 1 (in this order, after the existing entries)
+    QList<MenuItemData> addedItems;
+    // The primary entry after the change: an existing entry that stays (primaryEntryId), or the added item with the index
+    // primaryAddedIndex when that is not negative
+    qint64 primaryEntryId = -1;
+    int primaryAddedIndex = -1;
+};
+
 // The life cycle of the current session on the check screen (SPEC.MD 3.7): New -> Active (a check type is chosen)
 // -> Closed ("New session", which also creates the next New session). Every change is one database transaction and
 // the check model is switched to the check of the new current session.
@@ -72,6 +87,8 @@ public:
     QString name() const { return m_session ? m_session->name : QString(); }
 
     qint64 checkId() const { return m_check ? m_check->id : -1; }
+    // The id of the primary entry of the current check, -1 when there is none
+    qint64 primaryEntryId() const { return m_check ? m_check->primaryEntryId : -1; }
     bool isBeerCheck() const { return isStarted() && m_check && m_check->type == CheckType::Beer; }
     QString beerName() const { return m_check && m_check->beer ? m_check->beer->name : QString(); }
     QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
@@ -103,6 +120,12 @@ public:
     // Takes the last counted beer back (the undo of 3.8 rule 5) and deletes its record. False when there is no beer
     // check or the counter is 0.
     Q_INVOKABLE bool removeLastBeer();
+    // Applies the changes of the check editing dialog to the beer check in one transaction (SPEC.MD 3.14): the new entries
+    // (counter 1, with their first addition record now), the primary entry, the removed entries and the override of the
+    // average (only the records of the primary entry after this moment count then). The glass, the history, the total, the
+    // alcohol estimate and the reminders follow the result. False (nothing changes) when there is no beer check or the
+    // change breaks a rule of the beer check (a duplicate item, food, no entry left).
+    bool applyCheckEdit(const CheckEdit &edit);
     // Active -> Closed and a fresh New session. A session without any entry (no row of a standard check, no beer of a
     // beer check) is deleted instead of closed (3.11.1). Returns false (nothing changes) in the New state.
     Q_INVOKABLE bool newSession();
@@ -148,6 +171,8 @@ private:
     std::optional<Guest> currentGuest() const;
     // Reads the current session and its check from the database and gives the check to the model
     void load();
+    // Reads the entries, the primary entry and its records of the beer check again after a change of the entries
+    void reloadEntries();
 
     Database *m_database;
     CheckModel *m_checkModel;

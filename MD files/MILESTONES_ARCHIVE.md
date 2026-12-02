@@ -6,7 +6,7 @@
 # Pivníček 2.0 – Milestones archive
 
 > **History only – not needed for everyday work.** The detailed description and the *Implementation Notes* of the finished
-> milestones 0–35b, kept as the technical diary of the project. The text uses the names and the behaviour of its time
+> milestones 0–35i, kept as the technical diary of the project. The text uses the names and the behaviour of its time
 > ("Menu Configuration", "Clear Check", "−" stops at 0, Czech as the default language…); the **current** behaviour is only in
 > `SPEC.MD`. Section numbers (3.x) refer to `SPEC.MD`; question numbers (Q1–Q35) to the decisions of that time (the ones that
 > still hold are in `MD files/DECISIONS_RESOLVED.md`, the superseded ones are in the git history of the old `SPEC.MD`).
@@ -1349,3 +1349,27 @@ The biggest change of the data model; **the user interface stays as it is** (one
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types, no QML change.
 - **`SPEC.MD`:** 3.15, 3.17 rule 9; `DECISIONS_RESOLVED.md` (key decision 4, Q32, Q38).
 - **Tests / verified:** `tst_alcohol` (standard entries in full, grams summed before the formula, elimination from the first record of any entry, entries without records, counter 0, Immediate), `tst_session` (the total over all entries, the standard entries raise the concentration, survive a restart); desktop tests 20/20, Debug x86_64 build; `qmllint` not needed (no QML change). *Not checked:* the emulator and an `arm64-v8a` build (the standard entries cannot be created in the user interface before 35i / 35l).
+
+## Milestone 35i – Check editing dialog (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
+
+- **Touching the glass animation** (`BeerGlass` in the entry area, 3.14) opens the **check editing dialog**, a full-screen page like the item configuration dialog (the touch on the glass does not
+  count a beer and does not start the gesture of 3.8). The dialog works on a **draft**; nothing changes until the user presses **OK** and confirms in a **confirmation dialog** (the one of 35c,
+  which lists the changes: the new average, the added / removed entries, the new primary entry; Q40). *Cancel* / Back discards the draft.
+- **Average beer consumption time:** the editable value of the check (the field of the guest dialog, 1–1000 minutes, comma and point, the replace-by-default rule is **not** used here: an invalid value blocks OK
+  with a localized message). A changed value is the **override** of 3.14: it becomes the check's *A₀* and only the records after the edit count (`guest_check.avg_edited_at`, Q37).
+- **List of entries** (visually the same rows as the standard check, `EntryRow`; Q40): the **primary entry is highlighted**; **touching an entry makes it the primary entry**; a big **"+" row below the list**
+  opens the item picker with the 3 categories (Beer, Wine, Drinks) and **adds the entry with counter 1** (an item that is already on the check is not offered / cannot be added twice, Q40);
+  an entry is **removed** by the standard check's gestures (long press with a confirmation); removing the primary entry **automatically selects the first entry** as the primary one; **with one entry left it cannot be removed**.
+  The counters are shown in the rows but are counted on the check screen (35l), not in this dialog (Q40).
+- **Change of the primary entry:** the old primary entry becomes a standard entry (fully consumed, 35h); the glass, the average, the beer history and the reminders now follow the new primary entry's own records.
+  An entry that is added by the dialog gets its first addition record at the moment of the confirmation.
+- Tests: the draft logic is C++ (`CheckEditor`, `QML_ELEMENT`, unit-tested in `tst_checkeditor`: the rules of 35g in the draft, the change summary, apply / discard), the reminders are rescheduled after a change.
+
+**Acceptance:** the dialog opens from the glass, every change is applied only after OK + the confirmation, the rules of the primary entry hold, the glass / history / total / reminders follow the result.
+
+*Implementation Notes:*
+- **Files:** new `src/checkeditor.{h,cpp}` (`CheckEditor`, `QML_ELEMENT` / `QML_UNCREATABLE`, a `QAbstractListModel` that is the draft: entries, primary entry, average text, `begin()`, `setPrimary()`, `addItem()`, `remove()`, `changeSummary()`, `apply()`), `src/sessioncontroller.{h,cpp}` (`CheckEdit`, `applyCheckEdit()`: one transaction, then `reloadEntries()` and the reminders again; `primaryEntryId()`), `src/database.{h,cpp}` (`setCheckAverage()`, `forgetEntryItem()`: lets a removed item be added again in the same edit), `src/menucategorymodel.{h,cpp}` (`excludedItemIds`), `src/main.cpp` (the `checkEditor` initial property).
+- **QML:** new `qml/CheckEditDialog.qml` (a page: average field, entries, "+" row, Cancel / OK, the confirmation); `BeerEntryArea.qml` (touch handler on the glass, `editRequested`, excluded from the counting gesture), `BeerCheckView.qml`, `Main.qml` (`checkEditDialog`); `EntryRow.qml` (`showButtons`, `primaryEntry`: highlight and accent bar), `ItemPickerDialog.qml` (`categories`, `excludedItemIds`); `translations/pivnicek_{cs,en}.ts` (16 texts).
+- **`CMakeLists.txt`:** `checkeditor.*` in the core sources, `CheckEditDialog.qml` in the QML module; `tests/CMakeLists.txt`: `tst_checkeditor`. New `QML_ELEMENT` type: `CheckEditor`. No schema change (version stays 9).
+- **Tests / verified:** `tst_checkeditor` (21 cases: the draft rules, nothing changes before `apply()`, primary change with its own records, added / removed entries, remove and re-add of an item, the average override, total / alcohol / reminders follow, invalid edits are refused as a whole, the picker exclusion); desktop tests 21/21, `all_qmllint` without new warnings; on the x86_64 emulator the dialog was opened from the glass, an item was added, made primary and the average changed, and the confirmation listed the changes and applied them. *Not checked:* an `arm64-v8a` build, the Czech texts on the emulator, the long press removal on the emulator.
+- **Decisions in the implementation:** the average field shows the *current calculated* average in whole minutes and is an override only when the typed value differs from it (`avg_edited_at` = the moment of OK; the first record of an added entry, made at that moment, does not count toward the new average); OK without any change just closes the dialog.

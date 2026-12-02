@@ -20,6 +20,8 @@ ColumnLayout {
     signal incrementRequested()
     // "-" was pressed or the counter was pressed long (the owner asks for the confirmation and takes the last beer back)
     signal decrementRequested()
+    // The glass was touched (the owner opens the check editing dialog, SPEC.MD 3.14)
+    signal editRequested()
 
     // Whether the point (in the coordinates of this item) is on one of the buttons; a touch there is never the counting
     // gesture (3.8 rule 4)
@@ -27,6 +29,7 @@ ColumnLayout {
         return minusButton.contains(minusButton.mapFromItem(root, point))
             || plusButton.contains(plusButton.mapFromItem(root, point))
             || soberTime.contains(soberTime.mapFromItem(root, point))
+            || glass.contains(glass.mapFromItem(root, point))
     }
 
     spacing: 0
@@ -121,11 +124,20 @@ ColumnLayout {
         Layout.bottomMargin: 4
 
         BeerGlass {
+            id: glass
+
             lastBeerAt: root.sessionController.lastBeerAt
             averageMinutes: root.sessionController.averageBeerMinutes
             beerCount: root.sessionController.beerCount
             Layout.preferredHeight: 104
             Layout.preferredWidth: 104 * 96 / 80 // the proportions of the drawing (the mug and the sun)
+
+            // A touch opens the check editing dialog; it never counts a beer (isOnButton)
+            TapHandler {
+                onTapped: root.editRequested()
+            }
+            Accessible.role: Accessible.Button
+            Accessible.onPressAction: root.editRequested()
         }
 
         // The alcohol concentration (3.15)

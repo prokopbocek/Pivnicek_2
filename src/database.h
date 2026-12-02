@@ -63,6 +63,9 @@ public:
     bool removeCheckEntry(qint64 id);
     // Makes the entry the primary entry of its beer check (false for another type of check or an entry of another check)
     bool setPrimaryEntry(qint64 checkId, qint64 entryId);
+    // Cuts the reference of the entry to its configured item (the snapshot stays), so that the same item can be added to a beer
+    // check again while this entry is about to be removed (SPEC.MD 3.8, 3.14: the check editing dialog)
+    bool forgetEntryItem(qint64 entryId);
 
     // The addition records of an entry (SPEC.MD 3.14): the time of the creation of the entry and of every "+". Returns the new
     // id, or -1 on failure
@@ -108,6 +111,8 @@ public:
     // Writes the type and the average beer consumption time. For a beer check with `beer` it also writes the primary entry:
     // its snapshot and counter (`beer`, `beerCount`), creating the primary entry when the check has none yet.
     bool updateGuestCheck(const GuestCheck &check);
+    // Writes the average beer consumption time of a beer check and the time of this override (SPEC.MD 3.14)
+    bool setCheckAverage(qint64 checkId, double minutes, qint64 editedAt);
     // Writes only the counter of the primary entry of a beer check (every counted beer is stored at once)
     bool setBeerCount(qint64 checkId, int count);
     // The configured item of the primary entry of the last beer check of the guest (the one with the highest id that has a

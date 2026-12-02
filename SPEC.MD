@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35i–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35j–35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35h: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35i: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -381,7 +381,7 @@ several guests / checks per session, but the user interface offers only one.
 ### 3.8 Beer check
 
 A beer check is a **list of entries** (like the standard check) of which exactly one is the **primary entry** (2.4). The check screen shows the primary
-entry with a counter that is shown as numbers **and** as hand-drawn tally marks; the other entries cannot be created in the user interface yet.
+entry with a counter that is shown as numbers **and** as hand-drawn tally marks; the other entries are created, chosen as the primary entry and removed in the check editing dialog (3.14).
 
 **Rules of the beer check** (enforced by `Database`, `CheckModel` and `SessionController`): only the categories **beer, wine and drink** are allowed (no food);
 **one entry per item**, no duplicates (the standard check allows duplicates); the first entry is the primary entry; **removing the primary entry makes the first
@@ -537,6 +537,20 @@ check** (3.3) and has the **same size**, with these differences:
   - on the **right the sober time estimate** (3.15).
 - In landscape the area is on the left (3.8).
 
+**Check editing dialog** (`CheckEditDialog`, `CheckEditor`). **Touching the glass** opens a full-screen page (like the item configuration dialog; the touch counts no beer and never
+starts the gesture of 3.8). It works on a **draft**: nothing changes until the user presses **OK** and confirms the question that lists the changes ("New average beer consumption time: 20 min",
+"Add: …", "Remove: …", "New primary entry: …"; the confirmation dialog of 3.20). *Cancel* and Back discard the draft; OK without any change just closes the page. The dialog contains:
+
+- the **average beer consumption time** of the check: the current calculated value in whole minutes (1 – 1000, comma and point accepted); an invalid value blocks OK with a message (the replace-by-default rule of 3.13 is not used here).
+  A value that differs from the shown one is the **override** (below): it becomes the starting value *A₀* of the check and `guest_check.avg_edited_at` is the moment of the confirmation;
+- the **list of entries** (rows like the standard check, without the "+" / "−" buttons, with the counters): the **primary entry is highlighted** (a highlighted row with an accent bar), a **touch on an entry makes it the primary entry**, a
+  **long press removes it** after a confirmation; removing the primary entry selects the first entry of the draft, and **the last entry cannot be removed**;
+- a big **"+" below the list** opens the item picker with the categories Beer, Drinks and Wine; an item that is in the draft already is not offered. The new entry has **counter 1** and its first addition record is made
+  at the confirmation (an item removed in the draft can be added again as a new entry: counter 1, no history). The counters are counted on the check screen, not here.
+
+After OK the old primary entry is a standard entry (fully consumed, 3.15; its records stay with it); the glass, the average, the beer history, the total, the alcohol concentration and the reminders (3.16) follow the new
+primary entry. Everything is written in one transaction (`SessionController::applyCheckEdit`). The dialog also works for a beer check with counter 0.
+
 **The glass.** A beer glass whose content has **20 states**, `0` (empty) … `19` (full):
 
 - when a beer is added the glass is **full** (19); it **empties as time passes** according to the average beer
@@ -582,7 +596,7 @@ starting value of the check and the addition records of the primary entry, so it
   - **three or more records** (two intervals): `A = (d₁ + d₂) / 2`;
   - the result is kept between 1 and 1000 minutes;
 - **override:** the check keeps the time of its last override in `guest_check.avg_edited_at` (empty = never); when it is set, only the beer records added **after** it count
-  (the "precedence"). A beer check starts without one. The guest dialog does not override (`guest.avg_edited_at` is no longer used); the check has no editing on the check screen yet;
+  (the "precedence"). A beer check starts without one. The guest dialog does not override (`guest.avg_edited_at` is no longer used); the override is made in the check editing dialog (above);
 - the calculation is per beer check: the first beer of a new check starts from *A₀* again.
 
 ### 3.15 Alcohol concentration and sober time estimate
@@ -800,6 +814,7 @@ Pivnicek_2/
 │  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
 │  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
+│  ├─ checkeditor.{h,cpp}    # the draft of the check editing dialog (3.14): entries, primary entry, average; apply
 │  ├─ menuseeder.{h,cpp}     # the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # theme, language, alcohol metering and notifications settings, persisted
 │  ├─ aboutinfo.{h,cpp}      # versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
@@ -839,6 +854,7 @@ Pivnicek_2/
 │  ├─ LocationsScreen.qml, LocationDialog.qml, LocationChoiceDialog.qml
 │  ├─ BeerEntryArea.qml, BeerGlass.qml       # the entry area of the beer check and its animated glass
 │  ├─ BeerHistory.qml                        # the folding list of the beer records
+│  ├─ CheckEditDialog.qml                    # the check editing dialog, opened by a touch on the glass (3.14)
 │  ├─ BeerTotal.qml                          # the total price of the beer check: handwriting font, double underline
 │  └─ LoadingScreen.qml                      # the loading animation at start (beer level 20 % → 70 % → 100 %)
 ├─ resources/icons/          # SVG icons
@@ -847,7 +863,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, numberformat, database,
                              # menuitemmodel, checkmodel, translations, licensing, menuseeder, settings, aboutinfo, session,
-                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders
+                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders, checkeditor
 ```
 
 ## 5. Out of scope (for now)

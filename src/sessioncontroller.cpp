@@ -120,6 +120,58 @@ bool SessionController::addBeer()
     return true;
 }
 
+bool SessionController::applyCheckEdit(const CheckEdit &edit)
+{
+    if (!isBeerCheck())
+        return false;
+
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    const bool hadRecords = m_beerHistory->count() > 0;
+    if (!m_database->beginTransaction())
+        return false;
+    const bool ok = [&] {
+        // An entry that is removed no longer stands in the way of adding the same item again
+        for (const qint64 id : edit.removedEntryIds) {
+            if (!m_database->forgetEntryItem(id))
+                return false;
+        }
+        qint64 primary = edit.primaryEntryId;
+        for (int i = 0; i < edit.addedItems.size(); ++i) {
+            CheckEntryData entry;
+            entry.item = edit.addedItems.at(i);
+            entry.count = 1;
+            const qint64 id = m_database->insertCheckEntry(m_check->id, entry);
+            if (id < 0 || m_database->insertEntryRecord(id, now) < 0)
+                return false;
+            if (i == edit.primaryAddedIndex)
+                primary = id;
+        }
+        // The primary entry is chosen before the removal, so that the removal of the old one does not choose for us
+        if (primary < 0 || (primary != m_check->primaryEntryId && !m_database->setPrimaryEntry(m_check->id, primary)))
+            return false;
+        for (const qint64 id : edit.removedEntryIds) {
+            if (!m_database->removeCheckEntry(id))
+                return false;
+        }
+        return !edit.averageMinutes || m_database->setCheckAverage(m_check->id, *edit.averageMinutes, now);
+    }();
+    if (!ok) {
+        m_database->rollbackTransaction();
+        qWarning("Cannot change the check: %s", qPrintable(m_database->lastError()));
+        return false;
+    }
+    if (!m_database->commitTransaction())
+        return false;
+
+    reloadEntries();
+    // The records of the new primary entry decide the reminders; the first record of a check asks for the permission
+    Notifier::cancel();
+    if (!hadRecords && m_beerHistory->count() > 0 && notificationsOn())
+        Notifier::requestPermission();
+    rescheduleReminders();
+    return true;
+}
+
 bool SessionController::removeLastBeer()
 {
     if (!isBeerCheck() || m_check->beerCount <= 0)
@@ -370,6 +422,17 @@ int SessionController::entryCount() const
     if (m_check->type == CheckType::Beer)
         return m_database->checkCounterTotal(m_check->id);
     return m_database->checkEntryCount(m_check->id);
+}
+
+void SessionController::reloadEntries()
+{
+    m_check = m_database->guestCheck(m_check->id).value_or(*m_check);
+    m_checkModel->reload();
+    m_beerHistory->setTimes(m_database->beerRecordTimes(m_check->id));
+    updateEntries();
+    m_averageBeerMinutes = calculateAverage();
+    emit changed();
+    refreshAlcohol();
 }
 
 void SessionController::load()

@@ -32,6 +32,8 @@ set(PIVNICEK_CORE_SOURCES
     src/menucategorymodel.cpp
     src/checkmodel.h
     src/checkmodel.cpp
+    src/checkeditor.h
+    src/checkeditor.cpp
     src/guest.h
     src/guest.cpp
     src/guesteditor.h
@@ -160,6 +162,7 @@ qt_add_qml_module(pivnicek
         qml/BeerHistory.qml
         qml/TallyMarks.qml
         qml/BeerTotal.qml
+        qml/CheckEditDialog.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
         ${PIVNICEK_MARK_FILES}

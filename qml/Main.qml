@@ -25,6 +25,7 @@ ApplicationWindow {
     required property PrimaryItemModel primaryItemModel
     required property CheckModel checkModel
     required property SessionController sessionController
+    required property CheckEditor checkEditor
     required property GuestEditor guestEditor
     required property SessionModel sessionModel
     required property LocationModel locationModel
@@ -72,6 +73,12 @@ ApplicationWindow {
     // Opens the session dialog of the closed session with the given id (from the sessions screen)
     function openSession(sessionId) {
         stack.push(sessionDialog, {sessionId: sessionId})
+    }
+
+    // Opens the check editing dialog (from the beer check screen)
+    function openCheckEditing() {
+        if (stack.depth === 1)
+            stack.push(checkEditDialog)
     }
 
     // Opens the About screen (from the check screen)
@@ -290,6 +297,7 @@ ApplicationWindow {
                 anchors.fill: parent
                 visible: root.sessionController.started && root.sessionController.beerCheck
                 sessionController: root.sessionController
+                onEditRequested: root.openCheckEditing()
             }
 
             NewSessionView {
@@ -353,6 +361,17 @@ ApplicationWindow {
 
         SessionDialog {
             sessionModel: root.sessionModel
+            onFinished: stack.pop()
+        }
+    }
+
+    // OK (after the confirmation) and Cancel return to the check screen
+    Component {
+        id: checkEditDialog
+
+        CheckEditDialog {
+            checkEditor: root.checkEditor
+            menuItemModel: root.menuItemModel
             onFinished: stack.pop()
         }
     }
