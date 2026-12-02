@@ -5,9 +5,10 @@
 #include "appsettings.h"
 #include "beerhistorymodel.h"
 #include "beerrecord.h"
-#include "beermodel.h"
+#include "primaryitemmodel.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "legacyschema.h"
 #include "locationmodel.h"
 #include "menuitemmodel.h"
 #include "notifier.h"
@@ -1055,7 +1056,7 @@ private slots:
         QCOMPARE(db.sessions().size(), 3);
     }
 
-    // ---- the beer check (SessionController, BeerModel) ----
+    // ---- the beer check (SessionController, PrimaryItemModel) ----
 
     void startingABeerCheckStoresTheBeerAsASnapshot()
     {
@@ -1167,13 +1168,17 @@ private slots:
         Database db(m_path);
         QVERIFY(db.open());
         MenuItemModel items(&db);
-        BeerModel beers(&db, &items);
+        PrimaryItemModel beers(&db, &items);
         QCOMPARE(beers.rowCount(), 0);
         QCOMPARE(beers.defaultItemId(), qint64(-1));
 
         QVERIFY(items.addItem(ItemCategory::Drink, QStringLiteral("Cola"), QVariant(), 330, 0) > 0);
-        QCOMPARE(beers.rowCount(), 0); // a drink is not a beer
-        QCOMPARE(beers.defaultItemId(), qint64(-1));
+        QCOMPARE(beers.rowCount(), 0); // a drink is not a beer: the list shows the selected category (beer)
+        QCOMPARE(beers.offeredCount(), 1);
+        QVERIFY(beers.defaultItemId() > 0); // but a beer check offers it as its primary item
+        beers.setCategory(ItemCategory::Drink);
+        QCOMPARE(beers.rowCount(), 1);
+        beers.setCategory(ItemCategory::Beer);
 
         const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
         const qint64 budvar = items.addItem(ItemCategory::Beer, QStringLiteral("Budvar"), QVariant(), 500, 4.0);
@@ -1194,7 +1199,7 @@ private slots:
         Database db(m_path);
         QVERIFY(db.open());
         MenuItemModel items(&db);
-        BeerModel beers(&db, &items);
+        PrimaryItemModel beers(&db, &items);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         const qint64 budvar = items.addItem(ItemCategory::Beer, QStringLiteral("Budvar"), QVariant(), 500, 4.0);
@@ -1231,7 +1236,7 @@ private slots:
         Database db(m_path);
         QVERIFY(db.open());
         MenuItemModel items(&db);
-        BeerModel beers(&db, &items);
+        PrimaryItemModel beers(&db, &items);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         const qint64 large = items.addItem(ItemCategory::Beer, QStringLiteral("Pils Large"), QVariant(), 500, 4.7);
@@ -1795,7 +1800,7 @@ private slots:
             raw.setDatabaseName(m_path);
             QVERIFY(raw.open());
             QSqlQuery query(raw);
-            QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
+            QVERIFY(query.exec(QStringLiteral("DROP TABLE entry_record")));
             raw.close();
         }
         QSqlDatabase::removeDatabase(connectionName);
@@ -1828,6 +1833,7 @@ private slots:
             raw.setDatabaseName(m_path);
             QVERIFY(raw.open());
             QSqlQuery query(raw);
+            QVERIFY(downgradeBeerChecksToVersion8(raw));
             QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
             QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN sobriety_threshold")));
             // ... and the average of the check of version 8
@@ -1894,6 +1900,7 @@ private slots:
             raw.setDatabaseName(m_path);
             QVERIFY(raw.open());
             QSqlQuery query(raw);
+            QVERIFY(downgradeBeerChecksToVersion8(raw));
             QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_beer_minutes")));
             QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_edited_at")));
             QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 7")));

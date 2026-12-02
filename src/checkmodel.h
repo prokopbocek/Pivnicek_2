@@ -12,7 +12,8 @@
 class Database;
 
 // The entries of one check (the check of the current session), in the order they were added. Every change is written
-// to the database at once.
+// to the database at once, with the addition record of the entry (SPEC.MD 3.14): a new entry and every "+" make one, "-"
+// deletes the last.
 class CheckModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -39,7 +40,8 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    // Appends a new row (counter 1) with a snapshot of the configured item. The same item can be added many times.
+    // Appends a new row (counter 1, with its first addition record) with a snapshot of the configured item. The same item can
+    // be added many times to a standard check; a beer check refuses a duplicate and food (Database::insertCheckEntry).
     Q_INVOKABLE bool addMenuItem(qint64 menuItemId);
     Q_INVOKABLE bool increment(int row);
     // Decrements the counter; on an entry that already has counter 0 the entry is removed from the check

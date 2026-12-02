@@ -27,6 +27,7 @@ Page {
     property bool beerCheck: false
     property int checkCount: 0
     property string beerName
+    property int beerCategory: ItemCategory.Beer
     property var beerVolumeMl
     property var beerAlcohol
     property var entries: []
@@ -52,6 +53,7 @@ Page {
         beerCheck = session.beerCheck
         checkCount = session.count
         beerName = session.beerName
+        beerCategory = session.beerCategory
         beerVolumeMl = session.beerVolumeMl
         beerAlcohol = session.beerAlcohol
         entries = sessionModel.entries(sessionId)
@@ -160,7 +162,7 @@ Page {
 
             ItemSummary {
                 visible: root.beerCheck && root.beerName !== ""
-                category: ItemCategory.Beer
+                category: root.beerCategory
                 name: root.beerName
                 volumeMl: root.beerVolumeMl
                 alcohol: root.beerAlcohol

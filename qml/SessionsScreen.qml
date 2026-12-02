@@ -64,11 +64,14 @@ SelectionPage {
             required property bool beerCheck
             required property int count
             required property string beerName
+            required property int moreEntries
             required property bool selected
 
-            // "12 × Pilsner Urquell Velký"; a beer check without a beer and a standard check give just the number
+            // "12 × Pilsner Urquell Velký" (+ " + 2 more" with standard entries besides the primary one); a beer check
+            // without a beer and a standard check give just the number
             readonly property string summary: beerCheck
                 ? (beerName !== "" ? count + " × " + beerName : qsTr("%n beer(s)", "", count))
+                  + (moreEntries > 0 ? " " + qsTr("+ %n more", "", moreEntries) : "")
                 : qsTr("%n entry(ies)", "", count)
             // "sobota 15. listopadu 2026 · U Fleků"
             readonly property string dateAndLocation: {

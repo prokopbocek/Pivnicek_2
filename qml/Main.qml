@@ -22,7 +22,7 @@ ApplicationWindow {
     // Created in C++ (main.cpp)
     required property AppSettings appSettings
     required property MenuItemModel menuItemModel
-    required property BeerModel beerModel
+    required property PrimaryItemModel primaryItemModel
     required property CheckModel checkModel
     required property SessionController sessionController
     required property GuestEditor guestEditor
@@ -86,7 +86,7 @@ ApplicationWindow {
     // Starts a check of the chosen type: first the location (when there is one to choose), then for a beer check the beer
     function startCheck(beerCheck) {
         // With no beer in the menu the first one has to be configured; the check is started afterwards
-        if (beerCheck && root.beerModel.count === 0) {
+        if (beerCheck && root.primaryItemModel.offeredCount === 0) {
             root.chooseBeer()
         } else if (root.locationModel.count > 0) {
             locationChoice.beerCheck = beerCheck
@@ -107,7 +107,7 @@ ApplicationWindow {
 
     // Starts the choice of the beer of a beer check; with no beer in the menu the first one has to be configured
     function chooseBeer() {
-        if (root.beerModel.count > 0) {
+        if (root.primaryItemModel.offeredCount > 0) {
             beerSelection.show()
         } else {
             root.openMenuConfiguration()
@@ -398,7 +398,7 @@ ApplicationWindow {
     BeerSelectionDialog {
         id: beerSelection
 
-        beerModel: root.beerModel
+        primaryItemModel: root.primaryItemModel
         onBeerChosen: itemId => root.sessionController.startBeerCheck(itemId, root.pendingLocationId)
     }
 

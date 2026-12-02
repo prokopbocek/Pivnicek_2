@@ -3,6 +3,7 @@
 
 #include "database.h"
 #include "guesteditor.h"
+#include "legacyschema.h"
 
 #include <QSignalSpy>
 #include <QSqlDatabase>
@@ -366,7 +367,12 @@ private slots:
         std::optional<Session> session = database.currentSession();
         QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
         QVERIFY(database.updateSession(*session));
-        const qint64 checkId = database.currentCheck()->id;
+        // The records belong to the primary entry: the check has one
+        GuestCheck beerCheck = *database.currentCheck();
+        beerCheck.type = CheckType::Beer;
+        beerCheck.beer = MenuItemData::defaults();
+        QVERIFY(database.updateGuestCheck(beerCheck));
+        const qint64 checkId = beerCheck.id;
         for (const qint64 minutes : {0, 10, 30}) {
             BeerRecord record;
             record.checkId = checkId;
@@ -414,6 +420,7 @@ private:
                 QVERIFY2(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN %1").arg(column)),
                          qPrintable(query.lastError().text()));
             }
+            QVERIFY(downgradeBeerChecksToVersion8(raw)); // version 9
             QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record"))); // version 6
             QVERIFY(query.exec(QStringLiteral("UPDATE guest SET name = 'Old', age = %1, gender = %2, weight_kg = %3")
                                    .arg(age).arg(gender).arg(weight)));

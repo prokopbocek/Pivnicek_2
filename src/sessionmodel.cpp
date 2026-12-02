@@ -45,6 +45,10 @@ QVariant SessionModel::data(const QModelIndex &index, int role) const
         return row.beer ? ItemData::toVariant(row.beer->volumeMl) : QVariant();
     case BeerAlcoholRole:
         return row.beer ? ItemData::toVariant(row.beer->alcohol) : QVariant();
+    case BeerCategoryRole:
+        return row.beer ? static_cast<int>(row.beer->category) : static_cast<int>(ItemCategory::Beer);
+    case MoreEntriesRole:
+        return row.moreEntries;
     case SelectedRole:
         return isSelected(index.row());
     default:
@@ -64,6 +68,8 @@ QHash<int, QByteArray> SessionModel::roleNames() const
         {BeerNameRole, "beerName"},
         {BeerVolumeMlRole, "beerVolumeMl"},
         {BeerAlcoholRole, "beerAlcohol"},
+        {BeerCategoryRole, "beerCategory"},
+        {MoreEntriesRole, "moreEntries"},
         {SelectedRole, "selected"},
     };
 }
@@ -209,7 +215,9 @@ void SessionModel::reload()
             row.checkId = check->id;
             row.beerCheck = check->type == CheckType::Beer;
             row.beer = check->beer;
-            row.count = row.beerCheck ? check->beerCount : qMax(0, m_database->checkEntryCount(check->id));
+            const int entries = qMax(0, m_database->checkEntryCount(check->id));
+            row.count = row.beerCheck ? check->beerCount : entries;
+            row.moreEntries = row.beerCheck ? qMax(0, entries - 1) : 0;
         }
         rows.append(row);
     }

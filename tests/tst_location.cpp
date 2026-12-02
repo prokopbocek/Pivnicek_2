@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "database.h"
+#include "legacyschema.h"
 #include "locationmodel.h"
 #include "sessionmodel.h"
 
@@ -423,6 +424,8 @@ private slots:
             QVERIFY(raw.open());
             QSqlQuery query(raw);
             QVERIFY(query.exec(QStringLiteral("DROP TABLE location")));
+            // ... the entries of the beer checks of version 9
+            QVERIFY(downgradeBeerChecksToVersion8(raw));
             // ... the beer history of version 6
             QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
             // ... and the guest columns of versions 5 and 7

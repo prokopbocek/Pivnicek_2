@@ -47,14 +47,30 @@ public:
     // Check entries created from the item keep their snapshot but lose the reference to the item.
     bool removeMenuItem(qint64 id);
 
-    // The entries of a (standard) check, in row order
+    // The entries of a check, in row order
     QList<CheckEntryData> checkEntries(qint64 checkId) const;
     // The number of entries (rows) of a check, -1 on failure
     int checkEntryCount(qint64 checkId) const;
-    // Appends an entry at the end of the check. Returns the new id, or -1 on failure
+    // The sum of the counters of all entries of a check, -1 on failure
+    int checkCounterTotal(qint64 checkId) const;
+    // Appends an entry at the end of the check. Returns the new id, or -1 on failure. A beer check (SPEC.MD 3.8) accepts only
+    // the categories beer, wine and drink and one entry per item (a duplicate is refused); its first entry becomes the primary
+    // entry. A standard check accepts everything.
     qint64 insertCheckEntry(qint64 checkId, const CheckEntryData &entry);
     bool setCheckEntryCount(qint64 id, int count);
+    // Removes the entry with its addition records. The last entry of a beer check cannot be removed (false); removing its
+    // primary entry makes the first entry of the check the new primary entry.
     bool removeCheckEntry(qint64 id);
+    // Makes the entry the primary entry of its beer check (false for another type of check or an entry of another check)
+    bool setPrimaryEntry(qint64 checkId, qint64 entryId);
+
+    // The addition records of an entry (SPEC.MD 3.14): the time of the creation of the entry and of every "+". Returns the new
+    // id, or -1 on failure
+    qint64 insertEntryRecord(qint64 entryId, qint64 addedAt);
+    // The times of the records of the entry in the order in which they were added (oldest first)
+    QList<qint64> entryRecordTimes(qint64 entryId) const;
+    // Deletes the last record of the entry; succeeds when there is none (migrated and Phase 1 entries have none)
+    bool removeLastEntryRecord(qint64 entryId);
 
     // Guests. Returns the new id, or -1 on failure
     qint64 insertGuest(const Guest &guest);
@@ -89,19 +105,21 @@ public:
     std::optional<GuestCheck> guestCheckOf(qint64 sessionId, qint64 guestId) const;
     // The check of the guest of the current session
     std::optional<GuestCheck> currentCheck() const;
-    // Writes the type, the beer and the beer counter
+    // Writes the type and the average beer consumption time. For a beer check with `beer` it also writes the primary entry:
+    // its snapshot and counter (`beer`, `beerCount`), creating the primary entry when the check has none yet.
     bool updateGuestCheck(const GuestCheck &check);
-    // Writes only the beer counter of a beer check (every counted beer is stored at once)
+    // Writes only the counter of the primary entry of a beer check (every counted beer is stored at once)
     bool setBeerCount(qint64 checkId, int count);
-    // The configured item of the last beer check of the guest (the one with the highest id that has a beer), or
-    // nothing when the guest never had one or that item was deleted.
+    // The configured item of the primary entry of the last beer check of the guest (the one with the highest id that has a
+    // primary entry), or nothing when the guest never had one or that item was deleted.
     std::optional<MenuItemData> lastBeer(qint64 guestId) const;
 
-    // Beer records of a beer check (SPEC.MD 3.14). Returns the new id, or -1 on failure
+    // The records of the primary entry of a beer check, which are the beer history of the check (SPEC.MD 3.14). Returns the new
+    // id, or -1 on failure (also when the check has no primary entry)
     qint64 insertBeerRecord(const BeerRecord &record);
-    // The times of the records of the check in the order in which they were added (oldest first)
+    // The times of the records of the primary entry in the order in which they were added (oldest first)
     QList<qint64> beerRecordTimes(qint64 checkId) const;
-    // Deletes the last record of the check; succeeds when there is none (a Phase 2 check has beers without records)
+    // Deletes the last record of the primary entry; succeeds when there is none (a Phase 2 check has beers without records)
     bool removeLastBeerRecord(qint64 checkId);
 
     // Locations (by id). Returns the new id, or -1 on failure
@@ -122,6 +140,12 @@ public:
 
 private:
     bool migrate();
+    // The id of the primary entry of the check, -1 when there is none
+    qint64 primaryEntryId(qint64 checkId) const;
+    // Appends the entry to the check without checking the rules of the type of the check
+    qint64 insertEntryRow(qint64 checkId, const CheckEntryData &entry);
+    // Writes the snapshot and the counter of `check.beer` to the primary entry of the beer check (creating it)
+    bool writePrimaryEntry(const GuestCheck &check);
     bool execute(const QString &sql) const;
     bool fail(const QString &message) const;
     // The number of rows a query selects (-1 on failure); the query has one value

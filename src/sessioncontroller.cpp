@@ -6,7 +6,7 @@
 #include "alcoholcalculator.h"
 #include "appsettings.h"
 #include "beerhistorymodel.h"
-#include "beermodel.h"
+#include "primaryitemmodel.h"
 #include "beerrecord.h"
 #include "checkmodel.h"
 #include "database.h"
@@ -55,7 +55,8 @@ bool SessionController::startStandardCheck(qint64 locationId)
 bool SessionController::startBeerCheck(qint64 menuItemId, qint64 locationId)
 {
     std::optional<MenuItemData> beer = m_database->menuItem(menuItemId);
-    if (!beer || beer->category != ItemCategory::Beer)
+    // A beer check accepts beer, wine and drink (SPEC.MD 3.8); the item becomes its primary entry
+    if (!beer || beer->category == ItemCategory::Food)
         return false;
     return start(CheckType::Beer, beer, locationId);
 }
@@ -276,7 +277,8 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
         return false;
 
     m_session = session;
-    m_check = check;
+    // Read back: the check has got its primary entry
+    m_check = m_database->guestCheck(check.id).value_or(check);
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     rescheduleReminders();
@@ -318,8 +320,9 @@ bool SessionController::newSession()
 
 int SessionController::entryCount() const
 {
+    // A beer check without a counted beer has nothing worth keeping (3.11 point 1)
     if (m_check->type == CheckType::Beer)
-        return m_check->beerCount;
+        return m_database->checkCounterTotal(m_check->id);
     return m_database->checkEntryCount(m_check->id);
 }
 

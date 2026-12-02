@@ -59,8 +59,8 @@ set(PIVNICEK_CORE_SOURCES
     src/haptics.cpp
     src/aboutinfo.h
     src/aboutinfo.cpp
-    src/beermodel.h
-    src/beermodel.cpp
+    src/primaryitemmodel.h
+    src/primaryitemmodel.cpp
     src/beermarks.h
     src/beermarks.cpp
     src/beerrecord.h

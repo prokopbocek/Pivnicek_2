@@ -5,6 +5,8 @@
 
 #include "database.h"
 
+#include <QDateTime>
+
 CheckModel::CheckModel(Database *database, QObject *parent)
     : QAbstractListModel(parent)
     , m_database(database)
@@ -77,11 +79,18 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
     if (!item)
         return false;
 
+    // The entry and its first addition record are written together
     CheckEntryData entry;
     entry.item = *item;
     entry.count = 1;
+    if (!m_database->beginTransaction())
+        return false;
     entry.id = m_database->insertCheckEntry(m_checkId, entry);
-    if (entry.id < 0)
+    if (entry.id < 0 || m_database->insertEntryRecord(entry.id, QDateTime::currentMSecsSinceEpoch()) < 0) {
+        m_database->rollbackTransaction();
+        return false;
+    }
+    if (!m_database->commitTransaction())
         return false;
 
     const int row = static_cast<int>(m_entries.size());
@@ -141,7 +150,19 @@ void CheckModel::forgetMenuItem(qint64 menuItemId)
 
 bool CheckModel::setCounter(int row, int count)
 {
-    if (!m_database->setCheckEntryCount(m_entries.at(row).id, count))
+    // Every "+" is recorded and every "-" takes the last record back (SPEC.MD 3.14); the counter and the record are written together
+    const qint64 id = m_entries.at(row).id;
+    if (!m_database->beginTransaction())
+        return false;
+    const bool added = count > m_entries.at(row).count;
+    const bool ok = m_database->setCheckEntryCount(id, count)
+        && (added ? m_database->insertEntryRecord(id, QDateTime::currentMSecsSinceEpoch()) >= 0
+                  : m_database->removeLastEntryRecord(id));
+    if (!ok) {
+        m_database->rollbackTransaction();
+        return false;
+    }
+    if (!m_database->commitTransaction())
         return false;
     m_entries[row].count = count;
     emit dataChanged(index(row), index(row), {CountRole});

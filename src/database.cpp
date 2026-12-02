@@ -138,6 +138,35 @@ const QList<QStringList> &migrations()
                 "avg_edited_at = (SELECT guest.avg_edited_at FROM guest WHERE guest.id = guest_check.guest_id) "
                 "WHERE type = 2"),
         },
+        // 8 -> 9: every entry has a history of additions and the beer check is a list of entries (SPEC.MD 3.8, 3.14, Phase 4).
+        // The beer of a beer check becomes its primary entry (with its counter) and its beer records become the records of that
+        // entry. The old columns of guest_check (name ... beer_count) and the table beer_record stay, unused: columns and
+        // tables are never dropped. The entries of the other checks have no records (their times are not known).
+        {
+            QStringLiteral(
+                "CREATE TABLE entry_record ("
+                "    id       INTEGER PRIMARY KEY AUTOINCREMENT,"
+                "    entry_id INTEGER NOT NULL REFERENCES check_entry(id) ON DELETE CASCADE,"
+                "    added_at INTEGER NOT NULL"   // milliseconds since the epoch, UTC
+                ")"),
+            QStringLiteral("CREATE INDEX entry_record_entry ON entry_record(entry_id)"),
+            QStringLiteral("ALTER TABLE guest_check ADD COLUMN primary_entry_id INTEGER"),
+            QStringLiteral(
+                "INSERT INTO check_entry (check_id, menu_item_id, category, name, price, volume_ml, alcohol, count, position) "
+                "SELECT id, menu_item_id, COALESCE(category, 0), name, price, volume_ml, alcohol, beer_count, "
+                "(SELECT COALESCE(MAX(position), 0) + 1 FROM check_entry WHERE check_entry.check_id = guest_check.id) "
+                "FROM guest_check WHERE type = 2 AND name IS NOT NULL ORDER BY id"),
+            // The entries made above are the newest ones of their checks
+            QStringLiteral(
+                "UPDATE guest_check SET primary_entry_id = "
+                "(SELECT MAX(id) FROM check_entry WHERE check_entry.check_id = guest_check.id) "
+                "WHERE type = 2 AND name IS NOT NULL"),
+            QStringLiteral(
+                "INSERT INTO entry_record (entry_id, added_at) "
+                "SELECT guest_check.primary_entry_id, beer_record.added_at FROM beer_record "
+                "JOIN guest_check ON guest_check.id = beer_record.check_id "
+                "WHERE guest_check.primary_entry_id IS NOT NULL ORDER BY beer_record.id"),
+        },
     };
     return steps;
 }
@@ -248,9 +277,11 @@ Session readSession(const QSqlQuery &query)
     return session;
 }
 
-const QString checkColumns = QStringLiteral(
-    "id, session_id, guest_id, type, beer_count, menu_item_id, category, name, price, volume_ml, alcohol, "
-    "avg_beer_minutes, avg_edited_at");
+// A check with the snapshot and the counter of its primary entry in the place of the old beer columns
+const QString checkSelect = QStringLiteral(
+    "SELECT g.id, g.session_id, g.guest_id, g.type, e.count, e.menu_item_id, e.category, e.name, e.price, e.volume_ml, "
+    "e.alcohol, g.avg_beer_minutes, g.avg_edited_at, g.primary_entry_id "
+    "FROM guest_check g LEFT JOIN check_entry e ON e.id = g.primary_entry_id");
 
 GuestCheck readGuestCheck(const QSqlQuery &query)
 {
@@ -260,7 +291,8 @@ GuestCheck readGuestCheck(const QSqlQuery &query)
     check.guestId = query.value(2).toLongLong();
     check.type = GuestCheck::typeFromInt(query.value(3).toInt());
     check.beerCount = query.value(4).toInt();
-    if (!query.value(7).isNull()) { // the name: a beer was chosen
+    check.primaryEntryId = query.value(13).isNull() ? -1 : query.value(13).toLongLong();
+    if (!query.value(7).isNull()) { // the name: the primary entry exists
         MenuItemData beer = readItem(query, 6);
         beer.id = query.value(5).isNull() ? -1 : query.value(5).toLongLong();
         check.beer = beer;
@@ -278,17 +310,10 @@ void bindCheckAverage(QSqlQuery &query, const GuestCheck &check)
     query.addBindValue(toSql(check.avgEditedAt));
 }
 
-// Binds menu_item_id, category, name, price, volume_ml, alcohol of the beer of a check (NULL when there is none)
-void bindBeer(QSqlQuery &query, const GuestCheck &check)
+// A beer check accepts only these categories (SPEC.MD 3.8)
+bool isBeerCheckCategory(ItemCategory::Value category)
 {
-    const MenuItemData *beer = check.beer ? &*check.beer : nullptr;
-    const auto typedNull = [](QMetaType::Type type) { return QVariant(QMetaType(type)); };
-    query.addBindValue(beer ? idToSql(beer->id) : typedNull(QMetaType::LongLong));
-    query.addBindValue(beer ? QVariant(static_cast<int>(beer->category)) : typedNull(QMetaType::Int));
-    query.addBindValue(beer ? QVariant(beer->name) : typedNull(QMetaType::QString));
-    query.addBindValue(beer ? toSql(beer->price) : typedNull(QMetaType::Double));
-    query.addBindValue(beer ? toSql(beer->volumeMl) : typedNull(QMetaType::Int));
-    query.addBindValue(beer ? toSql(beer->alcohol) : typedNull(QMetaType::Double));
+    return category == ItemCategory::Beer || category == ItemCategory::Wine || category == ItemCategory::Drink;
 }
 
 } // namespace
@@ -564,7 +589,12 @@ int Database::checkEntryCount(qint64 checkId) const
     return count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1").arg(checkId));
 }
 
-qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
+int Database::checkCounterTotal(qint64 checkId) const
+{
+    return count(QStringLiteral("SELECT COALESCE(SUM(count), 0) FROM check_entry WHERE check_id = %1").arg(checkId));
+}
+
+qint64 Database::insertEntryRow(qint64 checkId, const CheckEntryData &entry)
 {
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
@@ -586,6 +616,48 @@ qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
     return query.lastInsertId().toLongLong();
 }
 
+qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
+{
+    const std::optional<GuestCheck> check = guestCheck(checkId);
+    const bool beerCheck = check && check->type == CheckType::Beer;
+    if (beerCheck) {
+        if (!isBeerCheckCategory(entry.item.category)) {
+            fail(QStringLiteral("A beer check accepts only the categories beer, wine and drink"));
+            return -1;
+        }
+        // An item that was deleted has no id any more and cannot be compared
+        if (entry.item.id >= 0
+            && count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1 AND menu_item_id = %2")
+                         .arg(checkId).arg(entry.item.id)) != 0) {
+            fail(QStringLiteral("The item is on the beer check already"));
+            return -1;
+        }
+    }
+
+    const bool ownTransaction = beerCheck && !m_inTransaction;
+    if (ownTransaction && !beginTransaction())
+        return -1;
+    qint64 id = insertEntryRow(checkId, entry);
+    if (id >= 0 && beerCheck && check->primaryEntryId < 0) {
+        // The first entry of a beer check is its primary entry
+        QSqlQuery query(connection(m_connectionName));
+        query.prepare(QStringLiteral("UPDATE guest_check SET primary_entry_id = ? WHERE id = ?"));
+        query.addBindValue(id);
+        query.addBindValue(checkId);
+        if (!query.exec()) {
+            fail(query.lastError().text());
+            id = -1;
+        }
+    }
+    if (ownTransaction) {
+        if (id < 0)
+            rollbackTransaction();
+        else if (!commitTransaction())
+            return -1;
+    }
+    return id;
+}
+
 bool Database::setCheckEntryCount(qint64 id, int count)
 {
     if (count < 0)
@@ -604,12 +676,105 @@ bool Database::setCheckEntryCount(qint64 id, int count)
 bool Database::removeCheckEntry(qint64 id)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("DELETE FROM check_entry WHERE id = ?"));
+    query.prepare(QStringLiteral("SELECT check_id FROM check_entry WHERE id = ?"));
     query.addBindValue(id);
     if (!query.exec())
         return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
+    if (!query.next())
         return fail(QStringLiteral("Check entry %1 does not exist").arg(id));
+    const qint64 checkId = query.value(0).isNull() ? -1 : query.value(0).toLongLong();
+
+    const std::optional<GuestCheck> check = checkId >= 0 ? guestCheck(checkId) : std::nullopt;
+    const bool beerCheck = check && check->type == CheckType::Beer;
+    if (beerCheck && checkEntryCount(checkId) <= 1)
+        return fail(QStringLiteral("The last entry of a beer check cannot be removed"));
+
+    const bool ownTransaction = beerCheck && !m_inTransaction;
+    if (ownTransaction && !beginTransaction())
+        return false;
+    const bool ok = [&] {
+        QSqlQuery remove(connection(m_connectionName));
+        remove.prepare(QStringLiteral("DELETE FROM check_entry WHERE id = ?"));
+        remove.addBindValue(id);
+        if (!remove.exec())
+            return fail(remove.lastError().text());
+        if (remove.numRowsAffected() != 1)
+            return fail(QStringLiteral("Check entry %1 does not exist").arg(id));
+        if (!beerCheck || check->primaryEntryId != id)
+            return true;
+        // Removing the primary entry makes the first entry of the check the primary one
+        QSqlQuery next(connection(m_connectionName));
+        next.prepare(QStringLiteral(
+            "UPDATE guest_check SET primary_entry_id = "
+            "(SELECT id FROM check_entry WHERE check_id = ? ORDER BY position, id LIMIT 1) WHERE id = ?"));
+        next.addBindValue(checkId);
+        next.addBindValue(checkId);
+        return next.exec() || fail(next.lastError().text());
+    }();
+    if (ownTransaction) {
+        if (!ok) {
+            rollbackTransaction();
+            return false;
+        }
+        return commitTransaction();
+    }
+    return ok;
+}
+
+bool Database::setPrimaryEntry(qint64 checkId, qint64 entryId)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "UPDATE guest_check SET primary_entry_id = ? WHERE id = ? AND type = ? "
+        "AND EXISTS (SELECT 1 FROM check_entry WHERE id = ? AND check_id = ?)"));
+    query.addBindValue(entryId);
+    query.addBindValue(checkId);
+    query.addBindValue(static_cast<int>(CheckType::Beer));
+    query.addBindValue(entryId);
+    query.addBindValue(checkId);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Entry %1 is not an entry of the beer check %2").arg(entryId).arg(checkId));
+    return true;
+}
+
+qint64 Database::insertEntryRecord(qint64 entryId, qint64 addedAt)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("INSERT INTO entry_record (entry_id, added_at) VALUES (?, ?)"));
+    query.addBindValue(entryId);
+    query.addBindValue(addedAt);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.lastInsertId().toLongLong();
+}
+
+QList<qint64> Database::entryRecordTimes(qint64 entryId) const
+{
+    QList<qint64> times;
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT added_at FROM entry_record WHERE entry_id = ? ORDER BY id"));
+    query.addBindValue(entryId);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return times;
+    }
+    while (query.next())
+        times.append(query.value(0).toLongLong());
+    return times;
+}
+
+bool Database::removeLastEntryRecord(qint64 entryId)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral(
+        "DELETE FROM entry_record WHERE id = (SELECT MAX(id) FROM entry_record WHERE entry_id = ?)"));
+    query.addBindValue(entryId);
+    if (!query.exec())
+        return fail(query.lastError().text());
     return true;
 }
 
@@ -852,27 +1017,39 @@ bool Database::ensureCurrentSession()
 
 qint64 Database::insertGuestCheck(const GuestCheck &check)
 {
+    const bool ownTransaction = !m_inTransaction;
+    if (ownTransaction && !beginTransaction())
+        return -1;
+    qint64 id = -1;
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
-        "INSERT INTO guest_check (session_id, guest_id, type, beer_count, menu_item_id, category, name, price, "
-        "volume_ml, alcohol, avg_beer_minutes, avg_edited_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        "INSERT INTO guest_check (session_id, guest_id, type, avg_beer_minutes, avg_edited_at) VALUES (?, ?, ?, ?, ?)"));
     query.addBindValue(check.sessionId);
     query.addBindValue(check.guestId);
     query.addBindValue(static_cast<int>(check.type));
-    query.addBindValue(check.beerCount);
-    bindBeer(query, check);
     bindCheckAverage(query, check);
     if (!query.exec()) {
         fail(query.lastError().text());
-        return -1;
+    } else {
+        id = query.lastInsertId().toLongLong();
+        GuestCheck stored = check;
+        stored.id = id;
+        if (!writePrimaryEntry(stored))
+            id = -1;
     }
-    return query.lastInsertId().toLongLong();
+    if (ownTransaction) {
+        if (id < 0)
+            rollbackTransaction();
+        else if (!commitTransaction())
+            return -1;
+    }
+    return id;
 }
 
 std::optional<GuestCheck> Database::guestCheck(qint64 id) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT %1 FROM guest_check WHERE id = ?").arg(checkColumns));
+    query.prepare(checkSelect + QStringLiteral(" WHERE g.id = ?"));
     query.addBindValue(id);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -886,8 +1063,7 @@ std::optional<GuestCheck> Database::guestCheck(qint64 id) const
 std::optional<GuestCheck> Database::guestCheckOf(qint64 sessionId, qint64 guestId) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT %1 FROM guest_check WHERE session_id = ? AND guest_id = ? ORDER BY id LIMIT 1")
-                      .arg(checkColumns));
+    query.prepare(checkSelect + QStringLiteral(" WHERE g.session_id = ? AND g.guest_id = ? ORDER BY g.id LIMIT 1"));
     query.addBindValue(sessionId);
     query.addBindValue(guestId);
     if (!query.exec()) {
@@ -907,26 +1083,84 @@ std::optional<GuestCheck> Database::currentCheck() const
 
 bool Database::updateGuestCheck(const GuestCheck &check)
 {
+    const bool ownTransaction = !m_inTransaction;
+    if (ownTransaction && !beginTransaction())
+        return false;
+    const bool ok = [&] {
+        QSqlQuery query(connection(m_connectionName));
+        query.prepare(QStringLiteral("UPDATE guest_check SET type = ?, avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?"));
+        query.addBindValue(static_cast<int>(check.type));
+        bindCheckAverage(query, check);
+        query.addBindValue(check.id);
+        if (!query.exec())
+            return fail(query.lastError().text());
+        if (query.numRowsAffected() != 1)
+            return fail(QStringLiteral("Check %1 does not exist").arg(check.id));
+        return writePrimaryEntry(check);
+    }();
+    if (ownTransaction) {
+        if (!ok) {
+            rollbackTransaction();
+            return false;
+        }
+        return commitTransaction();
+    }
+    return ok;
+}
+
+qint64 Database::primaryEntryId(qint64 checkId) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("SELECT primary_entry_id FROM guest_check WHERE id = ?"));
+    query.addBindValue(checkId);
+    if (!query.exec()) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    return query.next() && !query.value(0).isNull() ? query.value(0).toLongLong() : -1;
+}
+
+bool Database::writePrimaryEntry(const GuestCheck &check)
+{
+    if (check.type != CheckType::Beer || !check.beer)
+        return true;
+
+    const qint64 primaryId = primaryEntryId(check.id);
+    if (primaryId < 0) {
+        CheckEntryData entry;
+        entry.item = *check.beer;
+        entry.count = check.beerCount;
+        const qint64 id = insertEntryRow(check.id, entry);
+        if (id < 0)
+            return false;
+        QSqlQuery query(connection(m_connectionName));
+        query.prepare(QStringLiteral("UPDATE guest_check SET primary_entry_id = ? WHERE id = ?"));
+        query.addBindValue(id);
+        query.addBindValue(check.id);
+        return query.exec() || fail(query.lastError().text());
+    }
+
+    const MenuItemData &beer = *check.beer;
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
-        "UPDATE guest_check SET type = ?, beer_count = ?, menu_item_id = ?, category = ?, name = ?, price = ?, "
-        "volume_ml = ?, alcohol = ?, avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?"));
-    query.addBindValue(static_cast<int>(check.type));
+        "UPDATE check_entry SET menu_item_id = ?, category = ?, name = ?, price = ?, volume_ml = ?, alcohol = ?, count = ? "
+        "WHERE id = ?"));
+    query.addBindValue(idToSql(beer.id));
+    query.addBindValue(static_cast<int>(beer.category));
+    query.addBindValue(beer.name);
+    query.addBindValue(toSql(beer.price));
+    query.addBindValue(toSql(beer.volumeMl));
+    query.addBindValue(toSql(beer.alcohol));
     query.addBindValue(check.beerCount);
-    bindBeer(query, check);
-    bindCheckAverage(query, check);
-    query.addBindValue(check.id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Check %1 does not exist").arg(check.id));
-    return true;
+    query.addBindValue(primaryId);
+    return query.exec() || fail(query.lastError().text());
 }
 
 bool Database::setBeerCount(qint64 checkId, int count)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("UPDATE guest_check SET beer_count = ? WHERE id = ? AND type = ?"));
+    query.prepare(QStringLiteral(
+        "UPDATE check_entry SET count = ? WHERE id = (SELECT primary_entry_id FROM guest_check WHERE id = ? AND type = ?)"));
     query.addBindValue(count);
     query.addBindValue(checkId);
     query.addBindValue(static_cast<int>(CheckType::Beer));
@@ -939,41 +1173,24 @@ bool Database::setBeerCount(qint64 checkId, int count)
 
 qint64 Database::insertBeerRecord(const BeerRecord &record)
 {
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("INSERT INTO beer_record (check_id, added_at) VALUES (?, ?)"));
-    query.addBindValue(record.checkId);
-    query.addBindValue(record.addedAt);
-    if (!query.exec()) {
-        fail(query.lastError().text());
+    const qint64 entryId = primaryEntryId(record.checkId);
+    if (entryId < 0) {
+        fail(QStringLiteral("Check %1 has no primary entry").arg(record.checkId));
         return -1;
     }
-    return query.lastInsertId().toLongLong();
+    return insertEntryRecord(entryId, record.addedAt);
 }
 
 QList<qint64> Database::beerRecordTimes(qint64 checkId) const
 {
-    QList<qint64> times;
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT added_at FROM beer_record WHERE check_id = ? ORDER BY id"));
-    query.addBindValue(checkId);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return times;
-    }
-    while (query.next())
-        times.append(query.value(0).toLongLong());
-    return times;
+    const qint64 entryId = primaryEntryId(checkId);
+    return entryId < 0 ? QList<qint64>() : entryRecordTimes(entryId);
 }
 
 bool Database::removeLastBeerRecord(qint64 checkId)
 {
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "DELETE FROM beer_record WHERE id = (SELECT MAX(id) FROM beer_record WHERE check_id = ?)"));
-    query.addBindValue(checkId);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    return true;
+    const qint64 entryId = primaryEntryId(checkId);
+    return entryId < 0 || removeLastEntryRecord(entryId);
 }
 
 QList<Location> Database::locations() const
@@ -1034,8 +1251,8 @@ std::optional<MenuItemData> Database::lastBeer(qint64 guestId) const
 {
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
-        "SELECT menu_item_id FROM guest_check WHERE guest_id = ? AND type = ? AND name IS NOT NULL "
-        "ORDER BY id DESC LIMIT 1"));
+        "SELECT e.menu_item_id FROM guest_check g JOIN check_entry e ON e.id = g.primary_entry_id "
+        "WHERE g.guest_id = ? AND g.type = ? ORDER BY g.id DESC LIMIT 1"));
     query.addBindValue(guestId);
     query.addBindValue(static_cast<int>(CheckType::Beer));
     if (!query.exec()) {

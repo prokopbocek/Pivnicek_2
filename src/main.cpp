@@ -8,7 +8,7 @@
 
 #include "appsettings.h"
 #include "beerhistorymodel.h"
-#include "beermodel.h"
+#include "primaryitemmodel.h"
 #include "checkmodel.h"
 #include "database.h"
 #include "guesteditor.h"
@@ -62,7 +62,7 @@ int main(int argc, char *argv[])
     if (database.isOpen() && !MenuSeeder::seed(database, localization.language()))
         qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
     MenuItemModel menuItems(&database);
-    BeerModel beers(&database, &menuItems);
+    PrimaryItemModel primaryItems(&database, &menuItems);
     CheckModel check(&database);
     SessionController session(&database, &check);
     session.setSettings(&settings);
@@ -87,7 +87,7 @@ int main(int argc, char *argv[])
     engine.setInitialProperties({
         {QStringLiteral("appSettings"), QVariant::fromValue(&settings)},
         {QStringLiteral("menuItemModel"), QVariant::fromValue(&menuItems)},
-        {QStringLiteral("beerModel"), QVariant::fromValue(&beers)},
+        {QStringLiteral("primaryItemModel"), QVariant::fromValue(&primaryItems)},
         {QStringLiteral("checkModel"), QVariant::fromValue(&check)},
         {QStringLiteral("sessionController"), QVariant::fromValue(&session)},
         {QStringLiteral("guestEditor"), QVariant::fromValue(&guestEditor)},

@@ -37,7 +37,7 @@ class SessionController : public QObject
     Q_PROPERTY(qint64 checkId READ checkId NOTIFY changed FINAL)
     // True while the active session has a beer check (3.8); false for a standard check and in the New state
     Q_PROPERTY(bool beerCheck READ isBeerCheck NOTIFY changed FINAL)
-    // The beer of the beer check (a snapshot of the item) and the number of beers counted so far
+    // The primary item of the beer check (a snapshot of the item) and its counter: the number of beers counted so far
     Q_PROPERTY(QString beerName READ beerName NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
@@ -46,9 +46,9 @@ class SessionController : public QObject
     // `hasBeerTotal` is false for a beer without a price (or with a price of 0 or less) and for 0 beers
     Q_PROPERTY(bool hasBeerTotal READ hasBeerTotal NOTIFY changed FINAL)
     Q_PROPERTY(double beerTotal READ beerTotal NOTIFY changed FINAL)
-    // The beer records of the current check, newest first (3.14)
+    // The addition records of the primary entry of the current check, newest first (3.14)
     Q_PROPERTY(BeerHistoryModel *beerHistory READ beerHistory CONSTANT FINAL)
-    // The time of the last beer record in milliseconds since the epoch, -1 when there is none (a Phase 2 check has none)
+    // The time of the last record of the primary entry in milliseconds since the epoch, -1 when there is none (a Phase 2 check has none)
     Q_PROPERTY(qint64 lastBeerAt READ lastBeerAt NOTIFY changed FINAL)
     // The current average beer consumption time of the guest in minutes, calculated from the guest and the beer records
     // (SPEC.MD 3.14); it drives the glass
@@ -92,16 +92,16 @@ public:
     // as the address and is named "<location> - <date>"; -1 = no location. Returns false (nothing changes) in any other
     // state, or when there is no such location.
     Q_INVOKABLE bool startStandardCheck(qint64 locationId = -1);
-    // New -> Active with a beer check of the beer with the given item id (a snapshot of the item is stored, the
-    // counter is 0), with the location as above. Returns false (nothing changes) in any other state, or when there is
-    // no such beer or location.
+    // New -> Active with a beer check whose primary entry is the item with the given id (a beer, wine or drink; a snapshot
+    // of the item is stored, the counter is 0), with the location as above. Returns false (nothing changes) in any other
+    // state, or when there is no such item (or it is food) or location.
     Q_INVOKABLE bool startBeerCheck(qint64 menuItemId, qint64 locationId = -1);
     // Changes the name of the active session (the title of the check screen, SPEC.MD 3.7). The name is trimmed and must not
     // be empty; the date and the location are not touched. Returns false (nothing changes) in the New state, for an empty
     // name and when it cannot be stored.
     Q_INVOKABLE bool renameSession(const QString &name);
-    // Counts one more beer of the beer check: stores the counter and a beer record with the current time in one
-    // transaction. False when there is no beer check.
+    // Counts one more beer of the beer check: stores the counter of the primary entry and an addition record of it with the
+    // current time in one transaction. False when there is no beer check.
     Q_INVOKABLE bool addBeer();
     // Takes the last counted beer back (the undo of 3.8 rule 5) and deletes its record. False when there is no beer
     // check or the counter is 0.
@@ -135,7 +135,7 @@ signals:
 private:
     // New -> Active with the check type (and the beer of a beer check) and the location
     bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
-    // The number of entries of the current check (rows of a standard check, beers of a beer check); -1 on failure
+    // The number of entries of the current check (rows of a standard check, the sum of the counters of a beer check); -1 on failure
     int entryCount() const;
     // The notifications switch of the settings (on without settings)
     bool notificationsOn() const;

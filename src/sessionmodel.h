@@ -36,9 +36,11 @@ public:
         LocationRole,   // empty when there is none (stored in the column "address")
         BeerCheckRole,  // true for a beer check, false for a standard check
         CountRole,      // beer check: the number of beers; standard check: the number of entries
-        BeerNameRole,   // beer check: the name of the beer, empty when none was chosen
+        BeerNameRole,   // beer check: the name of the primary item, empty when none was chosen
         BeerVolumeMlRole,
         BeerAlcoholRole,
+        BeerCategoryRole, // beer check: the category (an ItemCategory value) of the primary item
+        MoreEntriesRole,  // beer check: the number of standard entries besides the primary entry
     };
     Q_ENUM(Role)
 
@@ -94,6 +96,7 @@ private:
         qint64 checkId = -1;
         bool beerCheck = false;
         int count = 0;
+        int moreEntries = 0;
         std::optional<MenuItemData> beer;
     };
 
