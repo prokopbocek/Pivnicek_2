@@ -151,49 +151,41 @@
         <translation>Add a beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="152"/>
+        <location filename="../qml/BeerEntryArea.qml" line="153"/>
         <source>Alcohol concentration: %1 per mille</source>
         <translation>Alcohol concentration: %1 per mille</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="156"/>
+        <location filename="../qml/BeerEntryArea.qml" line="157"/>
         <source>Alcohol</source>
         <translation>Alcohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="202"/>
+        <location filename="../qml/BeerEntryArea.qml" line="203"/>
         <source>Sober</source>
         <translation>Sober</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="220"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Sober time estimate, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="220"/>
-        <location filename="../qml/BeerEntryArea.qml" line="236"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="237"/>
         <source>Sober in</source>
         <translation>Sober in</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="222"/>
         <source>Sober time estimate: %1</source>
         <translation>Sober time estimate: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="220"/>
-        <location filename="../qml/BeerEntryArea.qml" line="236"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="237"/>
         <source>Sober at</source>
         <translation>Sober at</translation>
-    </message>
-</context>
-<context>
-    <name>BeerGlass</name>
-    <message>
-        <location filename="../qml/BeerGlass.qml" line="116"/>
-        <source>Beer glass, %1 % full</source>
-        <translation>Beer glass, %1 % full</translation>
     </message>
 </context>
 <context>
@@ -386,6 +378,24 @@
         <location filename="../qml/DatePickerDialog.qml" line="179"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
+    </message>
+</context>
+<context>
+    <name>EntryGlass</name>
+    <message>
+        <location filename="../qml/EntryGlass.qml" line="52"/>
+        <source>Wine glass, %1 % full</source>
+        <translation>Wine glass, %1 % full</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryGlass.qml" line="54"/>
+        <source>Drink glass, %1 % full</source>
+        <translation>Drink glass, %1 % full</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryGlass.qml" line="56"/>
+        <source>Beer glass, %1 % full</source>
+        <translation>Beer glass, %1 % full</translation>
     </message>
 </context>
 <context>

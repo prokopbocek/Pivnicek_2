@@ -68,7 +68,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [x] done |
 | 35h | Alcohol calculation and total price from all entries | [x] done |
 | 35i | Check editing dialog | [x] done |
-| 35j | Glass animations by the primary category (drink glass, wine glass) | [ ] open |
+| 35j | Glass animations by the primary category (drink glass, wine glass) | [x] done |
 | 35k | Tally marks of wine and drinks; the tally of all entries | [ ] open |
 | 35l | Unfoldable list of entries under the primary entry | [ ] open |
 | 35m | Phase 4 polish and verification | [ ] open |
@@ -76,22 +76,13 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35i are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35j are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
-
-#### Milestone 35j – Glass animations by the primary category
-
-- **Two new animated glasses**, vector drawings with their own copyright, in the style of the beer mug (`BeerGlass.qml`, 20 states 0…19, `fillState` unchanged): a **drink glass** (a shot glass; primary
-  category *drink*) and a **wine glass** (primary category *wine*); the beer mug stays for *beer*. The **emptying animation is based on the primary category** and follows a change of the primary entry at once.
-- The sun, the clouds, the rain and the lightning (3.14, 3.17, 35d) stay with all three glasses; the contrast is sufficient in both themes; the accessible name tells the fill in percent (and the kind of the glass).
-- The glass component is split so that the sun is shared (e.g. `GlassSun.qml`) and the vessel is chosen by the category; the pure state function stays unit-tested.
-
-**Acceptance:** a beer, wine and drink primary entry each show their own glass emptying over the average time; switching the primary entry switches the glass.
 
 #### Milestone 35k – Tally marks of wine and drinks; the tally of all entries
 

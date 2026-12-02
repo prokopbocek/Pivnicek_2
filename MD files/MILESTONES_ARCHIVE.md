@@ -1373,3 +1373,18 @@ The biggest change of the data model; **the user interface stays as it is** (one
 - **`CMakeLists.txt`:** `checkeditor.*` in the core sources, `CheckEditDialog.qml` in the QML module; `tests/CMakeLists.txt`: `tst_checkeditor`. New `QML_ELEMENT` type: `CheckEditor`. No schema change (version stays 9).
 - **Tests / verified:** `tst_checkeditor` (21 cases: the draft rules, nothing changes before `apply()`, primary change with its own records, added / removed entries, remove and re-add of an item, the average override, total / alcohol / reminders follow, invalid edits are refused as a whole, the picker exclusion); desktop tests 21/21, `all_qmllint` without new warnings; on the x86_64 emulator the dialog was opened from the glass, an item was added, made primary and the average changed, and the confirmation listed the changes and applied them. *Not checked:* an `arm64-v8a` build, the Czech texts on the emulator, the long press removal on the emulator.
 - **Decisions in the implementation:** the average field shows the *current calculated* average in whole minutes and is an override only when the typed value differs from it (`avg_edited_at` = the moment of OK; the first record of an added entry, made at that moment, does not count toward the new average); OK without any change just closes the dialog.
+
+#### Milestone 35j – Glass animations by the primary category
+
+- **Two new animated glasses**, vector drawings with their own copyright, in the style of the beer mug (20 states 0…19, `fillState` unchanged): a **drink glass** (a shot glass; primary
+  category *drink*) and a **wine glass** (primary category *wine*); the beer mug stays for *beer*. The **emptying animation is based on the primary category** and follows a change of the primary entry at once.
+- The sun, the clouds, the rain and the lightning (3.14, 3.17, 35d) stay with all three glasses; the contrast is sufficient in both themes; the accessible name tells the fill in percent (and the kind of the glass).
+- The glass component is split so that the sun is shared (`GlassSun.qml`) and the vessel is chosen by the category; the pure state function stays unit-tested.
+
+**Acceptance:** a beer, wine and drink primary entry each show their own glass emptying over the average time; switching the primary entry switches the glass.
+
+*Implementation Notes:*
+- **Files:** `qml/BeerGlass.qml` split into `EntryGlass.qml` (state, timer, accessible name, `Loader` of the vessel by `category`), `GlassVessel.qml` (base: `shownLevel`, `filled`, `slice()`, `rib()`), `BeerMug.qml` (the old mug, unchanged drawing), new `WineGlass.qml` and `ShotGlass.qml`, `GlassSun.qml` (sun, clouds, rain, lightning); `qml/BeerEntryArea.qml` (`EntryGlass`, `category`), `src/sessioncontroller.h` (`beerCategory` property of the primary item), `tests/tst_session.cpp`, `translations/pivnicek_{cs,en}.ts` (the new accessible names).
+- **`CMakeLists.txt`:** the six new QML files replace `BeerGlass.qml`; no new `QML_ELEMENT` C++ types; no schema change.
+- **Verified:** desktop tests 21/21, `all_qmllint` without new warnings (only the known baseline), the x86_64 Debug package on the emulator: the primary entry switched between beer, wine and drink in the check editing dialog and the right glass appeared each time (empty and full state, sun and clouds with the wine and drink glass). *Not checked:* an `arm64-v8a` build, the Czech texts on the emulator, the dark theme.
+- **Decisions in the implementation:** the vessels share the scene of 96 × 80 units with the weather on the right; the wine and drink glasses use a neutral glass outline (`#6C8190`, over 4:1 on both themes), the wine is red and the drink amber; the foam exists only on the mug.

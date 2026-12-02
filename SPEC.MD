@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35j–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35k–35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35i: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35j: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -532,7 +532,7 @@ check** (3.3) and has the **same size**, with these differences:
   beer (and its beer record) after the same confirmation as the long press on the counter (Q12); at counter 0 it is
   disabled (the beer is chosen once; it is not removed like an entry). The tally area below is as in 3.8 and takes the rest of the screen.
 - **Row 2:** three parts, from left to right:
-  - on the **left the big beer glass**, bigger than the icon of a normal entry, which is **animated** (below);
+  - on the **left the big glass** (a beer mug, a wine glass or a drink glass by the primary category), bigger than the icon of a normal entry, which is **animated** (below);
   - in the **middle the alcohol concentration** in ‰ with its sign, e.g. `0,45 ‰` (3.15);
   - on the **right the sober time estimate** (3.15).
 - In landscape the area is on the left (3.8).
@@ -551,24 +551,25 @@ starts the gesture of 3.8). It works on a **draft**: nothing changes until the u
 After OK the old primary entry is a standard entry (fully consumed, 3.15; its records stay with it); the glass, the average, the beer history, the total, the alcohol concentration and the reminders (3.16) follow the new
 primary entry. Everything is written in one transaction (`SessionController::applyCheckEdit`). The dialog also works for a beer check with counter 0.
 
-**The glass.** A beer glass whose content has **20 states**, `0` (empty) … `19` (full):
+**The glass.** The vessel is chosen by the **category of the primary entry**: a bellied beer mug (*beer*), a wine glass (*wine*) or a drink glass, a tapered shot glass (*drink*); a change of the primary entry switches the vessel at once
+(`EntryGlass`; the vessels `BeerMug`, `WineGlass` and `ShotGlass` share the base `GlassVessel`). The content has **20 states**, `0` (empty) … `19` (full), the same for all three vessels:
 
-- when a beer is added the glass is **full** (19); it **empties as time passes** according to the average beer
-  consumption time *A* and the time *t* since the last beer record: `state = round(19 × (1 − min(t / A, 1)))`, so it is
-  empty after *A*; with no beer record yet (or a check without records) it is **empty**;
+- when an addition is made the glass is **full** (19); it **empties as time passes** according to the average beer
+  consumption time *A* and the time *t* since the last addition record: `state = round(19 × (1 − min(t / A, 1)))`, so it is
+  empty after *A*; with no addition record yet (or a check without records) it is **empty**;
 - the state is a pure function (`fillState(elapsed, average)`, unit-tested) of the stored times, so it is right after a
   restart; the display is refreshed at the moment of the next change of the state (a timer of `A × 60 / 19` seconds at
   most), not every frame;
-- the glass is drawn like the beer icon of the item configuration (a bellied "puclak" mug with a handle, ribs and a foam cap), and a **sun** in its top right
-  corner shows the state as the weather **while the beer counter is greater than 0** (at counter 0 the glass is drawn without the sun, the
-  clouds, the rain and the lightning, `BeerGlass.weatherVisible`): smiling when full, a straight mouth at the half, a frown when nearly empty; the 8 rays stay in all directions
-  and only get shorter; under 50 % one cloud appears on each side of the sun (at its height, far away) and both come closer from both sides as the beer goes
-  until they cover the sun (under 15 %), when the lightning appears; rain under 30 %. The curved shading of the mug (a gradient and
-  ribs that follow the bulge) is drawn at any fill, also when the mug is (half) empty; the foam cap melts away
+- the mug is drawn like the beer icon of the item configuration (a bellied "puclak" mug with a handle, ribs and a foam cap); the wine glass has a tulip bowl on a stem and a foot, with red wine in it; the drink
+  glass is a tapered tumbler with a thick base and an amber drink; the wine and drink glasses have a neutral glass outline;
+- the **sun** (`GlassSun`, shared by all three vessels) in the top right corner shows the state as the weather **while the counter of the primary entry is greater than 0** (at counter 0 the glass is drawn without the sun, the
+  clouds, the rain and the lightning, `EntryGlass.weatherVisible`): smiling when full, a straight mouth at the half, a frown when nearly empty; the 8 rays stay in all directions
+  and only get shorter; under 50 % one cloud appears on each side of the sun (at its height, far away) and both come closer from both sides as the content goes
+  until they cover the sun (under 15 %), when the lightning appears; rain under 30 %. The curved shading of the vessel (a gradient and
+  ribs that follow the bulge) is drawn at any fill, also when the glass is (half) empty; the foam cap of the mug melts away
   gradually as the beer goes: full with a full mug, shrinking (the cap and its bubbles) with the level, and gone at the half of the mug (3.18);
-- the glass is a new vector drawing (own copyright) with a liquid area whose height is the state (an SVG with a clip, or a
-  QML `Shape`); the contrast is sufficient in both themes; its accessible name tells the fill in
-  percent.
+- the glasses are vector drawings (own copyright) in QML (`Shape`) with a liquid area whose height is the state; the contrast is sufficient in both themes; the accessible name tells the kind of the glass and the fill in
+  percent ("Beer glass, 60 % full", "Wine glass, …", "Drink glass, …").
 
 **Beer history** (a section at the **bottom** of the beer check screen):
 
@@ -852,7 +853,8 @@ Pivnicek_2/
 │  ├─ SelectionBar.qml, SelectableRow.qml, SelectionPage.qml    # shared selection mode (checkboxes, cancel / select all / trash bin)
 │  ├─ CheckTypeButton.qml, DatePickerDialog.qml
 │  ├─ LocationsScreen.qml, LocationDialog.qml, LocationChoiceDialog.qml
-│  ├─ BeerEntryArea.qml, BeerGlass.qml       # the entry area of the beer check and its animated glass
+│  ├─ BeerEntryArea.qml, EntryGlass.qml      # the entry area of the beer check and its animated glass (the vessel by the primary category)
+│  ├─ GlassVessel.qml, BeerMug.qml, WineGlass.qml, ShotGlass.qml, GlassSun.qml    # the vessels of the glass and the shared sun / weather
 │  ├─ BeerHistory.qml                        # the folding list of the beer records
 │  ├─ CheckEditDialog.qml                    # the check editing dialog, opened by a touch on the glass (3.14)
 │  ├─ BeerTotal.qml                          # the total price of the beer check: handwriting font, double underline

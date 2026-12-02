@@ -57,6 +57,8 @@ class SessionController : public QObject
     Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
     Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
+    // The category (ItemCategory) of the primary item: it decides the glass of the entry area (beer when there is none)
+    Q_PROPERTY(int beerCategory READ beerCategory NOTIFY changed FINAL)
     // The total of the beer check: the sum over all entries of the price from the snapshot times the counter, an entry
     // without a price counting 0 (SPEC.MD 3.17 point 9); `hasBeerTotal` is false when the sum is not greater than 0
     Q_PROPERTY(bool hasBeerTotal READ hasBeerTotal NOTIFY changed FINAL)
@@ -93,6 +95,7 @@ public:
     QString beerName() const { return m_check && m_check->beer ? m_check->beer->name : QString(); }
     QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
     QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
+    int beerCategory() const { return m_check && m_check->beer ? int(m_check->beer->category) : int(ItemCategory::Beer); }
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
     bool hasBeerTotal() const { return isBeerCheck() && m_beerTotal > 0; }
     double beerTotal() const { return hasBeerTotal() ? m_beerTotal : 0.0; }

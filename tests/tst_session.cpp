@@ -1280,6 +1280,7 @@ private slots:
 
         QVERIFY(controller.startBeerCheck(red)); // a wine as the primary item
         QCOMPARE(controller.beerName(), QStringLiteral("Red wine"));
+        QCOMPARE(controller.beerCategory(), int(ItemCategory::Wine)); // it decides the glass
         QCOMPARE(db.currentCheck()->beer->category, ItemCategory::Wine);
         QVERIFY(controller.addBeer());
         QVERIFY(controller.newSession());
@@ -1304,6 +1305,7 @@ private slots:
         QVERIFY(controller.startBeerCheck(db.insertMenuItem(rum)));
         QVERIFY(controller.isBeerCheck());
         QCOMPARE(controller.beerName(), QStringLiteral("Rum"));
+        QCOMPARE(controller.beerCategory(), int(ItemCategory::Drink));
         QCOMPARE(controller.beerVolumeMl().toInt(), 40);
         QVERIFY(controller.addBeer());
         QCOMPARE(db.checkEntries(controller.checkId()).first().item.category, ItemCategory::Drink);

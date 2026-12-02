@@ -123,12 +123,13 @@ ColumnLayout {
         Layout.topMargin: 4
         Layout.bottomMargin: 4
 
-        BeerGlass {
+        EntryGlass {
             id: glass
 
             lastBeerAt: root.sessionController.lastBeerAt
             averageMinutes: root.sessionController.averageBeerMinutes
             beerCount: root.sessionController.beerCount
+            category: root.sessionController.beerCategory
             Layout.preferredHeight: 104
             Layout.preferredWidth: 104 * 96 / 80 // the proportions of the drawing (the mug and the sun)
 

@@ -152,49 +152,41 @@
         <translation>Přidat pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="152"/>
+        <location filename="../qml/BeerEntryArea.qml" line="153"/>
         <source>Alcohol concentration: %1 per mille</source>
         <translation>Koncentrace alkoholu: %1 promile</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="156"/>
+        <location filename="../qml/BeerEntryArea.qml" line="157"/>
         <source>Alcohol</source>
         <translation>Alkohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="202"/>
+        <location filename="../qml/BeerEntryArea.qml" line="203"/>
         <source>Sober</source>
         <translation>Střízlivý</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="220"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Odhad času vystřízlivění, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="220"/>
-        <location filename="../qml/BeerEntryArea.qml" line="236"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="237"/>
         <source>Sober in</source>
         <translation>Střízlivý za</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="222"/>
         <source>Sober time estimate: %1</source>
         <translation>Odhad času vystřízlivění: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="220"/>
-        <location filename="../qml/BeerEntryArea.qml" line="236"/>
+        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="237"/>
         <source>Sober at</source>
         <translation>Střízlivý v</translation>
-    </message>
-</context>
-<context>
-    <name>BeerGlass</name>
-    <message>
-        <location filename="../qml/BeerGlass.qml" line="116"/>
-        <source>Beer glass, %1 % full</source>
-        <translation>Sklenice piva, %1 % plná</translation>
     </message>
 </context>
 <context>
@@ -388,6 +380,24 @@
         <location filename="../qml/DatePickerDialog.qml" line="179"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
+    </message>
+</context>
+<context>
+    <name>EntryGlass</name>
+    <message>
+        <location filename="../qml/EntryGlass.qml" line="52"/>
+        <source>Wine glass, %1 % full</source>
+        <translation>Sklenice vína, %1 % plná</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryGlass.qml" line="54"/>
+        <source>Drink glass, %1 % full</source>
+        <translation>Panák, %1 % plný</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryGlass.qml" line="56"/>
+        <source>Beer glass, %1 % full</source>
+        <translation>Sklenice piva, %1 % plná</translation>
     </message>
 </context>
 <context>
