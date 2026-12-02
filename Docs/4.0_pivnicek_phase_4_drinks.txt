@@ -1,0 +1,58 @@
+Changes in data model:
+    - categories will be extedended with "Wine". It will appear between drinks category and food category in UI dialogs
+        - Wine category will have 2 default items - Red wine (100ml, 13% of alcohol), White wine (100ml, 11% of alcohol)
+    - average beer consumption time on check will no longer be connected to guest settings
+        - guest settings can only be changed in guest settings dialog
+        - beer check will have average beer consumption time as its own property
+        - when beer check is created, guest setting is copied to the beer check property
+        
+Changes in current behavior:
+    - Beer animation on beer check screen will react to touch.
+        - It will create check editing dialog that allows you to change properties of the beer check
+            - you will be able to change beer
+            - you will be able to change average beer consumption time
+            - there will be a confirmation dialog for the changes before they take effect
+    - The sun animation wont appear when the beer counter is 0
+    - Session name at the top of both stardard check and beer check will react to touch
+        - touching the session name will allow you to edit the name
+    - All confirmation dialogs will have OK / Cancel (OK / Storno in czech) texts. They will be using 2 steps larger font.
+        - recheck that the texts of the dialogs plus OK / Cancel make sense and suggest changes if it does not
+        
+New beer check behavior (Phase 4): beer check will support multiple entries
+    - New terminology:
+        - "Primary Item" is the item that is currently used on beer check
+            - It will be represented by "primary entry" on the beer check
+            - The beer glass animation as well as average consumption time will be calculated towards this entry
+            - There exactly one primary item and entry per beer check
+        - "Primary counter" is counter associated with primary entry  
+        - "Primary category" is category of primary item
+        - "Standard entries" are all entries on beer check that are not primary entries
+    - Data model changes:
+        - Each entry will have a history of additions associated with it
+        - Beer check will no longer have history of additions. It will be deduced from primary entry
+        - Beer check will contain list of entries (like normal check)
+            - One of the entries is primary entry
+            - Only Beer, Wine and Drink categories can be used on beer check
+            - Only one entry per item is allowed, no duplicates
+    - UI changes:
+        - The beer history at the bottom of the screen will now reflect history from primary item
+        - All selection dialogs on beer check screen will show 3 categories: Beer, wine and drinks
+        - New animations will be necessary for glass emptying animation
+            - drink glass for primary item from drink category
+            - wine glass for primary item from wine category
+        - The emptying animation will be based on Primary category
+        - check editing dialog will contain list of entries (visually same as standard check)
+            - you will be able to add new entries
+            - you will be able to select primary entry by touching the entry
+                - primary entry will be visually highlighted
+            - removing primary entry from check will automatically select first entry on check as new primary entry
+            - if there is just one entry left, you cannot remove it from the entry list
+            - standard entries will be included in alcohol volume calculation
+                - they will be treated as fully consumed
+                - their history is not taken into account towards average consumption time calculation
+        - check total will now be based on all entries, not just primary entry
+        - new images will be required for the 2 new categories for the tally area
+            - wine will use V letter - it will look like hand drawn
+            - drinky budou používat malùvku panáèka, která bude vypadat jako ruènì namalovaná 
+            - there will be 5 variants with small differences in shape and thickness
+                - one of them is being picked at random
