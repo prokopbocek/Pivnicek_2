@@ -1331,3 +1331,21 @@ The biggest change of the data model; **the user interface stays as it is** (one
 - **`CMakeLists.txt`:** `src/beermodel.*` renamed to `src/primaryitemmodel.*` (`PrimaryItemModel`, `QML_ELEMENT`: category filter, `offeredCount`, `defaultItemId()`, `defaultCategory()`; the former `BeerModel`); no other change.
 - **QML:** `BeerSelectionDialog.qml` (category toolbar Beer / Drinks / Wine), `CategoryBar.qml` (`categories` property), `Main.qml` (`primaryItemModel`), `SessionsScreen.qml` (summary "12 × Pilsner Urquell Velký + 2 more"), `SessionDialog.qml` (icon of the primary category); `translations/pivnicek_{cs,en}.ts` (3 texts).
 - **Tests / verified:** new `tests/legacyschema.h` (turns a current database back to version 8); `tst_database` (migration 9 from a fixture with a recorded beer check, a beer check without records, a standard check and an empty beer check; the rules), `tst_checkmodel`, `tst_session`, `tst_sessionmodel`; the fixtures of older versions in `tst_guest`, `tst_location`, `tst_session` call the helper. Desktop tests 20/20, `all_qmllint` without new warnings, Debug x86_64 APK built; on the emulator a version-8 database with running and closed beer checks was upgraded in place (primary entries and records correct) and a wine beer check was started and counted. *Not checked:* an `arm64-v8a` build.
+
+## Milestone 35h – Alcohol calculation and total price from all entries (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
+
+- **`AlcoholCalculator`** (3.15) adds the **standard entries**: they are **fully consumed** (`count × volumeMl` each, with their own alcohol %), and their history **does not count** toward the
+  average consumption time. The primary entry is counted as now (the newest addition by its consumed fraction, the older ones in full; *Immediate* metering counts it in full). The grams of alcohol are
+  summed over the entries before the formula; the start of the elimination is the **first addition record of any entry** of the check (Q38). Without any record the concentration is 0 and the estimate "–".
+- **Total price (3.17 rule 9):** the total of the beer check is the **sum over all entries** of `price × count` (an entry without a price counts 0); it is shown when the sum is greater than 0 and
+  hidden otherwise; accessible name as before. The standard check still has no total (decision 4).
+- `SPEC.MD` 3.15, 3.17 (and decision 4 of `DECISIONS_RESOLVED.md`) are rewritten.
+- Tests: `tst_alcohol` (primary + standard entries, Immediate, entries without records, a female / male fixture of known numbers), `tst_session` (the total).
+
+**Acceptance:** the unit tests give the expected concentration and total for a check with a primary entry and standard entries; a check with only the primary entry gives the same numbers as before.
+
+*Implementation Notes:*
+- **Files:** `src/alcoholcalculator.{h,cpp}` (`StandardEntry`, `calculateFromGrams`, `alcoholGramsOf`; `estimate()` takes the standard entries and starts the elimination at the first record of any entry), `src/sessioncontroller.{h,cpp}` (`updateEntries()` caches the total and the standard entries with their records; the total is the sum over all entries; the controller reacts to rows added / removed / changed in `CheckModel`).
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types, no QML change.
+- **`SPEC.MD`:** 3.15, 3.17 rule 9; `DECISIONS_RESOLVED.md` (key decision 4, Q32, Q38).
+- **Tests / verified:** `tst_alcohol` (standard entries in full, grams summed before the formula, elimination from the first record of any entry, entries without records, counter 0, Immediate), `tst_session` (the total over all entries, the standard entries raise the concentration, survive a restart); desktop tests 20/20, Debug x86_64 build; `qmllint` not needed (no QML change). *Not checked:* the emulator and an `arm64-v8a` build (the standard entries cannot be created in the user interface before 35i / 35l).

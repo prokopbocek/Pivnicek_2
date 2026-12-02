@@ -66,7 +66,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35e | Wine category | [x] done |
 | 35f | Average beer consumption time as a property of the beer check | [x] done |
 | 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [x] done |
-| 35h | Alcohol calculation and total price from all entries | [ ] open |
+| 35h | Alcohol calculation and total price from all entries | [x] done |
 | 35i | Check editing dialog | [ ] open |
 | 35j | Glass animations by the primary category (drink glass, wine glass) | [ ] open |
 | 35k | Tally marks of wine and drinks; the tally of all entries | [ ] open |
@@ -76,25 +76,13 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35g are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35h are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
-
-#### Milestone 35h – Alcohol calculation and total price from all entries
-
-- **`AlcoholCalculator`** (3.15) adds the **standard entries**: they are **fully consumed** (`count × volumeMl` each, with their own alcohol %), and their history **does not count** toward the
-  average consumption time. The primary entry is counted as now (the newest addition by its consumed fraction, the older ones in full; *Immediate* metering counts it in full). The grams of alcohol are
-  summed over the entries before the formula; the start of the elimination is the **first addition record of any entry** of the check (Q38). Without any record the concentration is 0 and the estimate "–".
-- **Total price (3.17 rule 9):** the total of the beer check is the **sum over all entries** of `price × count` (an entry without a price counts 0); it is shown when the sum is greater than 0 and
-  hidden otherwise; accessible name as before. The standard check still has no total (decision 4).
-- `SPEC.MD` 3.15, 3.17 (and decision 4 of `DECISIONS_RESOLVED.md`) are rewritten.
-- Tests: `tst_alcohol` (primary + standard entries, Immediate, entries without records, a female / male fixture of known numbers), `tst_session` (the total).
-
-**Acceptance:** the unit tests give the expected concentration and total for a check with a primary entry and standard entries; a check with only the primary entry gives the same numbers as before.
 
 #### Milestone 35i – Check editing dialog
 

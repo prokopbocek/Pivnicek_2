@@ -2198,6 +2198,93 @@ private slots:
         QVERIFY(qAbs(controller.beerTotal() - 119.7) < 1e-9);
     }
 
+    // ---- the standard entries of the beer check (SPEC.MD 3.15, 3.17; milestone 35h) ----
+
+    void theTotalIsTheSumOverAllEntries()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemData beer = beerItem(QStringLiteral("Kozel"));
+        beer.price = 40;
+        MenuItemData wine = MenuItemData::forNewItem(ItemCategory::Wine);
+        wine.name = QStringLiteral("Red wine");
+        wine.price = 55;
+        MenuItemData shot = MenuItemData::forNewItem(ItemCategory::Drink);
+        shot.name = QStringLiteral("Vodka"); // no price: counts 0
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startBeerCheck(db.insertMenuItem(beer)));
+        QVERIFY(!controller.hasBeerTotal()); // 0 beers and no other entry
+
+        QSignalSpy changed(&controller, &SessionController::changed);
+        QVERIFY(model.addMenuItem(db.insertMenuItem(wine))); // a standard entry with counter 1
+        QVERIFY(changed.count() >= 1);
+        QVERIFY(controller.hasBeerTotal()); // the wine alone makes a total
+        QCOMPARE(controller.beerTotal(), 55.0);
+
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.addBeer());
+        QCOMPARE(controller.beerTotal(), 135.0);
+
+        QVERIFY(model.addMenuItem(db.insertMenuItem(shot)));
+        QCOMPARE(controller.beerTotal(), 135.0); // an entry without a price counts 0
+        QVERIFY(model.increment(1)); // the wine row: the primary entry is the first row
+        QCOMPARE(controller.beerTotal(), 190.0);
+    }
+
+    void theStandardEntriesRaiseTheAlcoholConcentration()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemData beer = beerItem(QStringLiteral("Kozel"));
+        MenuItemData shot = MenuItemData::forNewItem(ItemCategory::Drink);
+        shot.name = QStringLiteral("Vodka");
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.startBeerCheck(db.insertMenuItem(beer)));
+        QCOMPARE(controller.alcoholPromile(), 0.0); // no record at all
+
+        // A shot alone is a record of the check: the elimination starts with it and the shot counts in full at once
+        QVERIFY(model.addMenuItem(db.insertMenuItem(shot)));
+        QVERIFY(controller.alcoholPromile() > 0);
+        const double oneShot = controller.alcoholPromile();
+
+        QVERIFY(model.increment(1));
+        QVERIFY(controller.alcoholPromile() > oneShot);
+        QVERIFY(controller.soberAt() > 0);
+
+        // Taking the counter down lowers it again
+        QVERIFY(model.decrement(1));
+        QVERIFY(std::abs(controller.alcoholPromile() - oneShot) < 1e-3);
+    }
+
+    void theStandardEntriesCountAfterARestart()
+    {
+        qint64 shotId = -1;
+        double promile = 0;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            MenuItemData shot = MenuItemData::forNewItem(ItemCategory::Drink);
+            shot.name = QStringLiteral("Vodka");
+            shot.price = 60;
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(controller.startBeerCheck(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+            shotId = db.insertMenuItem(shot);
+            QVERIFY(model.addMenuItem(shotId));
+            promile = controller.alcoholPromile();
+            QVERIFY(promile > 0);
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(controller.hasBeerTotal());
+        QCOMPARE(controller.beerTotal(), 60.0);
+        QVERIFY(std::abs(controller.alcoholPromile() - promile) < 1e-3);
+    }
+
 private:
     QTemporaryDir m_dir;
     QString m_path;

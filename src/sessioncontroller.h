@@ -42,8 +42,8 @@ class SessionController : public QObject
     Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
     Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
-    // The total of the beer check: the price from the snapshot of the beer times the beers counted (SPEC.MD 3.17 point 9);
-    // `hasBeerTotal` is false for a beer without a price (or with a price of 0 or less) and for 0 beers
+    // The total of the beer check: the sum over all entries of the price from the snapshot times the counter, an entry
+    // without a price counting 0 (SPEC.MD 3.17 point 9); `hasBeerTotal` is false when the sum is not greater than 0
     Q_PROPERTY(bool hasBeerTotal READ hasBeerTotal NOTIFY changed FINAL)
     Q_PROPERTY(double beerTotal READ beerTotal NOTIFY changed FINAL)
     // The addition records of the primary entry of the current check, newest first (3.14)
@@ -77,11 +77,8 @@ public:
     QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
     QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
     int beerCount() const { return m_check ? m_check->beerCount : 0; }
-    bool hasBeerTotal() const
-    {
-        return isBeerCheck() && m_check->beer && m_check->beer->price && *m_check->beer->price > 0 && m_check->beerCount > 0;
-    }
-    double beerTotal() const { return hasBeerTotal() ? *m_check->beer->price * m_check->beerCount : 0.0; }
+    bool hasBeerTotal() const { return isBeerCheck() && m_beerTotal > 0; }
+    double beerTotal() const { return hasBeerTotal() ? m_beerTotal : 0.0; }
     BeerHistoryModel *beerHistory() const { return m_beerHistory; }
     qint64 lastBeerAt() const;
     double averageBeerMinutes() const { return m_averageBeerMinutes; }
@@ -137,6 +134,10 @@ private:
     bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
     // The number of entries of the current check (rows of a standard check, the sum of the counters of a beer check); -1 on failure
     int entryCount() const;
+    // Reads the entries of the beer check again: the total and the standard entries of the alcohol estimate (3.15, 3.17)
+    void updateEntries();
+    // The entries of the check changed through the model (a standard entry was added, counted or removed)
+    void entriesChanged();
     // The notifications switch of the settings (on without settings)
     bool notificationsOn() const;
     // The alcohol metering of the settings (continuous without settings)
@@ -155,6 +156,9 @@ private:
     std::optional<GuestCheck> m_check;
     BeerHistoryModel *m_beerHistory;
     double m_averageBeerMinutes = Guest::defaultAvgBeerMinutes;
+    double m_beerTotal = 0;
+    // The entries of the beer check except the primary one, with their records (calculated by updateEntries())
+    QList<AlcoholCalculator::StandardEntry> m_standardEntries;
     double m_alcoholPromile = 0;
     qint64 m_soberAt = -1;
     QTimer *m_alcoholTimer;

@@ -4,6 +4,7 @@
 #include "alcoholcalculator.h"
 
 #include <algorithm>
+#include <optional>
 
 namespace {
 
@@ -13,12 +14,25 @@ constexpr double ethanolDensity = 0.8; // g/ml
 
 }
 
+double AlcoholCalculator::alcoholGramsOf(double volumeMl, double alcoholPercent)
+{
+    return volumeMl * (alcoholPercent / 100.0) * ethanolDensity;
+}
+
 AlcoholCalculator::Result AlcoholCalculator::calculate(Gender gender, int age, double weightKg, double heightCm,
                                                        double volumeMl, double alcoholPercent, double hoursSinceStart,
                                                        double soberThreshold)
 {
+    return calculateFromGrams(gender, age, weightKg, heightCm, alcoholGramsOf(volumeMl, alcoholPercent), hoursSinceStart,
+                              soberThreshold);
+}
+
+AlcoholCalculator::Result AlcoholCalculator::calculateFromGrams(Gender gender, int age, double weightKg, double heightCm,
+                                                                double alcoholGrams, double hoursSinceStart,
+                                                                double soberThreshold)
+{
     Result result;
-    result.alcoholGrams = volumeMl * (alcoholPercent / 100.0) * ethanolDensity;
+    result.alcoholGrams = alcoholGrams;
     if (!(weightKg > 0))
         return result; // nothing to divide by
 
@@ -62,19 +76,34 @@ double AlcoholCalculator::consumedVolumeMl(const QList<qint64> &recordTimes, dou
 
 AlcoholCalculator::Result AlcoholCalculator::estimate(const Guest &guest, double beerVolumeMl,
                                                       double beerAlcoholPercent, const QList<qint64> &recordTimes,
-                                                      double averageMinutes, qint64 nowMs, AlcoholMetering metering)
+                                                      double averageMinutes, qint64 nowMs, AlcoholMetering metering,
+                                                      const QList<StandardEntry> &standardEntries)
 {
-    if (recordTimes.isEmpty())
+    // The elimination starts at the first record of any entry
+    std::optional<qint64> first;
+    if (!recordTimes.isEmpty())
+        first = *std::min_element(recordTimes.cbegin(), recordTimes.cend());
+    for (const StandardEntry &entry : standardEntries) {
+        if (!entry.recordTimes.isEmpty()) {
+            const qint64 entryFirst = *std::min_element(entry.recordTimes.cbegin(), entry.recordTimes.cend());
+            first = first ? std::min(*first, entryFirst) : entryFirst;
+        }
+    }
+    if (!first)
         return {};
 
-    const qint64 first = *std::min_element(recordTimes.cbegin(), recordTimes.cend());
-    const double hoursSinceStart = std::max(0.0, static_cast<double>(nowMs - first) / millisecondsPerHour);
+    const double hoursSinceStart = std::max(0.0, static_cast<double>(nowMs - *first) / millisecondsPerHour);
     // Immediate: every beer counts in full at once
     const double volume = metering == AlcoholMetering::Immediate
         ? static_cast<double>(recordTimes.size()) * beerVolumeMl
         : consumedVolumeMl(recordTimes, beerVolumeMl, averageMinutes, nowMs);
-    return calculate(fromGuestGender(guest.gender), guest.age, guest.weightKg, guest.heightCm, volume,
-                     beerAlcoholPercent, hoursSinceStart, guest.sobrietyThreshold);
+    double grams = alcoholGramsOf(volume, beerAlcoholPercent);
+    for (const StandardEntry &entry : standardEntries) {
+        if (entry.count > 0)
+            grams += alcoholGramsOf(static_cast<double>(entry.count) * entry.volumeMl, entry.alcoholPercent);
+    }
+    return calculateFromGrams(fromGuestGender(guest.gender), guest.age, guest.weightKg, guest.heightCm, grams,
+                              hoursSinceStart, guest.sobrietyThreshold);
 }
 
 AlcoholCalculator::Gender AlcoholCalculator::fromGuestGender(Guest::Gender gender)

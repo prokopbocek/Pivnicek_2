@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35h–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35i–35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35g: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35h: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -616,15 +616,20 @@ consumedVolumeMl         = (n − 1) × volumeMl  +  volumeMl × consumedFractio
 is 0)*
 
 - **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = **`consumedVolumeMl`** (the formula above, each
-  beer of the volume of the beer of the check); `alcoholPercent` = alcohol of the beer (both from the snapshot
-  of the beer check); `hoursSinceStart` = the time since the **first** beer record, in hours; *A* is the current average of
-  3.14. Without any beer record (or for a check without records) the concentration is 0 and the estimate shows "–".
+  beer of the volume of the primary entry); `alcoholPercent` = alcohol of the primary entry (both from its snapshot);
+  *A* is the current average of 3.14. The primary entry is only one of the entries of the check:
+  - **standard entries** (2.4) are **fully consumed**: each adds `count × volumeMl` of its own item with its own alcohol percentage, at once
+    (also under *Continuous* metering), and their addition records do **not** count toward the average consumption time;
+  - the **grams of alcohol are summed over the entries** (`alcoholGrams` above is that sum) before the formula is applied once;
+  - `hoursSinceStart` = the time since the **first addition record of any entry** of the check, in hours (an entry without records, as migrated
+    data, adds its alcohol but sets no start).
+  Without any addition record (or for a check without records) the concentration is 0 and the estimate shows "–".
   The sober time estimate answers "if I stop drinking right now", so the part of the newest beer that is not yet consumed is not
   counted; the estimate therefore moves later while the newest beer is being consumed and stays constant once it is
   consumed.
 - **Alcohol metering** (setting, 3.5 / 3.17): *Continuous* (default) is the calculation above. **Immediate**
-  counts every beer in full **the moment it is added**: `consumedVolumeMl = n × volumeMl` (the elimination from the first
-  beer, the formula and everything else stay). The glass (3.14) and the average consumption time are not affected. A change of
+  counts every beer of the primary entry in full **the moment it is added**: `consumedVolumeMl = n × volumeMl` (the standard entries count in full anyway; the elimination
+  from the first record, the formula and everything else stay). The glass (3.14) and the average consumption time are not affected. A change of
   the setting recalculates the displayed values at once.
 - **Alcohol concentration:** shown in per mille with two decimals in the locale format and the sign **‰**: `0,45 ‰`
   (`NumberFormat`); recalculated at every beer, every time the check screen appears, and **once a minute** (**every
@@ -708,13 +713,14 @@ Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (decisions Q28–Q32, `MD files
    **The date is bold too on a row whose date differs from the date of the previous (older) row** (the first record of a new day, when the
    session goes past midnight; the first record of the session is not bold in its date) (Q31). The dates follow the language (2.1).
 8. **Standard check.** A newly added entry starts with **counter 1** (3.3); "−" at 1 gives 0, "−" at 0 removes the entry.
-9. **Total price of the beer check** (Q32). If the beer of the check has a **price** (non-empty and greater than 0), the **total of the check**
-   (`price × beer count`) is shown **at the bottom right of the tally area**:
+9. **Total price of the beer check** (Q32). The **total of the check** is the **sum over all entries** (the primary entry and the standard entries) of
+   `price × count`, an entry without a price (or with a price of 0 or less) counting 0. When the sum is greater than 0 it is shown **at the bottom right
+   of the tally area**:
    - in a **handwriting font** (a font under the SIL Open Font License bundled as a resource, loaded by a QML `FontLoader`; licence
      notice in `LICENSES/`, `THIRD_PARTY_NOTICES.txt` and the About screen, 2.5.1 rule 7), in the same pen colour as the marks;
    - **double underlined**: two lines drawn by hand like the marks (slightly curved and tilted, not perfectly straight; a QML `Shape`);
    - the number is formatted with the locale (`NumberFormat`, a decimal comma in Czech); there is no currency symbol (the price of an item has none);
-   - it is **recalculated at every beer and every beer taken back** and hidden at 0 beers; it never overlaps the marks: the marks are
+   - it is **recalculated at every beer, every beer taken back and every change of the entries** and hidden when the sum is not greater than 0; it never overlaps the marks: the marks are
      laid out above it (the sheet is rescaled as in 3.8 rule 5);
    - the accessible name is "Total: N" / "Celkem: N". The standard check has no total (`DECISIONS_RESOLVED.md`, key decision 4).
 

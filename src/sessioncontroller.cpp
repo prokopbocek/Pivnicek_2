@@ -30,6 +30,11 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     m_alcoholTimer->setInterval(60 * 1000);
     connect(m_alcoholTimer, &QTimer::timeout, this, &SessionController::refreshAlcohol);
     m_alcoholTimer->start();
+    // The standard entries are counted in the model (SPEC.MD 3.3); a reset of the model is a change of the check, which
+    // load() and start() handle themselves
+    connect(m_checkModel, &QAbstractItemModel::rowsInserted, this, &SessionController::entriesChanged);
+    connect(m_checkModel, &QAbstractItemModel::rowsRemoved, this, &SessionController::entriesChanged);
+    connect(m_checkModel, &QAbstractItemModel::dataChanged, this, &SessionController::entriesChanged);
     load();
 }
 
@@ -102,6 +107,7 @@ bool SessionController::addBeer()
 
     m_check->beerCount++;
     m_beerHistory->addNewest(now);
+    updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();
@@ -133,6 +139,7 @@ bool SessionController::removeLastBeer()
     m_check->beerCount--;
     // A beer of a Phase 2 check has no record: then the history stays as it is
     m_beerHistory->removeNewest();
+    updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();
@@ -194,13 +201,17 @@ void SessionController::refreshAlcohol()
     double promile = 0;
     qint64 soberAt = -1;
     const QList<qint64> times = m_beerHistory->timesOldestFirst();
-    if (isBeerCheck() && !times.isEmpty()) {
+    const bool hasRecords = !times.isEmpty()
+        || std::any_of(m_standardEntries.cbegin(), m_standardEntries.cend(),
+                       [](const AlcoholCalculator::StandardEntry &entry) { return !entry.recordTimes.isEmpty(); });
+    if (isBeerCheck() && hasRecords) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         const Guest guest = currentGuest().value_or(Guest());
         const double volumeMl = m_check->beer && m_check->beer->volumeMl ? *m_check->beer->volumeMl : 0.0;
         const double alcoholPercent = m_check->beer && m_check->beer->alcohol ? *m_check->beer->alcohol : 0.0;
         const AlcoholCalculator::Result result = AlcoholCalculator::estimate(guest, volumeMl, alcoholPercent, times,
-                                                                              m_averageBeerMinutes, now, metering());
+                                                                              m_averageBeerMinutes, now, metering(),
+                                                                              m_standardEntries);
         promile = result.concentration;
         soberAt = now + std::llround(result.hoursToSober * 3600.0 * 1000.0);
     }
@@ -224,6 +235,38 @@ AlcoholCalculator::AlcoholMetering SessionController::metering() const
     return m_settings && m_settings->alcoholMetering() == AppSettings::immediateValue()
         ? AlcoholCalculator::AlcoholMetering::Immediate
         : AlcoholCalculator::AlcoholMetering::Continuous;
+}
+
+void SessionController::updateEntries()
+{
+    double total = 0;
+    QList<AlcoholCalculator::StandardEntry> standardEntries;
+    if (isBeerCheck()) {
+        for (const CheckEntryData &entry : m_database->checkEntries(m_check->id)) {
+            if (entry.item.price && *entry.item.price > 0)
+                total += *entry.item.price * entry.count;
+            // The primary entry is the beer of the estimate; the others count in full
+            if (entry.id == m_check->primaryEntryId)
+                continue;
+            AlcoholCalculator::StandardEntry standard;
+            standard.volumeMl = entry.item.volumeMl.value_or(0);
+            standard.alcoholPercent = entry.item.alcohol.value_or(0.0);
+            standard.count = entry.count;
+            standard.recordTimes = m_database->entryRecordTimes(entry.id);
+            standardEntries.append(standard);
+        }
+    }
+    m_beerTotal = total;
+    m_standardEntries = standardEntries;
+}
+
+void SessionController::entriesChanged()
+{
+    if (!isBeerCheck())
+        return;
+    updateEntries();
+    emit changed();
+    refreshAlcohol();
 }
 
 double SessionController::calculateAverage() const
@@ -281,6 +324,7 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
     m_check = m_database->guestCheck(check.id).value_or(check);
     if (type == CheckType::Beer)
         m_checkModel->reload();
+    updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     rescheduleReminders();
@@ -334,6 +378,7 @@ void SessionController::load()
     m_check = m_database->currentCheck();
     m_checkModel->setCheckId(m_check ? m_check->id : -1);
     m_beerHistory->setTimes(m_check ? m_database->beerRecordTimes(m_check->id) : QList<qint64>());
+    updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();

@@ -350,6 +350,103 @@ private slots:
         QVERIFY2(near(all.concentration, 80 / (75 * 0.583859) - 0.15 * 2.0, 1e-3), qPrintable(QString::number(all.concentration, 'f', 6)));
     }
 
+    // ---- the standard entries of a beer check (SPEC.MD 3.15, milestone 35h) ----
+
+    void standardEntriesCountInFullAndTheirGramsAreSummedBeforeTheFormula()
+    {
+        // Male, 35, 80 kg, 180 cm. The primary beer (500 ml, 5 %) was added 60 minutes ago and is consumed (30 minutes);
+        // a wine of 100 ml and 12 % twice (9.6 g each) and a shot of 40 ml and 40 % (12.8 g) were added 30 minutes ago.
+        // The elimination starts at the first record of any entry: the beer, 1 hour ago.
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<AlcoholCalculator::StandardEntry> standard{
+            {100, 12, 2, {now - 30 * minute, now - 10 * minute}},
+            {40, 40, 1, {now - 30 * minute}},
+        };
+        const AlcoholCalculator::Result result = AlcoholCalculator::estimate(
+            g, 500, 5, {now - 60 * minute}, 30, now, AlcoholCalculator::AlcoholMetering::Continuous, standard);
+        const double grams = 20.0 + 2 * 9.6 + 12.8; // 52 g
+        QVERIFY(near(result.alcoholGrams, grams, 1e-9));
+        const AlcoholCalculator::Result expected =
+            AlcoholCalculator::calculateFromGrams(Gender::Male, 35, 80, 180, grams, 1.0);
+        QCOMPARE(result.concentration, expected.concentration);
+        QCOMPARE(result.hoursToSober, expected.hoursToSober);
+        // The same result by the plain formula: 52 g = 2000 ml of 3.25 %
+        QVERIFY(near(result.concentration, AlcoholCalculator::calculate(Gender::Male, 35, 80, 180, 2000, 3.25, 1).concentration,
+                     1e-9));
+    }
+
+    void aStandardEntryIsNotSpreadOverTheAverageConsumptionTime()
+    {
+        // A shot added just now counts in full (the primary beer added just now counts as nothing yet)
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<AlcoholCalculator::StandardEntry> standard{{40, 40, 1, {now}}};
+        const AlcoholCalculator::Result result = AlcoholCalculator::estimate(
+            g, 500, 5, {now}, 30, now, AlcoholCalculator::AlcoholMetering::Continuous, standard);
+        QVERIFY(near(result.alcoholGrams, 12.8, 1e-9));
+        QVERIFY(result.concentration > 0);
+    }
+
+    void theEliminationStartsAtTheFirstRecordOfAnyEntry()
+    {
+        // The primary beer is 10 minutes old, a wine was added 2 hours ago: 2 hours of elimination
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<AlcoholCalculator::StandardEntry> standard{{500, 12, 1, {now - 2 * hour}}};
+        const AlcoholCalculator::Result result = AlcoholCalculator::estimate(
+            g, 500, 5, {now - 10 * minute}, 30, now, AlcoholCalculator::AlcoholMetering::Continuous, standard);
+        const double grams = 500 * 0.12 * 0.8 + 500 * 0.05 * 0.8 * (10.0 / 30);
+        QVERIFY(near(result.alcoholGrams, grams, 1e-9));
+        QCOMPARE(result.concentration,
+                 AlcoholCalculator::calculateFromGrams(Gender::Male, 35, 80, 180, grams, 2.0).concentration);
+    }
+
+    void standardEntriesWithoutThePrimaryRecordsStillCount()
+    {
+        // A check made before the beer history has no primary records; the standard entry has its own
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Female, 30, 65, 165);
+        const QList<AlcoholCalculator::StandardEntry> standard{{500, 5, 2, {now - 30 * minute, now - 20 * minute}}};
+        const AlcoholCalculator::Result result =
+            AlcoholCalculator::estimate(g, 500, 5, {}, 30, now, AlcoholCalculator::AlcoholMetering::Continuous, standard);
+        QVERIFY(near(result.alcoholGrams, 40.0, 1e-9));
+        QCOMPARE(result.concentration,
+                 AlcoholCalculator::calculateFromGrams(Gender::Female, 30, 65, 165, 40.0, 0.5).concentration);
+    }
+
+    void withoutAnyRecordTheEstimateIsEmptyEvenWithStandardEntries()
+    {
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<AlcoholCalculator::StandardEntry> standard{{500, 5, 3, {}}};
+        const AlcoholCalculator::Result result =
+            AlcoholCalculator::estimate(g, 500, 5, {}, 30, now, AlcoholCalculator::AlcoholMetering::Continuous, standard);
+        QCOMPARE(result.alcoholGrams, 0.0);
+        QCOMPARE(result.concentration, 0.0);
+        QCOMPARE(result.hoursToSober, 0.0);
+    }
+
+    void immediateMeteringCountsThePrimaryInFullAndAddsTheStandardEntries()
+    {
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<AlcoholCalculator::StandardEntry> standard{{100, 12, 1, {now - 5 * minute}}};
+        const AlcoholCalculator::Result result = AlcoholCalculator::estimate(
+            g, 500, 5, {now - 10 * minute, now}, 30, now, AlcoholCalculator::AlcoholMetering::Immediate, standard);
+        QVERIFY(near(result.alcoholGrams, 40.0 + 9.6, 1e-9)); // two beers in full and the wine
+    }
+
+    void aStandardEntryWithCounterZeroCountsNothing()
+    {
+        const qint64 now = 1000 * hour;
+        const Guest g = guest(Guest::Gender::Male, 35, 80, 180);
+        const QList<AlcoholCalculator::StandardEntry> standard{{500, 5, 0, {now - 30 * minute}}};
+        const AlcoholCalculator::Result with = AlcoholCalculator::estimate(
+            g, 500, 5, {now - 60 * minute}, 30, now, AlcoholCalculator::AlcoholMetering::Continuous, standard);
+        QCOMPARE(with.alcoholGrams, AlcoholCalculator::estimate(g, 500, 5, {now - 60 * minute}, 30, now).alcoholGrams);
+    }
+
     void promilleTextFollowsTheLanguage_data()
     {
         QTest::addColumn<QLocale>("locale");
