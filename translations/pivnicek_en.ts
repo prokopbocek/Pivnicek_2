@@ -353,12 +353,17 @@
         <translation>Average beer consumption time (minutes)</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="172"/>
+        <location filename="../qml/GuestDialog.qml" line="170"/>
+        <source>The default for new beer checks. A running beer check keeps its own value.</source>
+        <translation>The default for new beer checks. A running beer check keeps its own value.</translation>
+    </message>
+    <message>
+        <location filename="../qml/GuestDialog.qml" line="181"/>
         <source>Sobriety threshold (‰)</source>
         <translation>Sobriety threshold (‰)</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="182"/>
+        <location filename="../qml/GuestDialog.qml" line="191"/>
         <source>Values out of range were reset to the defaults.</source>
         <translation>Values out of range were reset to the defaults.</translation>
     </message>
@@ -378,7 +383,7 @@
         <translation>Weight (kg)</translation>
     </message>
     <message>
-        <location filename="../qml/GuestDialog.qml" line="191"/>
+        <location filename="../qml/GuestDialog.qml" line="200"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>

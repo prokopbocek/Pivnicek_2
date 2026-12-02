@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35f–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35g–35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35e: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35f: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -200,7 +200,7 @@ These terms are used in the specification, in the user interface and (where prac
 | **Beer record** | A runtime entity: the date and time at which one beer was added to a beer check (3.14). |
 | **Alcohol concentration** *(Czech: hladina alkoholu)* | The estimated amount of alcohol in the blood of the guest, in **per mille (‰)** (3.15). |
 | **Sober time estimate** *(Czech: odhad vystřízlivění)* | The time needed to get sober if the guest stops drinking right now (3.15). |
-| **Average beer consumption time** *(Czech: průměrná doba vypití piva)* | The average time between two beer additions for a particular guest, in minutes (3.14). |
+| **Average beer consumption time** *(Czech: průměrná doba vypití piva)* | The average time between two beer additions of a beer check, in minutes (3.14); its starting value is copied from the guest. |
 | **Beer grace period** *(Czech: tolerance pro přidání piva)* | If *last beer record time + average beer consumption time + beer grace period* elapses, the guest is notified that a beer has probably been forgotten (3.16). |
 
 **Session states.**
@@ -431,7 +431,7 @@ contents of a closed session are shown read-only (Q13). The list has a selection
 ### 3.10 Persistence
 
 SQLite (`QSQLITE`) in `QStandardPaths::AppDataLocation`; every change is written immediately; the schema is versioned (`PRAGMA user_version`, currently
-**7**) with migrations that are never edited, only added. The tables, the SQL of every version and the keys of the `setting` table are in
+**8**) with migrations that are never edited, only added. The tables, the SQL of every version and the keys of the `setting` table are in
 **`MD files/DATABASE.md`**.
 
 ### 3.11 Sessions: empty sessions, selection mode, item order
@@ -504,7 +504,7 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
 | Weight | 75 kg | 40 – 400 kg | decimal comma and point |
 | **Height** | 180 cm | 140 – 220 cm | whole number |
 | **Beer grace period** | 10 minutes | 0 – 1000 minutes | whole number (3.16); 0 = one reminder only |
-| **Average beer consumption time** | 30 minutes | 1 – 1000 minutes | whole number; it shows the **current** value, which is calculated from the beer records (3.14); typing a different value **overrides** it and starts the calculation from the beginning |
+| **Average beer consumption time** | 30 minutes | 1 – 1000 minutes | whole number; the **default for new beer checks**: a beer check copies it when it is started and keeps its own value (3.14); a change here never changes an existing check; the dialog says so in a hint under the field |
 | **Sobriety threshold** | 0.3 ‰ | 0 – 1 ‰ | decimal (comma and point); the sober time estimate counts toward it (3.15, 3.19) |
 
 - **A value that does not pass the check when the dialog is confirmed is replaced by its default** (an empty or
@@ -563,21 +563,19 @@ check** (3.3) and has the **same size**, with these differences:
 - a check that has beers but no records (made before the beer history existed) shows an empty history, and the glass and 3.15 treat it as having no
   time information.
 
-**Average beer consumption time** (per guest, in minutes; Q23). It is **calculated, not stored**: a pure function of the
-configured value and the beer records of the current check, so it is right after a restart and after taking a beer back.
+**Average beer consumption time** (per beer check, in minutes; Q23, Q37). It is **calculated, not stored**: a pure function of the
+starting value of the check and the beer records of the current check, so it is right after a restart and after taking a beer back.
 
-- the **configured value** *A₀* of the guest dialog (3.13, default 30, `guest.avg_beer_minutes`) is the starting value;
+- the **starting value** *A₀* is a property of the **beer check** (`guest_check.avg_beer_minutes`): it is **copied from the guest's configured value** (3.13, default 30,
+  `guest.avg_beer_minutes`) when the beer check is started, and a later change of the guest dialog **never changes an existing check**, also not the running one;
 - the average is calculated from the **last 3 beer records, i.e. the last 2 intervals** between them (*d₁* older, *d₂* newer,
   in minutes):
   - **no or one beer record** (no interval yet): `A = A₀`;
   - **two records** (one interval): `A = (A₀ + d₁) / 2`;
   - **three or more records** (two intervals): `A = (d₁ + d₂) / 2`;
   - the result is kept between 1 and 1000 minutes;
-- **override:** when the user changes the value in the guest dialog, it becomes the new *A₀* and **the calculation starts from
-  the beginning**: only the beer records added **after** the edit count (the time of the edit is stored as
-  `guest.avg_edited_at`, so older records are ignored: this is the "precedence"). If the user only opens the dialog and
-  saves without changing the shown value, nothing is overridden (the shown value is rounded to whole minutes and must not
-  replace *A₀*);
+- **override:** the check keeps the time of its last override in `guest_check.avg_edited_at` (empty = never); when it is set, only the beer records added **after** it count
+  (the "precedence"). A beer check starts without one. The guest dialog does not override (`guest.avg_edited_at` is no longer used); the check has no editing on the check screen yet;
 - the calculation is per beer check: the first beer of a new check starts from *A₀* again.
 
 ### 3.15 Alcohol concentration and sober time estimate
@@ -648,7 +646,7 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
   the reminders are paused until another beer is added** (a new beer starts the series again). With a grace period of
   **0** (allowed, 3.13) only one notification is produced, because there is no further grace period to wait for;
 - the reminders exist only in an **active beer check with at least one beer record**; closing the session or removing the
-  last beer cancels them; the average (3.14) and the grace period are those of the guest at the time;
+  last beer cancels them; the average (3.14) is that of the check and the grace period that of the guest (3.13) at the time;
 - **The notification is delivered even when the application is minimized or the screen is off, and tapping it brings the user
   to the application (Q26)**, but only while the application is running, i.e. it is in the
   foreground or minimized (in the list of recent apps). When the user dismisses it from the recent apps, the pending alarms
@@ -784,7 +782,7 @@ Pivnicek_2/
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting; switches it at run time
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ haptics.{h,cpp}        # haptic feedback (QML singleton Haptics, Android only)
-│  ├─ database.{h,cpp}       # connection, schema, migrations (version 7), guests, sessions, checks, entries
+│  ├─ database.{h,cpp}       # connection, schema, migrations (version 8), guests, sessions, checks, entries
 │  ├─ item.{h,cpp}           # ItemCategory, item / entry data, validation
 │  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
 │  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)

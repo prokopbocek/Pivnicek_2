@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "guest.h"
 #include "item.h"
 
 #include <optional>
@@ -24,6 +25,11 @@ struct GuestCheck
     CheckType type = CheckType::Unknown;
     std::optional<MenuItemData> beer; // item.id = originating menu item, -1 when it was deleted
     int beerCount = 0;
+    // The average beer consumption time of a beer check: the starting value of the calculation from the beer records
+    // (SPEC.MD 3.14). It is copied from the guest when the beer check is started and never follows the guest later.
+    double avgBeerMinutes = Guest::defaultAvgBeerMinutes;
+    // When avgBeerMinutes was last overridden (milliseconds since the epoch, UTC); empty = never, all records count
+    std::optional<qint64> avgEditedAt;
 
     // The stored number of a type, or Unknown for an unknown number
     static CheckType typeFromInt(int value);

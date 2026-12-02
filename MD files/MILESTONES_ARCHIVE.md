@@ -1280,3 +1280,25 @@ confirmation**). It comes before the release (milestone 36), which stays the las
 - **`CMakeLists.txt`:** `wine` added to `PIVNICEK_ICONS`; no new `QML_ELEMENT` types; no schema change (`category` is an `INTEGER`, the version stays 7).
 - **Docs:** `SPEC.MD` 3.1, 3.11, 3.18, 3.19, 2.1, 2.4, section 4; `MENU_PRESETS.md`, `DATABASE.md`, `DECISIONS_RESOLVED.md` (Q36 points to 3.1, 3.18).
 - **Verified:** desktop tests 20/20; `all_qmllint`: no new warning (the 25 known ones remain); the Debug x86_64 APK builds. *Not checked on the emulator:* the toolbar with four buttons on a narrow screen, the wine icon.
+
+
+## Milestone 35f – Average beer consumption time as a property of the beer check (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
+
+- **Data model (migration 8, tested with a fixture database of version 7):** `guest_check` gets its own average consumption time: `avg_beer_minutes REAL` and
+  `avg_edited_at INTEGER` (Q37). Existing beer checks get the guest's current values.
+- **Creation:** when a beer check is created (the type is chosen) the guest's configured value is **copied** to the check. Later changes of the guest dialog
+  (3.13) **never change an existing check**; the guest value is only the default for the next beer checks. `guest.avg_edited_at` stays in the schema but is no longer used.
+- **Calculation (3.14):** the *A₀* of the formula is the value of the **check**, and the "override" rule (only the records after `avg_edited_at` count) is the same, now
+  per check. `BeerRecord`'s pure function is unchanged; `SessionController`, the glass, `AlcoholCalculator` input and `ReminderSchedule` (3.16) read the check's value.
+- **Guest dialog (3.13):** the field *Average beer consumption time* now shows and edits the **configured value of the guest** (no longer "the current calculated
+  value"); the "only when changed" override logic of 3.14 moves out of the guest dialog. The label / hint says that it is the default for new beer checks.
+- The check's value is not editable on the check screen until 35i (the editing dialog); a closed session keeps its value.
+- Tests: `tst_database` (migration 8), `tst_guest`, `tst_beerrecord`, `tst_session` (the copy at creation, the guest edit not affecting an existing check), `tst_reminders`.
+
+**Acceptance:** two beer checks started with different guest values keep their own averages; changing the guest value does not change the running check; upgrading keeps the running check's glass and reminders as they were.
+
+*Implementation Notes:*
+- **Files:** `src/database.cpp` (migration 8; `checkColumns`, `readGuestCheck`, `insertGuestCheck`, `updateGuestCheck` carry the two columns), `src/guestcheck.h` (`avgBeerMinutes`, `avgEditedAt`), `src/sessioncontroller.cpp` (`calculateAverage()` reads the check; `start()` copies the guest's value into a new beer check and recalculates), `src/guesteditor.{h,cpp}` (shows and stores the configured value as it is; the override logic and the current-average helper are gone), `qml/GuestDialog.qml` (hint under the field), `translations/pivnicek_{cs,en}.ts` (1 text).
+- **Tests:** `tst_session` (copy at start, a guest edit leaves a running check alone, two checks keep their own averages, migration 7 → 8 from a fixture), `tst_guest` (the dialog shows and stores the configured value; the check is not touched); the fixtures of older versions in `tst_guest`, `tst_location`, `tst_session` also drop the two new columns. `tst_beerrecord` and `tst_reminders` needed no change (pure functions; the check's value is passed in).
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types. Schema version 7 → 8; the migration sets the values only on beer checks (`type = 2`), other checks read as the default.
+- **Verified:** desktop tests 20/20; `all_qmllint`: nothing in `GuestDialog.qml` (the known warnings of other files remain); the Debug x86_64 build compiles. *Not checked on the emulator:* the hint text in the guest dialog and an upgrade of a real version-7 database.

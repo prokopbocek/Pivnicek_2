@@ -227,9 +227,9 @@ AlcoholCalculator::AlcoholMetering SessionController::metering() const
 
 double SessionController::calculateAverage() const
 {
-    const std::optional<Guest> guest = currentGuest();
-    const double startValue = guest ? guest->avgBeerMinutes : Guest::defaultAvgBeerMinutes;
-    const std::optional<qint64> editedAt = guest ? guest->avgEditedAt : std::nullopt;
+    // The starting value belongs to the check, not to the guest (SPEC.MD 3.14)
+    const double startValue = m_check ? m_check->avgBeerMinutes : Guest::defaultAvgBeerMinutes;
+    const std::optional<qint64> editedAt = m_check ? m_check->avgEditedAt : std::nullopt;
     return BeerRecords::averageConsumptionMinutes(startValue, editedAt, m_beerHistory->timesOldestFirst());
 }
 
@@ -254,6 +254,12 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
     check.type = type;
     check.beer = beer;
     check.beerCount = 0;
+    if (type == CheckType::Beer) {
+        // The beer check gets its own copy of the guest's configured value; later edits of the guest never change it
+        const Guest guest = currentGuest().value_or(Guest());
+        check.avgBeerMinutes = guest.avgBeerMinutes;
+        check.avgEditedAt.reset();
+    }
 
     if (!m_database->beginTransaction())
         return false;
@@ -271,6 +277,7 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
 
     m_session = session;
     m_check = check;
+    m_averageBeerMinutes = calculateAverage();
     emit changed();
     rescheduleReminders();
     return true;

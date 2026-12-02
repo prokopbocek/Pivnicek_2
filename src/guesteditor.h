@@ -66,8 +66,7 @@ public:
 
     // The guest of the current session as {name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes,
     // sobrietyThreshold}.
-    // avgBeerMinutes is the CURRENT average beer consumption time calculated from the beer records of the current check
-    // (SPEC.MD 3.14), rounded to whole minutes.
+    // avgBeerMinutes is the configured value of the guest: the default for new beer checks (SPEC.MD 3.13, 3.14).
     Q_INVOKABLE QVariantMap guest() const;
 
     // Checks the values of the dialog (the numbers are numbers or text). Returns 0 when they are valid, otherwise the
@@ -77,10 +76,9 @@ public:
                              const QVariant &avgBeerMinutes, const QVariant &sobrietyThreshold) const;
 
     // Same parameters as validate(). Stores the values in the guest of the current session; every value that is not
-    // valid is replaced by its default (SPEC.MD 3.13). An average beer consumption time equal to the one guest() showed
-    // is not stored (it is calculated and rounded); a different one becomes the configured value and its edit time
-    // (SPEC.MD 3.14). Returns the InvalidField flags of the replaced values (0 = all
-    // stored as entered), or SaveFailed when there is no session or the database write failed.
+    // valid is replaced by its default (SPEC.MD 3.13). The average beer consumption time is only the default for the
+    // next beer checks; an existing check keeps its own value. Returns the InvalidField flags of the replaced values
+    // (0 = all stored as entered), or SaveFailed when there is no session or the database write failed.
     Q_INVOKABLE int save(const QString &name, const QVariant &age, int gender, const QVariant &weightKg,
                          const QVariant &heightCm, const QVariant &beerGraceMinutes, const QVariant &avgBeerMinutes,
                          const QVariant &sobrietyThreshold);

@@ -126,6 +126,18 @@ const QList<QStringList> &migrations()
             QStringLiteral("ALTER TABLE guest ADD COLUMN sobriety_threshold REAL"),
             QStringLiteral("UPDATE guest SET sobriety_threshold = 0.3"),
         },
+        // 7 -> 8: the average beer consumption time belongs to the beer check (SPEC.MD 3.14, Q37). An existing beer
+        // check gets the values its guest has now; the other checks have none (the check copies them when it becomes
+        // a beer check). The guest columns stay (avg_edited_at is no longer used).
+        {
+            QStringLiteral("ALTER TABLE guest_check ADD COLUMN avg_beer_minutes REAL"),
+            QStringLiteral("ALTER TABLE guest_check ADD COLUMN avg_edited_at INTEGER"),
+            QStringLiteral(
+                "UPDATE guest_check SET "
+                "avg_beer_minutes = (SELECT guest.avg_beer_minutes FROM guest WHERE guest.id = guest_check.guest_id), "
+                "avg_edited_at = (SELECT guest.avg_edited_at FROM guest WHERE guest.id = guest_check.guest_id) "
+                "WHERE type = 2"),
+        },
     };
     return steps;
 }
@@ -237,7 +249,8 @@ Session readSession(const QSqlQuery &query)
 }
 
 const QString checkColumns = QStringLiteral(
-    "id, session_id, guest_id, type, beer_count, menu_item_id, category, name, price, volume_ml, alcohol");
+    "id, session_id, guest_id, type, beer_count, menu_item_id, category, name, price, volume_ml, alcohol, "
+    "avg_beer_minutes, avg_edited_at");
 
 GuestCheck readGuestCheck(const QSqlQuery &query)
 {
@@ -252,7 +265,17 @@ GuestCheck readGuestCheck(const QSqlQuery &query)
         beer.id = query.value(5).isNull() ? -1 : query.value(5).toLongLong();
         check.beer = beer;
     }
+    if (!query.value(11).isNull())
+        check.avgBeerMinutes = query.value(11).toDouble();
+    check.avgEditedAt = query.value(12).isNull() ? std::nullopt : std::optional<qint64>(query.value(12).toLongLong());
     return check;
+}
+
+// Binds avg_beer_minutes, avg_edited_at of a check
+void bindCheckAverage(QSqlQuery &query, const GuestCheck &check)
+{
+    query.addBindValue(check.avgBeerMinutes);
+    query.addBindValue(toSql(check.avgEditedAt));
 }
 
 // Binds menu_item_id, category, name, price, volume_ml, alcohol of the beer of a check (NULL when there is none)
@@ -832,12 +855,13 @@ qint64 Database::insertGuestCheck(const GuestCheck &check)
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
         "INSERT INTO guest_check (session_id, guest_id, type, beer_count, menu_item_id, category, name, price, "
-        "volume_ml, alcohol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
+        "volume_ml, alcohol, avg_beer_minutes, avg_edited_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"));
     query.addBindValue(check.sessionId);
     query.addBindValue(check.guestId);
     query.addBindValue(static_cast<int>(check.type));
     query.addBindValue(check.beerCount);
     bindBeer(query, check);
+    bindCheckAverage(query, check);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -886,10 +910,11 @@ bool Database::updateGuestCheck(const GuestCheck &check)
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
         "UPDATE guest_check SET type = ?, beer_count = ?, menu_item_id = ?, category = ?, name = ?, price = ?, "
-        "volume_ml = ?, alcohol = ? WHERE id = ?"));
+        "volume_ml = ?, alcohol = ?, avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?"));
     query.addBindValue(static_cast<int>(check.type));
     query.addBindValue(check.beerCount);
     bindBeer(query, check);
+    bindCheckAverage(query, check);
     query.addBindValue(check.id);
     if (!query.exec())
         return fail(query.lastError().text());

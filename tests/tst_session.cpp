@@ -1372,13 +1372,13 @@ private slots:
         controller.refreshAverage();
         QCOMPARE(Notifier::scheduledTimes(), QList<qint64>({ added + 30 * 60000 })); // one notification only
 
+        // The average belongs to the check: a new guest value does not move the reminders of the running check
         guest->beerGraceMinutes = 1;
         guest->avgBeerMinutes = 5;
-        guest->avgEditedAt = QDateTime::currentMSecsSinceEpoch();
         QVERIFY(db.updateGuest(*guest));
         controller.refreshAverage();
         QCOMPARE(Notifier::scheduledTimes(),
-                 QList<qint64>({ added + 6 * 60000, added + 7 * 60000, added + 8 * 60000 }));
+                 QList<qint64>({ added + 31 * 60000, added + 32 * 60000, added + 33 * 60000 }));
     }
 
     void closingTheSessionCancelsTheReminders()
@@ -1597,23 +1597,62 @@ private slots:
         QVERIFY(controller.alcoholPromile() < before);
     }
 
-    void editingTheGuestChangesTheAverageOfTheGlass()
+    void theBeerCheckCopiesTheAverageOfTheGuestWhenItStarts()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+
+        std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
+        QVERIFY(guest);
+        guest->avgBeerMinutes = 12;
+        guest->avgEditedAt = 1763400000000; // the edit time of the guest is not copied
+        QVERIFY(db.updateGuest(*guest));
+
+        QVERIFY(controller.startBeerCheck(beerId));
+        QCOMPARE(controller.averageBeerMinutes(), 12.0);
+        QCOMPARE(db.currentCheck()->avgBeerMinutes, 12.0);
+        QVERIFY(!db.currentCheck()->avgEditedAt);
+
+        // The copy is stored: it is the same after a restart
+        CheckModel reloadedModel(&db);
+        SessionController reloaded(&db, &reloadedModel);
+        QCOMPARE(reloaded.averageBeerMinutes(), 12.0);
+    }
+
+    void editingTheGuestDoesNotChangeARunningBeerCheck()
     {
         Database db(m_path);
         QVERIFY(db.open());
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy changed(&controller, &SessionController::changed);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+        QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
+        changed.clear();
 
         std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
         QVERIFY(guest);
         guest->avgBeerMinutes = 12;
         QVERIFY(db.updateGuest(*guest));
         controller.refreshAverage();
+        QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
+        QCOMPARE(db.currentCheck()->avgBeerMinutes, Guest::defaultAvgBeerMinutes);
+        QCOMPARE(changed.count(), 0);
+
+        // The edited value is the default of the next beer check; two checks keep their own averages
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.newSession());
+        QVERIFY(controller.startBeerCheck(beerId));
         QCOMPARE(controller.averageBeerMinutes(), 12.0);
-        QCOMPARE(changed.count(), 1);
-        controller.refreshAverage(); // nothing new
-        QCOMPARE(changed.count(), 1);
+        QCOMPARE(db.currentCheck()->avgBeerMinutes, 12.0);
+        const QList<Session> closed = db.closedSessions();
+        QCOMPARE(closed.size(), 1);
+        QCOMPARE(db.guestCheckOf(closed.first().id, closed.first().guestId)->avgBeerMinutes,
+                 Guest::defaultAvgBeerMinutes);
     }
 
     // ---- the beer history (milestone 26, SPEC.MD 3.14) ----
@@ -1791,6 +1830,9 @@ private slots:
             QSqlQuery query(raw);
             QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
             QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN sobriety_threshold")));
+            // ... and the average of the check of version 8
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_beer_minutes")));
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_edited_at")));
             QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 5")));
             raw.close();
         }
@@ -1807,6 +1849,83 @@ private slots:
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.beerCount(), 5);
         QCOMPARE(db.beerRecordTimes(checkId).size(), 1);
+    }
+
+    // ---- migration 7 -> 8: the average beer consumption time of the check (milestone 35f) ----
+
+    void upgradeFromVersion7GivesTheBeerChecksTheAverageOfTheirGuest()
+    {
+        qint64 beerCheckId = -1;
+        qint64 standardCheckId = -1;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(Database::latestSchemaVersion() >= 8);
+            Guest guest = *db.firstGuest();
+            guest.avgBeerMinutes = 45;
+            guest.avgEditedAt = 1763400000000;
+            QVERIFY(db.updateGuest(guest));
+
+            // A closed standard check and the running beer check, with a beer and its record
+            std::optional<Session> session = db.currentSession();
+            QVERIFY(session);
+            QVERIFY(session->start(CheckType::Standard, evening));
+            QVERIFY(db.updateSession(*session));
+            std::optional<GuestCheck> standard = db.currentCheck();
+            QVERIFY(standard);
+            standard->type = CheckType::Standard;
+            QVERIFY(db.updateGuestCheck(*standard));
+            standardCheckId = standard->id;
+            QVERIFY(session->close(evening));
+            QVERIFY(db.updateSession(*session));
+            QVERIFY(db.ensureCurrentSession());
+            startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 1);
+            if (QTest::currentTestFailed())
+                return;
+            beerCheckId = db.currentCheck()->id;
+            BeerRecord record;
+            record.checkId = beerCheckId;
+            record.addedAt = 1763400000000;
+            QVERIFY(db.insertBeerRecord(record) > 0);
+        }
+        // Back to the schema of the previous release: version 7
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+            raw.setDatabaseName(m_path);
+            QVERIFY(raw.open());
+            QSqlQuery query(raw);
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_beer_minutes")));
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_edited_at")));
+            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 7")));
+            raw.close();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+
+        Database db(m_path);
+        QVERIFY(db.open());
+        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
+        // The beer check has the values its guest has now, and everything else is as it was
+        const std::optional<GuestCheck> beerCheck = db.guestCheck(beerCheckId);
+        QVERIFY(beerCheck);
+        QCOMPARE(beerCheck->avgBeerMinutes, 45.0);
+        QCOMPARE(beerCheck->avgEditedAt, std::optional<qint64>(1763400000000));
+        QCOMPARE(beerCheck->beerCount, 1);
+        QCOMPARE(db.beerRecordTimes(beerCheckId), QList<qint64>({1763400000000}));
+        // A check that is not a beer check has none: it reads as the default
+        const std::optional<GuestCheck> standardCheck = db.guestCheck(standardCheckId);
+        QVERIFY(standardCheck);
+        QCOMPARE(standardCheck->avgBeerMinutes, Guest::defaultAvgBeerMinutes);
+        QVERIFY(!standardCheck->avgEditedAt);
+
+        // The running check keeps its average, whatever the guest says afterwards
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(controller.averageBeerMinutes(), 45.0);
+        Guest guest = *db.firstGuest();
+        guest.avgBeerMinutes = 20;
+        QVERIFY(db.updateGuest(guest));
+        controller.refreshAverage();
+        QCOMPARE(controller.averageBeerMinutes(), 45.0);
     }
 
     // ---- the total of the beer check (SPEC.MD 3.17 point 9) ----

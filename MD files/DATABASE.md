@@ -5,7 +5,7 @@
 
 # Pivníček 2.0 – Persistence and the database model
 
-> Moved out of `SPEC.MD` (section 3.10; code and documents refer to it as "3.10"). The current schema version is **7**. Other section numbers (3.x) refer to `SPEC.MD`.
+> Moved out of `SPEC.MD` (section 3.10; code and documents refer to it as "3.10"). The current schema version is **8**. Other section numbers (3.x) refer to `SPEC.MD`.
 
 ## Persistence
 
@@ -96,4 +96,12 @@ Keys of the `setting` table: `theme`, `language`, `menu_seeded`, `wine_seeded` (
 -- Guest::defaultSobrietyThreshold at the time of this migration.
 ALTER TABLE guest ADD COLUMN sobriety_threshold REAL;
 UPDATE guest SET sobriety_threshold = 0.3;    -- every existing guest gets the default
+```
+
+```sql
+-- version 8: the average beer consumption time belongs to the beer check (3.13, 3.14). A beer check copies the guest's configured value when it is started.
+ALTER TABLE guest_check ADD COLUMN avg_beer_minutes REAL;   -- the starting value A0 of the check; NULL (other checks) reads as the default 30
+ALTER TABLE guest_check ADD COLUMN avg_edited_at INTEGER;   -- when the value was last overridden (ms since the epoch, UTC); NULL = never
+UPDATE guest_check SET avg_beer_minutes = <the guest's avg_beer_minutes>, avg_edited_at = <the guest's avg_edited_at> WHERE type = 2;   -- existing beer checks
+-- guest.avg_beer_minutes stays (the default for new beer checks); guest.avg_edited_at is no longer used
 ```

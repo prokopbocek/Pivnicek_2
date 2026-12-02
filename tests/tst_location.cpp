@@ -429,6 +429,9 @@ private slots:
             for (const char *column : {"height_cm", "avg_beer_minutes", "avg_edited_at", "beer_grace_minutes",
                                        "sobriety_threshold"})
                 QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN %1").arg(QLatin1String(column))));
+            // ... and the average of the check of version 8
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_beer_minutes")));
+            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_edited_at")));
             QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 3")));
             raw.close();
         }

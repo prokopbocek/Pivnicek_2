@@ -64,7 +64,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35c | Confirmation dialogs: OK / Cancel, larger font | [x] done |
 | 35d | Editable session name on the check screen; no sun at counter 0 | [x] done |
 | 35e | Wine category | [x] done |
-| 35f | Average beer consumption time as a property of the beer check | [ ] open |
+| 35f | Average beer consumption time as a property of the beer check | [x] done |
 | 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [ ] open |
 | 35h | Alcohol calculation and total price from all entries | [ ] open |
 | 35i | Check editing dialog | [ ] open |
@@ -76,7 +76,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35e are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35f are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
@@ -87,21 +87,6 @@ done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes 
 **Terminology introduced by Phase 4** (goes to `SPEC.MD` 2.4 with milestone 35g): *Primary item / primary entry / primary counter / primary category*
 (the one entry of the beer check that is shown with its "+" and "−" buttons; the glass animation and the average consumption time are
 calculated toward it; exactly one per beer check) and *standard entries* (all other entries of a beer check).
-
-#### Milestone 35f – Average beer consumption time as a property of the beer check
-
-- **Data model (migration 8, tested with a fixture database of version 7):** `guest_check` gets its own average consumption time: `avg_beer_minutes REAL` and
-  `avg_edited_at INTEGER` (Q37). Existing beer checks get the guest's current values.
-- **Creation:** when a beer check is created (the type is chosen) the guest's configured value is **copied** to the check. Later changes of the guest dialog
-  (3.13) **never change an existing check**; the guest value is only the default for the next beer checks. `guest.avg_edited_at` stays in the schema but is no longer used.
-- **Calculation (3.14):** the *A₀* of the formula is the value of the **check**, and the "override" rule (only the records after `avg_edited_at` count) is the same, now
-  per check. `BeerRecord`'s pure function is unchanged; `SessionController`, the glass, `AlcoholCalculator` input and `ReminderSchedule` (3.16) read the check's value.
-- **Guest dialog (3.13):** the field *Average beer consumption time* now shows and edits the **configured value of the guest** (no longer "the current calculated
-  value"); the "only when changed" override logic of 3.14 moves out of the guest dialog. The label / hint says that it is the default for new beer checks.
-- The check's value is not editable on the check screen until 35i (the editing dialog); a closed session keeps its value.
-- Tests: `tst_database` (migration 8), `tst_guest`, `tst_beerrecord`, `tst_session` (the copy at creation, the guest edit not affecting an existing check), `tst_reminders`.
-
-**Acceptance:** two beer checks started with different guest values keep their own averages; changing the guest value does not change the running check; upgrading keeps the running check's glass and reminders as they were.
 
 #### Milestone 35g – Entries with a history of additions; the beer check as a list of entries; primary entry
 

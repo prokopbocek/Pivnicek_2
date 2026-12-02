@@ -166,6 +166,15 @@ Page {
                 onAccepted: thresholdField.forceActiveFocus()
             }
 
+            Label {
+                text: qsTr("The default for new beer checks. A running beer check keeps its own value.")
+                wrapMode: Text.Wrap
+                font.pixelSize: 12
+                opacity: 0.7
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+            }
+
             TextField {
                 id: thresholdField
 
