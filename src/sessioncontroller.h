@@ -96,6 +96,10 @@ public:
     // counter is 0), with the location as above. Returns false (nothing changes) in any other state, or when there is
     // no such beer or location.
     Q_INVOKABLE bool startBeerCheck(qint64 menuItemId, qint64 locationId = -1);
+    // Changes the name of the active session (the title of the check screen, SPEC.MD 3.7). The name is trimmed and must not
+    // be empty; the date and the location are not touched. Returns false (nothing changes) in the New state, for an empty
+    // name and when it cannot be stored.
+    Q_INVOKABLE bool renameSession(const QString &name);
     // Counts one more beer of the beer check: stores the counter and a beer record with the current time in one
     // transaction. False when there is no beer check.
     Q_INVOKABLE bool addBeer();

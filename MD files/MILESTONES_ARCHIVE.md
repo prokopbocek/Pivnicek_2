@@ -1241,3 +1241,21 @@ confirmation**). It comes before the release (milestone 36), which stays the las
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
 - **Proposed wording (applied, for the author's review):** *Clear all* → titles **"Delete all sessions" / "Delete all locations"** (Czech *Smazat všechna posezení / všechny podniky*; the screens keep the *Clear all* button); the *New session* question → title **"Close session"** (*Uzavřít posezení*; the message is unchanged); the other titles and messages already read as questions for OK / Cancel and are unchanged. The input dialogs (location, beer selection, pickers) keep their own buttons (*Zrušit*).
 - **Verified:** desktop tests 20/20; `all_qmllint`: 25 warnings before and after (none new); the Debug x86_64 APK checked on the emulator in Czech (the *Close session* dialog: larger title, message and buttons, *Storno* / *OK*, Cancel works). Not checked: the other dialogs by hand, the dark theme, a large system font.
+
+## Milestone 35d – Editable session name on the check screen; no sun at counter 0 (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
+
+- **The name of the session in the application bar reacts to touch** on both the standard check and the beer check: touching it opens a dialog to **edit the name**
+  (the existing `SessionDialog` fields are reused or a smaller name-only dialog is made; Q11 already says that the title opens it – verify what exists first).
+  The name is required (not empty after trimming); the date and the location of the active session are not touched here. The new session state (title "New session")
+  is not editable.
+- **The sun does not appear when the beer counter is 0** (the glass at 0 is empty anyway, 3.14): `BeerGlass` draws the sun, clouds, rain and lightning only with a
+  counter greater than 0; when the counter drops back to 0 the sun disappears.
+- Tests: the name editing in `tst_session` (trim, empty rejected, saved to the database); the visibility rule is a pure function if it is not a plain binding.
+
+**Acceptance:** touching the session name edits it (both check types, persisted); a beer check with counter 0 shows the glass without the sun.
+
+*Implementation Notes:*
+- **Files:** `src/sessioncontroller.{h,cpp}` (`renameSession(name)`: trims, rejects an empty name and the New state, stores through `Database::updateSession`, emits `changed()`), `qml/Main.qml` (the title label is a tap target while a session is active, Accessible button; `sessionNameDialog`), `qml/BeerGlass.qml` (`beerCount`, `weatherVisible`: the sun, clouds, rain and lightning are hidden at counter 0), `qml/BeerEntryArea.qml`; `tests/tst_session.cpp` (3 tests); `translations/pivnicek_{cs,en}.ts` (6 texts in the new dialog).
+- **`CMakeLists.txt`:** `qml/SessionNameDialog.qml` added to `QML_FILES`; a smaller name-only dialog was made because `SessionDialog` is the page of a *closed* session (it also has the date and the location). No new `QML_ELEMENT` types in C++.
+- **Verified:** desktop tests 20/20; `all_qmllint`: no new warning in the touched files; the Debug x86_64 APK builds and installs; on the emulator (Czech) the touch on the title opens the dialog with the current name and *Zrušit* closes it. Not checked by hand: typing a new name (covered by the unit tests), the glass at counter 0 and the beer check title.
+

@@ -123,6 +123,7 @@ ColumnLayout {
         BeerGlass {
             lastBeerAt: root.sessionController.lastBeerAt
             averageMinutes: root.sessionController.averageBeerMinutes
+            beerCount: root.sessionController.beerCount
             Layout.preferredHeight: 104
             Layout.preferredWidth: 104 * 96 / 80 // the proportions of the drawing (the mug and the sun)
         }

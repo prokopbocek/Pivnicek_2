@@ -34,7 +34,7 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35c–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35e–35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
@@ -287,7 +287,7 @@ The check screen shows the current check. For a **standard check**:
 - **Swiping up or down does not move the screen** – it does nothing: no scrolling bounce / overscroll
   when everything fits on the screen. (When there are more entries than fit, they are still reachable; Q4.)
 - The bottom button is **"New session"** (3.7).
-- The application bar shows the **name of the session** (3.7).
+- The application bar shows the **name of the session** (3.7); **touching it opens a dialog to edit the name** (3.7).
 
 ### 3.4 Main menu
 
@@ -362,7 +362,10 @@ several guests / checks per session, but the user interface offers only one.
   it gets the current date, the name (by default the current date in the format of 2.1) and the check type. For a beer
   check, the beer selection (3.8) follows at once.
 - **While the session is active** the **name of the session is displayed on top** (in the application bar) and the
-  check screen shows the check of the chosen type: the standard check (3.3) or the beer check (3.8).
+  check screen shows the check of the chosen type: the standard check (3.3) or the beer check (3.8). **Touching the name
+  opens the *Session name* dialog** (`SessionNameDialog`, a text field with OK / Cancel; both check types): OK is available while the
+  name is not empty after trimming, the name is trimmed and stored at once (`SessionController::renameSession`); the date and the
+  location of the session are not touched. The *New session* state (title "New session") is not editable (Q11).
 - The **"New session" button at the bottom of the screen replaces "Clear Check"**: it **closes the current session
   and creates a new session in the new session state**. (It asks for a confirmation, Q10; it is not shown
   in the new session state, where there is nothing to close.) The closed session, its check and
@@ -536,7 +539,8 @@ check** (3.3) and has the **same size**, with these differences:
   restart; the display is refreshed at the moment of the next change of the state (a timer of `A × 60 / 19` seconds at
   most), not every frame;
 - the glass is drawn like the beer icon of the item configuration (a bellied "puclak" mug with a handle, ribs and a foam cap), and a **sun** in its top right
-  corner shows the state as the weather: smiling when full, a straight mouth at the half, a frown when nearly empty; the 8 rays stay in all directions
+  corner shows the state as the weather **while the beer counter is greater than 0** (at counter 0 the glass is drawn without the sun, the
+  clouds, the rain and the lightning, `BeerGlass.weatherVisible`): smiling when full, a straight mouth at the half, a frown when nearly empty; the 8 rays stay in all directions
   and only get shorter; under 50 % one cloud appears on each side of the sun (at its height, far away) and both come closer from both sides as the beer goes
   until they cover the sun (under 15 %), when the lightning appears; rain under 30 %. The curved shading of the mug (a gradient and
   ribs that follow the bulge) is drawn at any fill, also when the mug is (half) empty; the foam cap melts away
@@ -816,7 +820,7 @@ Pivnicek_2/
 │  ├─ SettingsScreen.qml, AboutScreen.qml
 │  ├─ NewSessionView.qml     # two big icons: beer check / standard check
 │  ├─ GuestDialog.qml
-│  ├─ SessionsScreen.qml, SessionDialog.qml
+│  ├─ SessionsScreen.qml, SessionDialog.qml, SessionNameDialog.qml    # SessionNameDialog: the name of the active session (3.7)
 │  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml
 │  ├─ SelectionBar.qml, SelectableRow.qml, SelectionPage.qml    # shared selection mode (checkboxes, cancel / select all / trash bin)
 │  ├─ CheckTypeButton.qml, DatePickerDialog.qml

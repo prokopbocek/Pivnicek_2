@@ -151,39 +151,39 @@
         <translation>Add a beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="139"/>
+        <location filename="../qml/BeerEntryArea.qml" line="140"/>
         <source>Alcohol concentration: %1 per mille</source>
         <translation>Alcohol concentration: %1 per mille</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="143"/>
+        <location filename="../qml/BeerEntryArea.qml" line="144"/>
         <source>Alcohol</source>
         <translation>Alcohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="189"/>
+        <location filename="../qml/BeerEntryArea.qml" line="190"/>
         <source>Sober</source>
         <translation>Sober</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="207"/>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Sober time estimate, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="207"/>
-        <location filename="../qml/BeerEntryArea.qml" line="223"/>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="224"/>
         <source>Sober in</source>
         <translation>Sober in</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="209"/>
         <source>Sober time estimate: %1</source>
         <translation>Sober time estimate: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="207"/>
-        <location filename="../qml/BeerEntryArea.qml" line="223"/>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="224"/>
         <source>Sober at</source>
         <translation>Sober at</translation>
     </message>
@@ -191,7 +191,7 @@
 <context>
     <name>BeerGlass</name>
     <message>
-        <location filename="../qml/BeerGlass.qml" line="113"/>
+        <location filename="../qml/BeerGlass.qml" line="116"/>
         <source>Beer glass, %1 % full</source>
         <translation>Beer glass, %1 % full</translation>
     </message>
@@ -599,7 +599,7 @@ The sessions that used them are not changed.</numerusform>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
-        <location filename="../qml/Main.qml" line="366"/>
+        <location filename="../qml/Main.qml" line="385"/>
         <source>New session</source>
         <translation>New session</translation>
     </message>
@@ -609,57 +609,62 @@ The sessions that used them are not changed.</numerusform>
         <translation>Back</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="189"/>
+        <location filename="../qml/Main.qml" line="178"/>
+        <source>Session name: %1. Edit</source>
+        <translation>Session name: %1. Edit</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="208"/>
         <source>Main menu</source>
         <translation>Main menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="200"/>
+        <location filename="../qml/Main.qml" line="219"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="205"/>
+        <location filename="../qml/Main.qml" line="224"/>
         <source>Guest</source>
         <translation>Guest</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="210"/>
+        <location filename="../qml/Main.qml" line="229"/>
         <source>Sessions</source>
         <translation>Sessions</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="215"/>
+        <location filename="../qml/Main.qml" line="234"/>
         <source>Locations</source>
         <translation>Locations</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="220"/>
+        <location filename="../qml/Main.qml" line="239"/>
         <source>Settings</source>
         <translation>Settings</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="225"/>
+        <location filename="../qml/Main.qml" line="244"/>
         <source>About</source>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="416"/>
+        <location filename="../qml/Main.qml" line="442"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Close the current session and start a new one? A closed session cannot be re-opened.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="415"/>
+        <location filename="../qml/Main.qml" line="441"/>
         <source>Close session</source>
         <translation>Close session</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="406"/>
+        <location filename="../qml/Main.qml" line="432"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="407"/>
+        <location filename="../qml/Main.qml" line="433"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
@@ -849,6 +854,34 @@ The sessions that used them are not changed.</numerusform>
         <location filename="../qml/SessionDialog.qml" line="228"/>
         <source>Delete &quot;%1&quot; with its check?</source>
         <translation>Delete &quot;%1&quot; with its check?</translation>
+    </message>
+</context>
+<context>
+    <name>SessionNameDialog</name>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="38"/>
+        <source>Session name</source>
+        <translation>Session name</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="51"/>
+        <source>Name</source>
+        <translation>Name</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="61"/>
+        <source>Enter a name.</source>
+        <translation>Enter a name.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="72"/>
+        <source>Cancel</source>
+        <translation>Cancel</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="76"/>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
 </context>
 <context>

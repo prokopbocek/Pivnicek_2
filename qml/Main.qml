@@ -158,14 +158,33 @@ ApplicationWindow {
             }
 
             Label {
+                id: titleLabel
+
+                // The title of an active session opens the dialog of its name (the new session is not editable)
+                readonly property bool editable: stack.depth === 1 && root.sessionController.started
+
                 // While a page is being pushed the current item can still be the check (it has no title)
                 text: stack.depth > 1 && stack.currentItem && stack.currentItem.title !== undefined
                       ? stack.currentItem.title : root.checkTitle
                 font.pixelSize: 20
                 font.weight: Font.Medium
                 elide: Text.ElideRight
+                verticalAlignment: Text.AlignVCenter
                 leftPadding: stack.depth > 1 ? 0 : 16
                 Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                Accessible.role: titleLabel.editable ? Accessible.Button : Accessible.StaticText
+                Accessible.name: titleLabel.editable ? qsTr("Session name: %1. Edit").arg(titleLabel.text) : titleLabel.text
+                Accessible.onPressAction: {
+                    if (titleLabel.editable)
+                        sessionNameDialog.openEdit()
+                }
+
+                TapHandler {
+                    enabled: titleLabel.editable
+                    onTapped: sessionNameDialog.openEdit()
+                }
             }
 
             SelectionBar {
@@ -393,6 +412,13 @@ ApplicationWindow {
         locationModel: root.locationModel
         onLocationChosen: locationId => root.locationDecided(locationChoice.beerCheck, locationId)
         onSkipped: root.locationDecided(locationChoice.beerCheck, -1)
+    }
+
+    // The name of the active session, opened by a touch on the title of the check screen
+    SessionNameDialog {
+        id: sessionNameDialog
+
+        sessionController: root.sessionController
     }
 
     // Asked after a long press on a row of the check

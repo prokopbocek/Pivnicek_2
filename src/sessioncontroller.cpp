@@ -60,6 +60,25 @@ bool SessionController::startBeerCheck(qint64 menuItemId, qint64 locationId)
     return start(CheckType::Beer, beer, locationId);
 }
 
+bool SessionController::renameSession(const QString &name)
+{
+    const QString trimmed = name.trimmed();
+    if (!isStarted() || trimmed.isEmpty())
+        return false;
+    if (trimmed == m_session->name)
+        return true;
+
+    Session session = *m_session;
+    session.name = trimmed;
+    if (!m_database->updateSession(session)) {
+        qWarning("Cannot rename the session: %s", qPrintable(m_database->lastError()));
+        return false;
+    }
+    m_session = session;
+    emit changed();
+    return true;
+}
+
 bool SessionController::addBeer()
 {
     if (!isBeerCheck() || m_check->beerCount == std::numeric_limits<int>::max())

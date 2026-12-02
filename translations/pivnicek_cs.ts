@@ -152,39 +152,39 @@
         <translation>Přidat pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="139"/>
+        <location filename="../qml/BeerEntryArea.qml" line="140"/>
         <source>Alcohol concentration: %1 per mille</source>
         <translation>Koncentrace alkoholu: %1 promile</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="143"/>
+        <location filename="../qml/BeerEntryArea.qml" line="144"/>
         <source>Alcohol</source>
         <translation>Alkohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="189"/>
+        <location filename="../qml/BeerEntryArea.qml" line="190"/>
         <source>Sober</source>
         <translation>Střízlivý</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="207"/>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Odhad času vystřízlivění, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="207"/>
-        <location filename="../qml/BeerEntryArea.qml" line="223"/>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="224"/>
         <source>Sober in</source>
         <translation>Střízlivý za</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="209"/>
         <source>Sober time estimate: %1</source>
         <translation>Odhad času vystřízlivění: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="207"/>
-        <location filename="../qml/BeerEntryArea.qml" line="223"/>
+        <location filename="../qml/BeerEntryArea.qml" line="208"/>
+        <location filename="../qml/BeerEntryArea.qml" line="224"/>
         <source>Sober at</source>
         <translation>Střízlivý v</translation>
     </message>
@@ -192,7 +192,7 @@
 <context>
     <name>BeerGlass</name>
     <message>
-        <location filename="../qml/BeerGlass.qml" line="113"/>
+        <location filename="../qml/BeerGlass.qml" line="116"/>
         <source>Beer glass, %1 % full</source>
         <translation>Sklenice piva, %1 % plná</translation>
     </message>
@@ -605,7 +605,7 @@ Posezení, která je používala, se nezmění.</numerusform>
     </message>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
-        <location filename="../qml/Main.qml" line="366"/>
+        <location filename="../qml/Main.qml" line="385"/>
         <source>New session</source>
         <translation>Nové posezení</translation>
     </message>
@@ -615,57 +615,62 @@ Posezení, která je používala, se nezmění.</numerusform>
         <translation>Zpět</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="189"/>
+        <location filename="../qml/Main.qml" line="178"/>
+        <source>Session name: %1. Edit</source>
+        <translation>Název posezení: %1. Upravit</translation>
+    </message>
+    <message>
+        <location filename="../qml/Main.qml" line="208"/>
         <source>Main menu</source>
         <translation>Hlavní nabídka</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="200"/>
+        <location filename="../qml/Main.qml" line="219"/>
         <source>Menu</source>
         <translation>Menu</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="205"/>
+        <location filename="../qml/Main.qml" line="224"/>
         <source>Guest</source>
         <translation>Host</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="210"/>
+        <location filename="../qml/Main.qml" line="229"/>
         <source>Sessions</source>
         <translation>Posezení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="215"/>
+        <location filename="../qml/Main.qml" line="234"/>
         <source>Locations</source>
         <translation>Podniky</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="220"/>
+        <location filename="../qml/Main.qml" line="239"/>
         <source>Settings</source>
         <translation>Nastavení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="225"/>
+        <location filename="../qml/Main.qml" line="244"/>
         <source>About</source>
         <translation>O aplikaci</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="416"/>
+        <location filename="../qml/Main.qml" line="442"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Uzavřít aktuální posezení a začít nové? Uzavřené posezení už nelze znovu otevřít.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="415"/>
+        <location filename="../qml/Main.qml" line="441"/>
         <source>Close session</source>
         <translation>Uzavřít posezení</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="406"/>
+        <location filename="../qml/Main.qml" line="432"/>
         <source>Remove item</source>
         <translation>Odebrat položku</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="407"/>
+        <location filename="../qml/Main.qml" line="433"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Chcete odebrat „%1“ z účtu?</translation>
     </message>
@@ -856,6 +861,34 @@ Posezení, která je používala, se nezmění.</numerusform>
         <location filename="../qml/SessionDialog.qml" line="228"/>
         <source>Delete &quot;%1&quot; with its check?</source>
         <translation>Smazat „%1“ i s jeho účtem?</translation>
+    </message>
+</context>
+<context>
+    <name>SessionNameDialog</name>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="38"/>
+        <source>Session name</source>
+        <translation>Název posezení</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="51"/>
+        <source>Name</source>
+        <translation>Název</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="61"/>
+        <source>Enter a name.</source>
+        <translation>Zadejte název.</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="72"/>
+        <source>Cancel</source>
+        <translation>Zrušit</translation>
+    </message>
+    <message>
+        <location filename="../qml/SessionNameDialog.qml" line="76"/>
+        <source>OK</source>
+        <translation>OK</translation>
     </message>
 </context>
 <context>

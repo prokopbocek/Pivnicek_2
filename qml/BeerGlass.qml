@@ -18,6 +18,9 @@ Item {
     property real lastBeerAt: -1
     // The average beer consumption time in minutes
     property real averageMinutes: 30
+    // The beer counter of the check: the sun and the weather are drawn only while it is greater than 0 (SPEC.MD 3.14)
+    property int beerCount: 0
+    readonly property bool weatherVisible: root.beerCount > 0
 
     // 0 (empty) ... 19 (full)
     property int fillState: 0
@@ -314,6 +317,7 @@ Item {
         Item {
             id: sun
 
+            visible: root.weatherVisible
             x: 79
             y: 15
             // The clouds cover it in the last phase
@@ -395,6 +399,7 @@ Item {
         // sun in the last phase (with the lightning). The clipping keeps them inside the picture, so the right one slides in
         // from its edge.
         Item {
+            visible: root.weatherVisible
             width: 96
             height: 80
             clip: true
@@ -435,7 +440,7 @@ Item {
                 radius: 0.8
                 color: "#4FC3F7"
                 opacity: root.rainAmount
-                visible: root.rainAmount > 0
+                visible: root.rainAmount > 0 && root.weatherVisible
 
                 NumberAnimation on y {
                     from: 30 + (drop.index % 2) * 3
@@ -451,7 +456,7 @@ Item {
         Shape {
             id: bolt
 
-            visible: root.lightning
+            visible: root.lightning && root.weatherVisible
             preferredRendererType: Shape.CurveRenderer
 
             ShapePath {

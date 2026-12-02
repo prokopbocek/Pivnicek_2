@@ -671,6 +671,64 @@ private slots:
         QCOMPARE(db.currentSession()->state, SessionState::New);
     }
 
+    void renamingTheActiveSessionTrimsStoresAndKeepsTheRest()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 location = db.insertLocation(QStringLiteral("Pivnice"));
+        QVERIFY(controller.startStandardCheck(location));
+        const Session before = *db.currentSession();
+        QSignalSpy changed(&controller, &SessionController::changed);
+
+        QVERIFY(controller.renameSession(QStringLiteral("  Friday night \t")));
+        QCOMPARE(controller.name(), QStringLiteral("Friday night"));
+        QCOMPARE(changed.count(), 1);
+        const Session after = *db.currentSession();
+        QCOMPARE(after.name, QStringLiteral("Friday night"));
+        QCOMPARE(after.date, before.date);
+        QCOMPARE(after.address, before.address);
+        QCOMPARE(after.state, SessionState::Active);
+
+        QVERIFY(controller.renameSession(QStringLiteral("Friday night "))); // the same name: nothing to store
+        QCOMPARE(changed.count(), 1);
+    }
+
+    void renamingRejectsAnEmptyNameAndTheNewState()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QVERIFY(!controller.renameSession(QStringLiteral("Name"))); // the new session is not editable
+        QVERIFY(db.currentSession()->name.isEmpty());
+
+        QVERIFY(controller.startStandardCheck());
+        const QString name = controller.name();
+        QVERIFY(!controller.renameSession(QString()));
+        QVERIFY(!controller.renameSession(QStringLiteral(" \t ")));
+        QCOMPARE(controller.name(), name);
+        QCOMPARE(db.currentSession()->name, name);
+    }
+
+    void renamedSessionKeepsItsNameAfterReopen()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            CheckModel model(&db);
+            SessionController controller(&db, &model);
+            QVERIFY(controller.startStandardCheck());
+            QVERIFY(controller.renameSession(QStringLiteral("Birthday")));
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        QCOMPARE(controller.name(), QStringLiteral("Birthday"));
+    }
+
     void startingAStandardCheckGivesTheSessionItsNameAndType()
     {
         Database db(m_path);

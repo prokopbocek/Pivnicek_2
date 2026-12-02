@@ -150,6 +150,7 @@ qt_add_qml_module(pivnicek
         qml/LocationDialog.qml
         qml/LocationChoiceDialog.qml
         qml/SessionDialog.qml
+        qml/SessionNameDialog.qml
         qml/DatePickerDialog.qml
         qml/BeerSelectionDialog.qml
         qml/BeerCheckView.qml
