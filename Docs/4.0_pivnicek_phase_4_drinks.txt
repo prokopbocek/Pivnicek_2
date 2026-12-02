@@ -1,4 +1,4 @@
-Changes in data model:
+ÔªøChanges in data model:
     - categories will be extedended with "Wine". It will appear between drinks category and food category in UI dialogs
         - Wine category will have 2 default items - Red wine (100ml, 13% of alcohol), White wine (100ml, 11% of alcohol)
     - average beer consumption time on check will no longer be connected to guest settings
@@ -22,6 +22,7 @@ New beer check behavior (Phase 4): beer check will support multiple entries
     - New terminology:
         - "Primary Item" is the item that is currently used on beer check
             - It will be represented by "primary entry" on the beer check
+                - primary entry is visible on the beer check screen (with + and - buttons)
             - The beer glass animation as well as average consumption time will be calculated towards this entry
             - There exactly one primary item and entry per beer check
         - "Primary counter" is counter associated with primary entry  
@@ -53,6 +54,9 @@ New beer check behavior (Phase 4): beer check will support multiple entries
         - check total will now be based on all entries, not just primary entry
         - new images will be required for the 2 new categories for the tally area
             - wine will use V letter - it will look like hand drawn
-            - drinky budou pouûÌvat mal˘vku pan·Ëka, kter· bude vypadat jako ruËnÏ namalovan· 
+            - drinky budou pou≈æ√≠vat mal≈Øvku pan√°ƒçka, kter√° bude vypadat jako ruƒçnƒõ namalovan√° 
             - there will be 5 variants with small differences in shape and thickness
                 - one of them is being picked at random
+        - touching primary entry will unfold (down) list of entries, touching it again will fold it
+            - the list will allow pressing "+" and "-" for each entry
+            - it will not allow to change or remove primary entry
