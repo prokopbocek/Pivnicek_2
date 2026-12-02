@@ -1221,6 +1221,153 @@ private slots:
         QCOMPARE(beers.defaultItemId(), budvar);
     }
 
+    void theBeerCheckOffersBeerDrinkAndWineAsItsPrimaryItem()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        PrimaryItemModel offered(&db, &items);
+        QVERIFY(PrimaryItemModel::offersCategory(ItemCategory::Beer));
+        QVERIFY(PrimaryItemModel::offersCategory(ItemCategory::Drink));
+        QVERIFY(PrimaryItemModel::offersCategory(ItemCategory::Wine));
+        QVERIFY(!PrimaryItemModel::offersCategory(ItemCategory::Food));
+        QCOMPARE(offered.offeredCount(), 0);
+        QCOMPARE(offered.defaultItemId(), qint64(-1));
+        QCOMPARE(offered.defaultCategory(), int(ItemCategory::Beer));
+
+        QSignalSpy offeredChanged(&offered, &PrimaryItemModel::offeredCountChanged);
+        QVERIFY(items.addItem(ItemCategory::Food, QStringLiteral("Guláš"), QVariant(), QVariant(), QVariant()) > 0);
+        QCOMPARE(offered.offeredCount(), 0); // food is not offered
+        QCOMPARE(offered.defaultItemId(), qint64(-1));
+        const qint64 red = items.addItem(ItemCategory::Wine, QStringLiteral("Red wine"), QVariant(), 100, 13);
+        QVERIFY(offeredChanged.count() > 0);
+        QCOMPARE(offered.offeredCount(), 1);
+        QCOMPARE(offered.defaultItemId(), red);
+        QCOMPARE(offered.defaultCategory(), int(ItemCategory::Wine));
+        const qint64 rum = items.addItem(ItemCategory::Drink, QStringLiteral("Rum"), QVariant(), 40, 40);
+        // the first item of the first non-empty category: beer, drink, wine
+        QCOMPARE(offered.defaultItemId(), rum);
+        QCOMPARE(offered.defaultCategory(), int(ItemCategory::Drink));
+        const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        QCOMPARE(offered.defaultItemId(), kozel);
+        QCOMPARE(offered.offeredCount(), 3);
+
+        // The list shows one category at a time
+        QSignalSpy categoryChanged(&offered, &PrimaryItemModel::categoryChanged);
+        QCOMPARE(offered.category(), int(ItemCategory::Beer));
+        QCOMPARE(offered.rowCount(), 1);
+        offered.setCategory(ItemCategory::Wine);
+        QCOMPARE(categoryChanged.count(), 1);
+        QCOMPARE(offered.rowCount(), 1);
+        QCOMPARE(offered.indexOfId(red), 0);
+        QCOMPARE(offered.indexOfId(kozel), -1);
+        offered.setCategory(ItemCategory::Food);
+        QCOMPARE(offered.rowCount(), 1); // the model itself does not hide food; the dialog never offers it
+        QCOMPARE(offered.offeredCount(), 3);
+    }
+
+    void theDefaultPrimaryItemIsTheLastOneOfAnyOfTheThreeCategories()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        PrimaryItemModel offered(&db, &items);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        const qint64 red = items.addItem(ItemCategory::Wine, QStringLiteral("Red wine"), QVariant(), 100, 13);
+        QCOMPARE(offered.defaultItemId(), kozel);
+
+        QVERIFY(controller.startBeerCheck(red)); // a wine as the primary item
+        QCOMPARE(controller.beerName(), QStringLiteral("Red wine"));
+        QCOMPARE(db.currentCheck()->beer->category, ItemCategory::Wine);
+        QVERIFY(controller.addBeer());
+        QVERIFY(controller.newSession());
+        QCOMPARE(offered.defaultItemId(), red);
+        QCOMPARE(offered.defaultCategory(), int(ItemCategory::Wine));
+
+        QVERIFY(items.removeItem(red)); // deleted: the first item of the first non-empty category again
+        QCOMPARE(offered.defaultItemId(), kozel);
+    }
+
+    void aBeerCheckCanStartWithADrink()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        MenuItemData rum;
+        rum.category = ItemCategory::Drink;
+        rum.name = QStringLiteral("Rum");
+        rum.volumeMl = 40;
+        rum.alcohol = 40;
+        QVERIFY(controller.startBeerCheck(db.insertMenuItem(rum)));
+        QVERIFY(controller.isBeerCheck());
+        QCOMPARE(controller.beerName(), QStringLiteral("Rum"));
+        QCOMPARE(controller.beerVolumeMl().toInt(), 40);
+        QVERIFY(controller.addBeer());
+        QCOMPARE(db.checkEntries(controller.checkId()).first().item.category, ItemCategory::Drink);
+    }
+
+    void theBeerCheckIsAListOfEntriesAndItsBeerIsThePrimaryEntry()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(controller.startBeerCheck(beerId));
+
+        // The beer is one entry of the check, with counter 0 and no records yet
+        const qint64 checkId = controller.checkId();
+        QList<CheckEntryData> entries = db.checkEntries(checkId);
+        QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.first().item.name, QStringLiteral("Kozel"));
+        QCOMPARE(entries.first().count, 0);
+        QCOMPARE(db.currentCheck()->primaryEntryId, entries.first().id);
+        QVERIFY(db.entryRecordTimes(entries.first().id).isEmpty());
+        QCOMPARE(model.rowCount(), 1); // the model of the check shows the same entry
+
+        for (int i = 0; i < 3; ++i)
+            QVERIFY(controller.addBeer());
+        entries = db.checkEntries(checkId);
+        QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.first().count, 3);
+        QCOMPARE(db.entryRecordTimes(entries.first().id).size(), 3); // the beer history is the history of the primary entry
+        QCOMPARE(controller.beerHistory()->count(), 3);
+        QVERIFY(controller.removeLastBeer());
+        QCOMPARE(db.entryRecordTimes(entries.first().id).size(), 2);
+
+        // A restart reads the same: the history comes from the primary entry
+        Database again(m_path);
+        QVERIFY(again.open());
+        CheckModel againModel(&again);
+        SessionController restarted(&again, &againModel);
+        QCOMPARE(restarted.beerCount(), 2);
+        QCOMPARE(restarted.beerHistory()->count(), 2);
+        QCOMPARE(restarted.lastBeerAt(), db.entryRecordTimes(entries.first().id).last());
+    }
+
+    void aBeerCheckWithAStandardEntryIsNotEmpty()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        MenuItemModel items(&db);
+        CheckModel model(&db);
+        SessionController controller(&db, &model);
+        const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
+        const qint64 red = items.addItem(ItemCategory::Wine, QStringLiteral("Red wine"), QVariant(), 100, 13);
+
+        // Nothing counted: the session is deleted (3.11 point 1)
+        QVERIFY(controller.startBeerCheck(kozel));
+        QVERIFY(model.addMenuItem(red)); // a standard entry with counter 1
+        QCOMPARE(controller.beerCount(), 0);
+        const qint64 sessionId = db.currentSession()->id;
+        QVERIFY(controller.newSession());
+        QVERIFY(db.session(sessionId)); // it is kept: the standard entry counts
+        QCOMPARE(db.session(sessionId)->state, SessionState::Closed);
+    }
+
     void theDefaultNameOfASessionHasTheDateOfTheLanguage()
     {
         const QDate date(2026, 11, 17);

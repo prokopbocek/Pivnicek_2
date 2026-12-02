@@ -1302,3 +1302,32 @@ confirmation**). It comes before the release (milestone 36), which stays the las
 - **Tests:** `tst_session` (copy at start, a guest edit leaves a running check alone, two checks keep their own averages, migration 7 → 8 from a fixture), `tst_guest` (the dialog shows and stores the configured value; the check is not touched); the fixtures of older versions in `tst_guest`, `tst_location`, `tst_session` also drop the two new columns. `tst_beerrecord` and `tst_reminders` needed no change (pure functions; the check's value is passed in).
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types. Schema version 7 → 8; the migration sets the values only on beer checks (`type = 2`), other checks read as the default.
 - **Verified:** desktop tests 20/20; `all_qmllint`: nothing in `GuestDialog.qml` (the known warnings of other files remain); the Debug x86_64 build compiles. *Not checked on the emulator:* the hint text in the guest dialog and an upgrade of a real version-7 database.
+
+
+## Milestone 35g – Entries with a history of additions; the beer check as a list of entries; primary entry (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
+
+The biggest change of the data model; **the user interface stays as it is** (one beer, one counter) – it is only moved onto the new model.
+
+- **Data model (migration 9, tested with a fixture of version 8 that has a beer check with beers and records, a beer check with beers and no records, a standard check, an empty beer check):**
+  - a new table of **addition records of an entry** (`entry_record`: `entry_id` → `check_entry` ON DELETE CASCADE, `added_at` ms UTC) replaces the check-level `beer_record`; **every entry**
+    (standard and beer check) has a history (an entry is recorded when it is created with counter 1 and at every "+"; a "−" deletes its last record);
+  - the **beer check becomes a list of entries** (`check_entry` rows, like the standard check) and `guest_check.primary_entry_id` marks the primary entry; the migration turns the
+    snapshot columns of the beer check (`name`, `price`, `volume_ml`, `alcohol`, `beer_count`) into one primary entry and its `beer_record` rows into its `entry_record` rows
+    (the old columns stay, unused: columns are never dropped);
+  - **rules** (enforced in C++ and tested): a beer check allows only the categories **beer, wine and drink**; **one entry per item, no duplicates** (the standard check still allows duplicates);
+    exactly one primary entry per beer check; **removing the primary entry makes the first entry of the check the new primary entry**; the last entry of a beer check cannot be removed.
+- **C++:** `GuestCheck` / `Database` / `SessionController` work with entries and the primary entry; `BeerHistoryModel` reflects the **records of the primary entry**; `last_beer` and the beer
+  selection (3.8 rule 1) now choose the first **primary item**, and the selection dialog of the beer check shows **3 categories: Beer, Wine, Drinks** (`CategoryBar` with a restricted category list;
+  default selection: the last primary item, else the first item of the first non-empty of the three categories; the beer check offers only these categories, 3.19 rule 4 is replaced).
+  The average (3.14, 35f), the glass (3.14) and the reminders (3.16) are calculated from the primary entry's records.
+- The session summary (3.9: "12 × Pilsner Urquell Velký") shows the primary entry, with "+ N more" when there are standard entries (wording in Czech and English).
+- **`SPEC.MD`:** 2.4 (terminology), 3.8, 3.14, 3.16, 3.7 / 3.9 and section 4; `DATABASE.md` (version 9).
+- Tests: `tst_database` (migration 9 from every fixture; the rules above), `tst_session`, `tst_checkmodel`, `tst_beerrecord`, `tst_reminders`; all behaviour tests of the beer check keep passing unchanged.
+
+**Acceptance:** after the upgrade a running beer check looks and behaves exactly as before (counter, history, glass, reminders, closed sessions); the model enforces the rules above.
+
+*Implementation Notes:*
+- **Files:** `src/database.{h,cpp}` (migration 9: `entry_record`, `guest_check.primary_entry_id`; the beer columns of `guest_check` are read from and written to the primary entry; `insertCheckEntry` / `removeCheckEntry` / `setPrimaryEntry` enforce the rules of the beer check; `insertEntryRecord`, `entryRecordTimes`, `removeLastEntryRecord`, `checkCounterTotal`; `insertBeerRecord`, `beerRecordTimes`, `removeLastBeerRecord`, `setBeerCount`, `lastBeer` work on the primary entry), `src/guestcheck.h` (`primaryEntryId`; `beer` / `beerCount` are the primary entry), `src/checkmodel.{h,cpp}` (a record for a new entry and every "+", "−" deletes the last), `src/sessioncontroller.{h,cpp}` (beer, wine or drink as the primary item; the check model is reloaded on start; a beer check is empty when the counters sum to 0), `src/sessionmodel.{h,cpp}` (roles `beerCategory`, `moreEntries`).
+- **`CMakeLists.txt`:** `src/beermodel.*` renamed to `src/primaryitemmodel.*` (`PrimaryItemModel`, `QML_ELEMENT`: category filter, `offeredCount`, `defaultItemId()`, `defaultCategory()`; the former `BeerModel`); no other change.
+- **QML:** `BeerSelectionDialog.qml` (category toolbar Beer / Drinks / Wine), `CategoryBar.qml` (`categories` property), `Main.qml` (`primaryItemModel`), `SessionsScreen.qml` (summary "12 × Pilsner Urquell Velký + 2 more"), `SessionDialog.qml` (icon of the primary category); `translations/pivnicek_{cs,en}.ts` (3 texts).
+- **Tests / verified:** new `tests/legacyschema.h` (turns a current database back to version 8); `tst_database` (migration 9 from a fixture with a recorded beer check, a beer check without records, a standard check and an empty beer check; the rules), `tst_checkmodel`, `tst_session`, `tst_sessionmodel`; the fixtures of older versions in `tst_guest`, `tst_location`, `tst_session` call the helper. Desktop tests 20/20, `all_qmllint` without new warnings, Debug x86_64 APK built; on the emulator a version-8 database with running and closed beer checks was upgraded in place (primary entries and records correct) and a wine beer check was started and counted. *Not checked:* an `arm64-v8a` build.

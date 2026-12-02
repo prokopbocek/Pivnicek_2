@@ -277,8 +277,10 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
         return false;
 
     m_session = session;
-    // Read back: the check has got its primary entry
+    // Read back: the check has got its primary entry, which is a row of the model of the check as well
     m_check = m_database->guestCheck(check.id).value_or(check);
+    if (type == CheckType::Beer)
+        m_checkModel->reload();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     rescheduleReminders();

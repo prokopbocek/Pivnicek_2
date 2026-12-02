@@ -220,17 +220,22 @@
 <context>
     <name>BeerSelectionDialog</name>
     <message>
-        <location filename="../qml/BeerSelectionDialog.qml" line="34"/>
-        <source>Choose a beer</source>
-        <translation>Choose a beer</translation>
+        <location filename="../qml/BeerSelectionDialog.qml" line="36"/>
+        <source>Choose an item</source>
+        <translation>Choose an item</translation>
     </message>
     <message>
-        <location filename="../qml/BeerSelectionDialog.qml" line="107"/>
+        <location filename="../qml/BeerSelectionDialog.qml" line="131"/>
+        <source>No items in this category.</source>
+        <translation>No items in this category.</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerSelectionDialog.qml" line="142"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/BeerSelectionDialog.qml" line="111"/>
+        <location filename="../qml/BeerSelectionDialog.qml" line="146"/>
         <source>Start</source>
         <translation>Start</translation>
     </message>
@@ -246,7 +251,7 @@
 <context>
     <name>CategoryBar</name>
     <message>
-        <location filename="../qml/CategoryBar.qml" line="27"/>
+        <location filename="../qml/CategoryBar.qml" line="26"/>
         <source>Beer</source>
         <translation>Beer</translation>
     </message>
@@ -256,12 +261,12 @@
         <translation>Drinks</translation>
     </message>
     <message>
-        <location filename="../qml/CategoryBar.qml" line="29"/>
+        <location filename="../qml/CategoryBar.qml" line="30"/>
         <source>Wine</source>
         <translation>Wine</translation>
     </message>
     <message>
-        <location filename="../qml/CategoryBar.qml" line="30"/>
+        <location filename="../qml/CategoryBar.qml" line="32"/>
         <source>Food</source>
         <translation>Food</translation>
     </message>
@@ -793,57 +798,57 @@ The sessions that used them are not changed.</numerusform>
 <context>
     <name>SessionDialog</name>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="43"/>
+        <location filename="../qml/SessionDialog.qml" line="44"/>
         <source>Session</source>
         <translation>Session</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="96"/>
+        <location filename="../qml/SessionDialog.qml" line="98"/>
         <source>Name</source>
         <translation>Name</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="104"/>
+        <location filename="../qml/SessionDialog.qml" line="106"/>
         <source>Enter a name.</source>
         <translation>Enter a name.</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="110"/>
+        <location filename="../qml/SessionDialog.qml" line="112"/>
         <source>Choose date</source>
         <translation>Choose date</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="114"/>
+        <location filename="../qml/SessionDialog.qml" line="116"/>
         <source>Date: %1</source>
         <translation>Date: %1</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="119"/>
+        <location filename="../qml/SessionDialog.qml" line="121"/>
         <source>Choose a date.</source>
         <translation>Choose a date.</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="125"/>
+        <location filename="../qml/SessionDialog.qml" line="127"/>
         <source>Location</source>
         <translation>Location</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="132"/>
+        <location filename="../qml/SessionDialog.qml" line="134"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="142"/>
+        <location filename="../qml/SessionDialog.qml" line="144"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="153"/>
+        <location filename="../qml/SessionDialog.qml" line="155"/>
         <source>Check</source>
         <translation>Check</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SessionDialog.qml" line="172"/>
+        <location filename="../qml/SessionDialog.qml" line="174"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n beer</numerusform>
@@ -851,17 +856,17 @@ The sessions that used them are not changed.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="211"/>
+        <location filename="../qml/SessionDialog.qml" line="213"/>
         <source>The check is empty.</source>
         <translation>The check is empty.</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="227"/>
+        <location filename="../qml/SessionDialog.qml" line="229"/>
         <source>Delete session</source>
         <translation>Delete session</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="228"/>
+        <location filename="../qml/SessionDialog.qml" line="230"/>
         <source>Delete &quot;%1&quot; with its check?</source>
         <translation>Delete &quot;%1&quot; with its check?</translation>
     </message>
@@ -902,7 +907,7 @@ The sessions that used them are not changed.</numerusform>
         <translation>Sessions</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SessionsScreen.qml" line="71"/>
+        <location filename="../qml/SessionsScreen.qml" line="73"/>
         <source>%n beer(s)</source>
         <translation>
             <numerusform>%n beer</numerusform>
@@ -910,7 +915,15 @@ The sessions that used them are not changed.</numerusform>
         </translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SessionsScreen.qml" line="72"/>
+        <location filename="../qml/SessionsScreen.qml" line="74"/>
+        <source>+ %n more</source>
+        <translation>
+            <numerusform>+ %n more</numerusform>
+            <numerusform>+ %n more</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../qml/SessionsScreen.qml" line="75"/>
         <source>%n entry(ies)</source>
         <translation>
             <numerusform>%n entry</numerusform>
@@ -918,22 +931,22 @@ The sessions that used them are not changed.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/SessionsScreen.qml" line="130"/>
+        <location filename="../qml/SessionsScreen.qml" line="133"/>
         <source>No closed sessions yet. A session is closed with the New session button on the check screen.</source>
         <translation>No closed sessions yet. A session is closed with the New session button on the check screen.</translation>
     </message>
     <message>
-        <location filename="../qml/SessionsScreen.qml" line="147"/>
+        <location filename="../qml/SessionsScreen.qml" line="150"/>
         <source>Clear all</source>
         <translation>Clear all</translation>
     </message>
     <message>
-        <location filename="../qml/SessionsScreen.qml" line="162"/>
+        <location filename="../qml/SessionsScreen.qml" line="165"/>
         <source>Delete sessions</source>
         <translation>Delete sessions</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SessionsScreen.qml" line="163"/>
+        <location filename="../qml/SessionsScreen.qml" line="166"/>
         <source>Delete %n session(s) with their checks?</source>
         <translation>
             <numerusform>Delete %n session with its check?</numerusform>
@@ -941,12 +954,12 @@ The sessions that used them are not changed.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/SessionsScreen.qml" line="175"/>
+        <location filename="../qml/SessionsScreen.qml" line="178"/>
         <source>Delete all sessions</source>
         <translation>Delete all sessions</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SessionsScreen.qml" line="176"/>
+        <location filename="../qml/SessionsScreen.qml" line="179"/>
         <source>Delete all %n closed session(s) with their checks?</source>
         <translation>
             <numerusform>Delete %n closed session with its check?</numerusform>

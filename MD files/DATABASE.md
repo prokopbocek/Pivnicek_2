@@ -5,7 +5,7 @@
 
 # Pivníček 2.0 – Persistence and the database model
 
-> Moved out of `SPEC.MD` (section 3.10; code and documents refer to it as "3.10"). The current schema version is **8**. Other section numbers (3.x) refer to `SPEC.MD`.
+> Moved out of `SPEC.MD` (section 3.10; code and documents refer to it as "3.10"). The current schema version is **9**. Other section numbers (3.x) refer to `SPEC.MD`.
 
 ## Persistence
 
@@ -105,3 +105,21 @@ ALTER TABLE guest_check ADD COLUMN avg_edited_at INTEGER;   -- when the value wa
 UPDATE guest_check SET avg_beer_minutes = <the guest's avg_beer_minutes>, avg_edited_at = <the guest's avg_edited_at> WHERE type = 2;   -- existing beer checks
 -- guest.avg_beer_minutes stays (the default for new beer checks); guest.avg_edited_at is no longer used
 ```
+
+```sql
+-- version 9: every entry has a history of additions, the beer check is a list of entries with one primary entry (3.8, 3.14)
+CREATE TABLE entry_record (
+    id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    entry_id INTEGER NOT NULL REFERENCES check_entry(id) ON DELETE CASCADE,
+    added_at INTEGER NOT NULL);                  -- milliseconds since the epoch, UTC
+CREATE INDEX entry_record_entry ON entry_record(entry_id);
+ALTER TABLE guest_check ADD COLUMN primary_entry_id INTEGER;   -- the primary entry of a beer check (a check_entry of the check); NULL = none
+-- every beer check that has a beer (type = 2 AND name IS NOT NULL): INSERT one check_entry (the snapshot columns of the check, count = beer_count, position 1),
+-- primary_entry_id = that entry, and every beer_record of the check becomes an entry_record of that entry (in the order of beer_record.id)
+-- the columns name, price, volume_ml, alcohol, menu_item_id, category, beer_count of guest_check and the table beer_record stay, unused: nothing is dropped
+```
+
+Since version 9 `guest_check` is read as follows: `beer` and `beerCount` come from the primary entry (`check_entry` joined by `primary_entry_id`). The rules of the beer check
+(only the categories beer / wine / drink, one entry per `menu_item_id`, the first entry is primary, removing the primary entry makes the first entry of the check primary, the last entry
+cannot be removed) are enforced in C++ (`Database::insertCheckEntry`, `removeCheckEntry`, `setPrimaryEntry`), not in SQL. A check entry created before version 9 (and the migrated
+beer of a Phase 2 check) has no `entry_record` rows.

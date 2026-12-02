@@ -5,6 +5,7 @@
 #include "database.h"
 #include "menuitemmodel.h"
 
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -231,6 +232,105 @@ private slots:
         QCOMPARE(check.data(check.index(1, 0), CheckModel::MenuItemIdRole).toLongLong(), m_cola);
         QVERIFY(check.increment(0)); // the row still works
         QCOMPARE(counter(check, 0), 2);
+    }
+
+    // ---- the history of additions of every entry and the beer check as a list of entries (milestone 35g) ----
+
+    void everyEntryHasAHistoryOfAdditions()
+    {
+        CheckModel check(m_db);
+        QVERIFY(check.addMenuItem(m_kozel));
+        const qint64 id = check.data(check.index(0, 0), CheckModel::IdRole).toLongLong();
+        QCOMPARE(m_db->entryRecordTimes(id).size(), 1); // created with counter 1
+
+        QVERIFY(check.increment(0));
+        QVERIFY(check.increment(0));
+        QCOMPARE(counter(check, 0), 3);
+        const QList<qint64> times = m_db->entryRecordTimes(id);
+        QCOMPARE(times.size(), 3);
+        QVERIFY(times.at(0) <= times.at(1) && times.at(1) <= times.at(2));
+
+        QVERIFY(check.decrement(0)); // takes the last record back
+        QCOMPARE(m_db->entryRecordTimes(id), times.first(2));
+        QVERIFY(check.decrement(0));
+        QVERIFY(check.decrement(0));
+        QCOMPARE(counter(check, 0), 0);
+        QVERIFY(m_db->entryRecordTimes(id).isEmpty());
+
+        QVERIFY(check.increment(0));
+        QCOMPARE(m_db->entryRecordTimes(id).size(), 1);
+        QVERIFY(check.decrement(0));
+        QVERIFY(check.decrement(0)); // counter 0: the entry is removed with its records
+        QCOMPARE(check.rowCount(), 0);
+        QVERIFY(m_db->entryRecordTimes(id).isEmpty());
+    }
+
+    void everyEntryHasItsOwnHistory()
+    {
+        CheckModel check(m_db);
+        QVERIFY(check.addMenuItem(m_kozel));
+        QVERIFY(check.addMenuItem(m_kozel)); // the same item twice: two entries
+        QVERIFY(check.increment(1));
+        const qint64 first = check.data(check.index(0, 0), CheckModel::IdRole).toLongLong();
+        const qint64 second = check.data(check.index(1, 0), CheckModel::IdRole).toLongLong();
+        QCOMPARE(m_db->entryRecordTimes(first).size(), 1);
+        QCOMPARE(m_db->entryRecordTimes(second).size(), 2);
+        QVERIFY(check.remove(1));
+        QVERIFY(m_db->entryRecordTimes(second).isEmpty());
+        QCOMPARE(m_db->entryRecordTimes(first).size(), 1);
+    }
+
+    void anEntryWithoutRecordsStillCounts()
+    {
+        // An entry of an earlier version has a counter and no records
+        CheckEntryData entry;
+        entry.item = *m_db->menuItem(m_kozel);
+        entry.count = 2;
+        const qint64 id = m_db->insertCheckEntry(m_db->currentCheck()->id, entry);
+        QVERIFY(id > 0);
+        CheckModel check(m_db);
+        QVERIFY(check.decrement(0));
+        QCOMPARE(counter(check, 0), 1);
+        QVERIFY(m_db->entryRecordTimes(id).isEmpty());
+        QVERIFY(check.increment(0));
+        QCOMPARE(counter(check, 0), 2);
+        QCOMPARE(m_db->entryRecordTimes(id).size(), 1);
+    }
+
+    void aBeerCheckKeepsItsRulesInTheModel()
+    {
+        std::optional<Session> session = m_db->currentSession();
+        QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
+        QVERIFY(m_db->updateSession(*session));
+        GuestCheck beerCheck = *m_db->currentCheck();
+        beerCheck.type = CheckType::Beer;
+        beerCheck.beer = *m_db->menuItem(m_kozel);
+        QVERIFY(m_db->updateGuestCheck(beerCheck));
+
+        CheckModel check(m_db);
+        QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel")})); // the primary entry is a row like the others
+        const auto refused = [] {
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
+        };
+        refused();
+        QVERIFY(!check.addMenuItem(m_kozel)); // one entry per item
+        refused();
+        QVERIFY(!check.addMenuItem(m_gulas)); // no food
+        QVERIFY(check.addMenuItem(m_cola));
+        QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Cola")}));
+        QCOMPARE(m_db->currentCheck()->primaryEntryId, check.data(check.index(0, 0), CheckModel::IdRole).toLongLong());
+
+        QVERIFY(check.remove(0)); // the primary entry: the first of the rest takes over
+        QCOMPARE(m_db->currentCheck()->primaryEntryId, check.data(check.index(0, 0), CheckModel::IdRole).toLongLong());
+        QCOMPARE(m_db->currentCheck()->beer->name, QStringLiteral("Cola"));
+        refused();
+        QVERIFY(!check.remove(0)); // the last entry cannot be removed
+        QCOMPARE(check.rowCount(), 1);
+        QVERIFY(check.decrement(0)); // "-" at 1 gives 0
+        QCOMPARE(counter(check, 0), 0);
+        refused();
+        QVERIFY(!check.decrement(0)); // "-" at 0 would remove the last entry: refused
+        QCOMPARE(check.rowCount(), 1);
     }
 
 private:

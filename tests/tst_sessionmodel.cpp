@@ -135,6 +135,32 @@ private slots:
         QVERIFY(model.entries(id).isEmpty());
     }
 
+    void aBeerCheckCountsItsStandardEntriesBesideThePrimaryOne()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
+        GuestCheck check = *db.guestCheckOf(id, db.firstGuest()->id);
+        check.beer = beerItem(QStringLiteral("Pilsner Urquell Velký"));
+        check.beer->category = ItemCategory::Wine;
+        check.beerCount = 2;
+        QVERIFY(db.updateGuestCheck(check));
+
+        SessionModel model(&db);
+        QCOMPARE(model.data(model.index(0), SessionModel::MoreEntriesRole).toInt(), 0); // the primary entry only
+        QCOMPARE(model.data(model.index(0), SessionModel::BeerCategoryRole).toInt(), int(ItemCategory::Wine));
+
+        CheckEntryData more;
+        more.item = beerItem(QStringLiteral("Kozel"));
+        QVERIFY(db.insertCheckEntry(check.id, more) > 0);
+        more.item = beerItem(QStringLiteral("Budvar"));
+        QVERIFY(db.insertCheckEntry(check.id, more) > 0);
+        model.reload();
+        QCOMPARE(model.data(model.index(0), SessionModel::MoreEntriesRole).toInt(), 2);
+        QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 2); // the counter of the primary entry
+        QCOMPARE(model.data(model.index(0), SessionModel::BeerNameRole).toString(), QStringLiteral("Pilsner Urquell Velký"));
+    }
+
     void summaryOfABeerCheckWithoutABeer()
     {
         Database db(m_path);
@@ -182,6 +208,7 @@ private slots:
         // The number of entries (rows), not the sum of their counters
         QCOMPARE(model.data(model.index(model.indexOfId(withEntries)), SessionModel::CountRole).toInt(), 3);
         QCOMPARE(model.data(model.index(model.indexOfId(empty)), SessionModel::CountRole).toInt(), 0);
+        QCOMPARE(model.data(model.index(model.indexOfId(withEntries)), SessionModel::MoreEntriesRole).toInt(), 0);
 
         const QVariantList entries = model.entries(withEntries);
         QCOMPARE(entries.size(), 3);

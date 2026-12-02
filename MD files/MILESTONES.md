@@ -65,7 +65,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35d | Editable session name on the check screen; no sun at counter 0 | [x] done |
 | 35e | Wine category | [x] done |
 | 35f | Average beer consumption time as a property of the beer check | [x] done |
-| 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [ ] open |
+| 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [x] done |
 | 35h | Alcohol calculation and total price from all entries | [ ] open |
 | 35i | Check editing dialog | [ ] open |
 | 35j | Glass animations by the primary category (drink glass, wine glass) | [ ] open |
@@ -76,39 +76,13 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35f are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35g are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
-
-**Terminology introduced by Phase 4** (goes to `SPEC.MD` 2.4 with milestone 35g): *Primary item / primary entry / primary counter / primary category*
-(the one entry of the beer check that is shown with its "+" and "−" buttons; the glass animation and the average consumption time are
-calculated toward it; exactly one per beer check) and *standard entries* (all other entries of a beer check).
-
-#### Milestone 35g – Entries with a history of additions; the beer check as a list of entries; primary entry
-
-The biggest change of the data model; **the user interface stays as it is** (one beer, one counter) – it is only moved onto the new model.
-
-- **Data model (migration 9, tested with a fixture of version 8 that has a beer check with beers and records, a beer check with beers and no records, a standard check, an empty beer check):**
-  - a new table of **addition records of an entry** (`entry_record`: `entry_id` → `check_entry` ON DELETE CASCADE, `added_at` ms UTC) replaces the check-level `beer_record`; **every entry**
-    (standard and beer check) has a history (an entry is recorded when it is created with counter 1 and at every "+"; a "−" deletes its last record);
-  - the **beer check becomes a list of entries** (`check_entry` rows, like the standard check) and `guest_check.primary_entry_id` marks the primary entry; the migration turns the
-    snapshot columns of the beer check (`name`, `price`, `volume_ml`, `alcohol`, `beer_count`) into one primary entry and its `beer_record` rows into its `entry_record` rows
-    (the old columns stay, unused: columns are never dropped);
-  - **rules** (enforced in C++ and tested): a beer check allows only the categories **beer, wine and drink**; **one entry per item, no duplicates** (the standard check still allows duplicates);
-    exactly one primary entry per beer check; **removing the primary entry makes the first entry of the check the new primary entry**; the last entry of a beer check cannot be removed.
-- **C++:** `GuestCheck` / `Database` / `SessionController` work with entries and the primary entry; `BeerHistoryModel` reflects the **records of the primary entry**; `last_beer` and the beer
-  selection (3.8 rule 1) now choose the first **primary item**, and the selection dialog of the beer check shows **3 categories: Beer, Wine, Drinks** (`CategoryBar` with a restricted category list;
-  default selection: the last primary item, else the first item of the first non-empty of the three categories; the beer check offers only these categories, 3.19 rule 4 is replaced).
-  The average (3.14, 35f), the glass (3.14) and the reminders (3.16) are calculated from the primary entry's records.
-- The session summary (3.9: "12 × Pilsner Urquell Velký") shows the primary entry, with "+ N more" when there are standard entries (wording in Czech and English).
-- **`SPEC.MD`:** 2.4 (terminology), 3.8, 3.14, 3.16, 3.7 / 3.9 and section 4; `DATABASE.md` (version 9).
-- Tests: `tst_database` (migration 9 from every fixture; the rules above), `tst_session`, `tst_checkmodel`, `tst_beerrecord`, `tst_reminders`; all behaviour tests of the beer check keep passing unchanged.
-
-**Acceptance:** after the upgrade a running beer check looks and behaves exactly as before (counter, history, glass, reminders, closed sessions); the model enforces the rules above.
 
 #### Milestone 35h – Alcohol calculation and total price from all entries
 

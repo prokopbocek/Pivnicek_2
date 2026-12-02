@@ -2,9 +2,11 @@
 // This file was created by Prokop Bocek.
 
 #include "database.h"
+#include "legacyschema.h"
 
 #include <QRegularExpression>
 #include <QSqlDatabase>
+#include <QSqlError>
 #include <QSqlQuery>
 #include <QTemporaryDir>
 #include <QtTest>
@@ -32,6 +34,54 @@ qint64 currentCheckId(const Database &db)
 {
     const std::optional<GuestCheck> check = db.currentCheck();
     return check ? check->id : -1;
+}
+
+MenuItemData wine(const QString &name = QStringLiteral("Red wine"))
+{
+    MenuItemData item;
+    item.category = ItemCategory::Wine;
+    item.name = name;
+    item.volumeMl = 100;
+    item.alcohol = 13;
+    return item;
+}
+
+const QDateTime evening(QDate(2026, 11, 20), QTime(20, 0));
+const QString connectionName = QStringLiteral("tst-database-raw");
+
+// Starts the current session as a beer check whose primary entry is the item (with the counter); returns the id of the check
+qint64 startBeerCheck(Database &db, const MenuItemData &item, int count = 0)
+{
+    std::optional<Session> session = db.currentSession();
+    if (!session || !session->start(CheckType::Beer, evening) || !db.updateSession(*session))
+        return -1;
+    std::optional<GuestCheck> check = db.currentCheck();
+    if (!check)
+        return -1;
+    check->type = CheckType::Beer;
+    check->beer = item;
+    check->beerCount = count;
+    return db.updateGuestCheck(*check) ? check->id : -1;
+}
+
+// Starts the current session as a standard check; returns the id of the check
+qint64 startStandardCheck(Database &db)
+{
+    std::optional<Session> session = db.currentSession();
+    if (!session || !session->start(CheckType::Standard, evening) || !db.updateSession(*session))
+        return -1;
+    std::optional<GuestCheck> check = db.currentCheck();
+    if (!check)
+        return -1;
+    check->type = CheckType::Standard;
+    return db.updateGuestCheck(*check) ? check->id : -1;
+}
+
+// Closes the current session and creates the next one
+bool closeCurrentSession(Database &db)
+{
+    std::optional<Session> session = db.currentSession();
+    return session && session->close(evening.addSecs(3600)) && db.updateSession(*session) && db.ensureCurrentSession();
 }
 
 void expectWarning()
@@ -265,6 +315,459 @@ private slots:
         QVERIFY(db.updateMenuItem(edited));
         QCOMPARE(db.checkEntries(currentCheckId(db)).first().item.name, QStringLiteral("Pilsner Urquell"));
         QCOMPARE(db.checkEntries(currentCheckId(db)).first().item.id, itemId);
+    }
+
+    // ---- entries with a history of additions and the beer check as a list of entries (milestone 35g) ----
+
+    void theRecordsOfAnEntryAreKeptInOrderAndDeletedWithIt()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        CheckEntryData entry;
+        entry.item = beer();
+        const qint64 entryId = db.insertCheckEntry(currentCheckId(db), entry);
+        QVERIFY(entryId > 0);
+        QVERIFY(db.entryRecordTimes(entryId).isEmpty());
+
+        QVERIFY(db.insertEntryRecord(entryId, 3000) > 0);
+        QVERIFY(db.insertEntryRecord(entryId, 1000) > 0); // the order is the order of adding, not of the times
+        QVERIFY(db.insertEntryRecord(entryId, 2000) > 0);
+        QCOMPARE(db.entryRecordTimes(entryId), QList<qint64>({3000, 1000, 2000}));
+        QVERIFY(db.removeLastEntryRecord(entryId));
+        QCOMPARE(db.entryRecordTimes(entryId), QList<qint64>({3000, 1000}));
+
+        QVERIFY(db.removeCheckEntry(entryId));
+        QVERIFY(db.entryRecordTimes(entryId).isEmpty());
+        QVERIFY(db.removeLastEntryRecord(entryId)); // nothing to take back is not an error
+    }
+
+    void theRecordsOfASessionAreDeletedWithIt()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 checkId = startBeerCheck(db, beer(), 1);
+        QVERIFY(checkId > 0);
+        const qint64 primary = db.currentCheck()->primaryEntryId;
+        QVERIFY(primary > 0);
+        QVERIFY(db.insertEntryRecord(primary, 1000) > 0);
+        QVERIFY(db.removeSession(db.currentSession()->id));
+        QVERIFY(db.entryRecordTimes(primary).isEmpty());
+        QVERIFY(db.checkEntries(checkId).isEmpty());
+    }
+
+    void aBeerCheckHasItsBeerAsThePrimaryEntry()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 itemId = db.insertMenuItem(beer(QStringLiteral("Kozel")));
+        const qint64 checkId = startBeerCheck(db, *db.menuItem(itemId), 2);
+        QVERIFY(checkId > 0);
+
+        const GuestCheck check = *db.currentCheck();
+        QCOMPARE(check.type, CheckType::Beer);
+        QVERIFY(check.primaryEntryId > 0);
+        QVERIFY(check.beer);
+        QCOMPARE(check.beer->name, QStringLiteral("Kozel"));
+        QCOMPARE(check.beer->id, itemId);
+        QCOMPARE(check.beerCount, 2);
+        const QList<CheckEntryData> entries = db.checkEntries(checkId);
+        QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.first().id, check.primaryEntryId);
+        QCOMPARE(entries.first().count, 2);
+
+        // Writing the check again changes the primary entry, it does not add one
+        GuestCheck again = check;
+        again.beerCount = 5;
+        again.beer->name = QStringLiteral("Budvar");
+        QVERIFY(db.updateGuestCheck(again));
+        QCOMPARE(db.checkEntries(checkId).size(), 1);
+        QCOMPARE(db.checkEntries(checkId).first().count, 5);
+        QCOMPARE(db.checkEntries(checkId).first().item.name, QStringLiteral("Budvar"));
+        QCOMPARE(db.currentCheck()->primaryEntryId, check.primaryEntryId);
+
+        // The counter and the records are those of the primary entry
+        QVERIFY(db.setBeerCount(checkId, 6));
+        QCOMPARE(db.currentCheck()->beerCount, 6);
+        BeerRecord record;
+        record.checkId = checkId;
+        record.addedAt = 1234;
+        QVERIFY(db.insertBeerRecord(record) > 0);
+        QCOMPARE(db.entryRecordTimes(check.primaryEntryId), QList<qint64>({1234}));
+        QCOMPARE(db.beerRecordTimes(checkId), QList<qint64>({1234}));
+        QVERIFY(db.removeLastBeerRecord(checkId));
+        QVERIFY(db.beerRecordTimes(checkId).isEmpty());
+    }
+
+    void aBeerCheckWithoutAPrimaryEntryHasNoRecords()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        std::optional<Session> session = db.currentSession();
+        QVERIFY(session->start(CheckType::Beer, evening));
+        QVERIFY(db.updateSession(*session));
+        GuestCheck check = *db.currentCheck();
+        check.type = CheckType::Beer;
+        QVERIFY(db.updateGuestCheck(check));
+        QCOMPARE(db.currentCheck()->primaryEntryId, qint64(-1));
+        QVERIFY(!db.currentCheck()->beer);
+        QVERIFY(db.beerRecordTimes(check.id).isEmpty());
+        QVERIFY(db.removeLastBeerRecord(check.id));
+        BeerRecord record;
+        record.checkId = check.id;
+        expectWarning();
+        QVERIFY(db.insertBeerRecord(record) < 0);
+        expectWarning();
+        QVERIFY(!db.setBeerCount(check.id, 1));
+    }
+
+    void aBeerCheckAcceptsOnlyBeerWineAndDrink()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 checkId = startBeerCheck(db, beer());
+        QVERIFY(checkId > 0);
+
+        CheckEntryData entry;
+        entry.item = wine();
+        QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
+        entry.item.category = ItemCategory::Drink;
+        entry.item.name = QStringLiteral("Cola");
+        QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
+        entry.item = food();
+        expectWarning();
+        QCOMPARE(db.insertCheckEntry(checkId, entry), qint64(-1));
+        QCOMPARE(db.checkEntryCount(checkId), 3);
+
+        // The standard check takes everything
+        QVERIFY(closeCurrentSession(db));
+        const qint64 standardId = startStandardCheck(db);
+        QVERIFY(standardId > 0);
+        QVERIFY(db.insertCheckEntry(standardId, entry) > 0);
+        entry.item = wine();
+        QVERIFY(db.insertCheckEntry(standardId, entry) > 0);
+        QCOMPARE(db.currentCheck()->primaryEntryId, qint64(-1)); // a standard check has no primary entry
+    }
+
+    void aBeerCheckHasOneEntryPerItem()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 kozelId = db.insertMenuItem(beer(QStringLiteral("Kozel")));
+        const qint64 wineId = db.insertMenuItem(wine());
+        const qint64 checkId = startBeerCheck(db, *db.menuItem(kozelId));
+        QVERIFY(checkId > 0);
+
+        CheckEntryData entry;
+        entry.item = *db.menuItem(kozelId); // the primary item again
+        expectWarning();
+        QCOMPARE(db.insertCheckEntry(checkId, entry), qint64(-1));
+        entry.item = *db.menuItem(wineId);
+        QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
+        expectWarning();
+        QCOMPARE(db.insertCheckEntry(checkId, entry), qint64(-1));
+        QCOMPARE(db.checkEntryCount(checkId), 2);
+
+        // Another beer check may have the same items
+        QVERIFY(closeCurrentSession(db));
+        const qint64 secondId = startBeerCheck(db, *db.menuItem(kozelId));
+        QVERIFY(secondId > 0);
+        QCOMPARE(db.checkEntryCount(secondId), 1);
+
+        // The standard check allows duplicates (3.3)
+        QVERIFY(closeCurrentSession(db));
+        const qint64 standardId = startStandardCheck(db);
+        QVERIFY(standardId > 0);
+        QVERIFY(db.insertCheckEntry(standardId, entry) > 0);
+        QVERIFY(db.insertCheckEntry(standardId, entry) > 0);
+    }
+
+    void theFirstEntryOfABeerCheckIsItsPrimaryEntry()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        std::optional<Session> session = db.currentSession();
+        QVERIFY(session->start(CheckType::Beer, evening));
+        QVERIFY(db.updateSession(*session));
+        GuestCheck check = *db.currentCheck();
+        check.type = CheckType::Beer;
+        QVERIFY(db.updateGuestCheck(check));
+
+        CheckEntryData entry;
+        entry.item = *db.menuItem(db.insertMenuItem(beer(QStringLiteral("Kozel"))));
+        const qint64 first = db.insertCheckEntry(check.id, entry);
+        QVERIFY(first > 0);
+        QCOMPARE(db.currentCheck()->primaryEntryId, first);
+        QCOMPARE(db.currentCheck()->beer->name, QStringLiteral("Kozel"));
+
+        entry.item = wine();
+        entry.item.id = -1;
+        const qint64 second = db.insertCheckEntry(check.id, entry);
+        QVERIFY(second > 0);
+        QCOMPARE(db.currentCheck()->primaryEntryId, first); // the first one stays primary
+    }
+
+    void removingThePrimaryEntryMakesTheFirstEntryPrimary()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 checkId = startBeerCheck(db, *db.menuItem(db.insertMenuItem(beer(QStringLiteral("A")))));
+        QVERIFY(checkId > 0);
+        const qint64 a = db.currentCheck()->primaryEntryId;
+        CheckEntryData entry;
+        entry.item = *db.menuItem(db.insertMenuItem(beer(QStringLiteral("B"))));
+        const qint64 b = db.insertCheckEntry(checkId, entry);
+        entry.item = *db.menuItem(db.insertMenuItem(wine()));
+        const qint64 c = db.insertCheckEntry(checkId, entry);
+        QVERIFY(b > 0 && c > 0);
+
+        // Removing an entry that is not primary leaves the primary entry as it is
+        QVERIFY(db.removeCheckEntry(b));
+        QCOMPARE(db.currentCheck()->primaryEntryId, a);
+
+        // Removing the primary entry selects the first entry of the rest
+        QVERIFY(db.setPrimaryEntry(checkId, c));
+        QCOMPARE(db.currentCheck()->primaryEntryId, c);
+        QCOMPARE(db.currentCheck()->beer->name, QStringLiteral("Red wine")); // the check follows the primary entry
+        QVERIFY(db.removeCheckEntry(c));
+        QCOMPARE(db.currentCheck()->primaryEntryId, a);
+        QCOMPARE(db.currentCheck()->beer->name, QStringLiteral("A"));
+
+        // ... until one entry is left: that one cannot be removed
+        entry.item = *db.menuItem(db.insertMenuItem(beer(QStringLiteral("D"))));
+        const qint64 d = db.insertCheckEntry(checkId, entry);
+        QVERIFY(db.removeCheckEntry(a));
+        QCOMPARE(db.currentCheck()->primaryEntryId, d);
+        expectWarning();
+        QVERIFY(!db.removeCheckEntry(d));
+        QCOMPARE(db.checkEntryCount(checkId), 1);
+        QCOMPARE(db.currentCheck()->primaryEntryId, d);
+    }
+
+    void theOrderOfTheEntriesDecidesTheNewPrimaryEntry()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 checkId = startBeerCheck(db, *db.menuItem(db.insertMenuItem(beer(QStringLiteral("A")))));
+        QVERIFY(checkId > 0);
+        const qint64 a = db.currentCheck()->primaryEntryId;
+        CheckEntryData entry;
+        entry.item = *db.menuItem(db.insertMenuItem(beer(QStringLiteral("B"))));
+        const qint64 b = db.insertCheckEntry(checkId, entry);
+        entry.item = *db.menuItem(db.insertMenuItem(beer(QStringLiteral("C"))));
+        const qint64 c = db.insertCheckEntry(checkId, entry);
+
+        QVERIFY(db.setPrimaryEntry(checkId, c));
+        QVERIFY(db.removeCheckEntry(c));
+        QCOMPARE(db.currentCheck()->primaryEntryId, a); // the first entry of the check, not the next one
+        QVERIFY(db.removeCheckEntry(a));
+        QCOMPARE(db.currentCheck()->primaryEntryId, b);
+    }
+
+    void thePrimaryEntryMustBeAnEntryOfTheBeerCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 firstCheck = startBeerCheck(db, beer(QStringLiteral("A")));
+        QVERIFY(firstCheck > 0);
+        const qint64 other = db.currentCheck()->primaryEntryId;
+        QVERIFY(closeCurrentSession(db));
+        const qint64 secondCheck = startBeerCheck(db, beer(QStringLiteral("B")));
+        QVERIFY(secondCheck > 0);
+
+        expectWarning();
+        QVERIFY(!db.setPrimaryEntry(secondCheck, other)); // an entry of another check
+        expectWarning();
+        QVERIFY(!db.setPrimaryEntry(secondCheck, 99999));
+        QVERIFY(db.setPrimaryEntry(secondCheck, db.currentCheck()->primaryEntryId)); // no change is fine
+
+        QVERIFY(closeCurrentSession(db));
+        const qint64 standardId = startStandardCheck(db);
+        QVERIFY(standardId > 0);
+        CheckEntryData entry;
+        entry.item = beer();
+        const qint64 row = db.insertCheckEntry(standardId, entry);
+        expectWarning();
+        QVERIFY(!db.setPrimaryEntry(standardId, row)); // a standard check has no primary entry
+    }
+
+    void theLastBeerIsThePrimaryItemOfTheLastBeerCheck()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 guestId = db.firstGuest()->id;
+        const qint64 kozel = db.insertMenuItem(beer(QStringLiteral("Kozel")));
+        const qint64 red = db.insertMenuItem(wine());
+        QVERIFY(!db.lastBeer(guestId));
+        QVERIFY(startBeerCheck(db, *db.menuItem(kozel)) > 0);
+        QCOMPARE(db.lastBeer(guestId)->id, kozel);
+        QVERIFY(closeCurrentSession(db));
+        QVERIFY(startBeerCheck(db, *db.menuItem(red)) > 0);
+        QCOMPARE(db.lastBeer(guestId)->id, red); // a wine is a primary item as well
+        const qint64 checkId = db.currentCheck()->id;
+        CheckEntryData entry;
+        entry.item = *db.menuItem(kozel);
+        const qint64 second = db.insertCheckEntry(checkId, entry);
+        QVERIFY(db.setPrimaryEntry(checkId, second));
+        QCOMPARE(db.lastBeer(guestId)->id, kozel); // follows the primary entry
+    }
+
+    // ---- migration 8 -> 9 ----
+
+    void migrationToVersion9MakesThePrimaryEntryOfEveryBeerCheck()
+    {
+        qint64 recordedCheck = -1;
+        qint64 plainCheck = -1;
+        qint64 standardCheck = -1;
+        qint64 emptyCheck = -1;
+        qint64 kozelId = -1;
+        QList<qint64> times;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(Database::latestSchemaVersion() >= 9);
+            kozelId = db.insertMenuItem(beer(QStringLiteral("Kozel")));
+
+            // A closed standard check with two entries
+            standardCheck = startStandardCheck(db);
+            QVERIFY(standardCheck > 0);
+            CheckEntryData entry;
+            entry.item = beer(QStringLiteral("Pilsner"));
+            entry.count = 4;
+            QVERIFY(db.insertCheckEntry(standardCheck, entry) > 0);
+            entry.item = food();
+            entry.count = 0;
+            QVERIFY(db.insertCheckEntry(standardCheck, entry) > 0);
+            QVERIFY(closeCurrentSession(db));
+
+            // A closed beer check with 3 beers and their records
+            MenuItemData kozel = *db.menuItem(kozelId);
+            kozel.price = 39.5;
+            recordedCheck = startBeerCheck(db, kozel, 3);
+            QVERIFY(recordedCheck > 0);
+            times = {1763400000000, 1763400900000, 1763401800000};
+            for (const qint64 time : times) {
+                BeerRecord record;
+                record.checkId = recordedCheck;
+                record.addedAt = time;
+                QVERIFY(db.insertBeerRecord(record) > 0);
+            }
+            QVERIFY(closeCurrentSession(db));
+
+            // A closed beer check of Phase 2: beers without records
+            plainCheck = startBeerCheck(db, beer(QStringLiteral("Budvar")), 2);
+            QVERIFY(plainCheck > 0);
+            QVERIFY(closeCurrentSession(db));
+
+            // The running session: a beer check that has no beer yet
+            std::optional<Session> running = db.currentSession();
+            QVERIFY(running->start(CheckType::Beer, evening));
+            QVERIFY(db.updateSession(*running));
+            emptyCheck = currentCheckId(db);
+            GuestCheck empty = *db.currentCheck();
+            empty.type = CheckType::Beer;
+            QVERIFY(db.updateGuestCheck(empty));
+        }
+        // Back to the schema of version 8
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+            raw.setDatabaseName(m_path);
+            QVERIFY(raw.open());
+            QVERIFY(downgradeBeerChecksToVersion8(raw));
+            QSqlQuery query(raw);
+            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 8")));
+            // The fixture really has the old layout: the beer is in the columns of the check, not among its entries
+            QVERIFY(query.exec(QStringLiteral("SELECT name, beer_count FROM guest_check WHERE id = %1").arg(recordedCheck)));
+            QVERIFY(query.next());
+            QCOMPARE(query.value(0).toString(), QStringLiteral("Kozel"));
+            QCOMPARE(query.value(1).toInt(), 3);
+            QVERIFY(query.exec(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1").arg(recordedCheck)));
+            QVERIFY(query.next());
+            QCOMPARE(query.value(0).toInt(), 0);
+            query.finish();
+            raw.close();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
+
+        Database db(m_path);
+        QVERIFY(db.open());
+        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
+
+        // The beer check with records: one primary entry with the counter, the snapshot and the records
+        const std::optional<GuestCheck> recorded = db.guestCheck(recordedCheck);
+        QVERIFY(recorded);
+        QCOMPARE(recorded->type, CheckType::Beer);
+        QVERIFY(recorded->primaryEntryId > 0);
+        QCOMPARE(recorded->beerCount, 3);
+        QVERIFY(recorded->beer);
+        QCOMPARE(recorded->beer->name, QStringLiteral("Kozel"));
+        QCOMPARE(recorded->beer->id, kozelId);
+        QCOMPARE(*recorded->beer->price, 39.5);
+        QCOMPARE(*recorded->beer->volumeMl, 500);
+        QCOMPARE(recorded->beer->category, ItemCategory::Beer);
+        const QList<CheckEntryData> entries = db.checkEntries(recordedCheck);
+        QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.first().id, recorded->primaryEntryId);
+        QCOMPARE(entries.first().count, 3);
+        QCOMPARE(db.entryRecordTimes(recorded->primaryEntryId), times);
+        QCOMPARE(db.beerRecordTimes(recordedCheck), times);
+
+        // Beers without records stay without records
+        const std::optional<GuestCheck> plain = db.guestCheck(plainCheck);
+        QVERIFY(plain && plain->primaryEntryId > 0);
+        QCOMPARE(plain->beerCount, 2);
+        QCOMPARE(plain->beer->name, QStringLiteral("Budvar"));
+        QCOMPARE(db.checkEntryCount(plainCheck), 1);
+        QVERIFY(db.beerRecordTimes(plainCheck).isEmpty());
+
+        // The standard check keeps its entries and has no primary entry and no records
+        const std::optional<GuestCheck> standard = db.guestCheck(standardCheck);
+        QVERIFY(standard);
+        QCOMPARE(standard->primaryEntryId, qint64(-1));
+        QVERIFY(!standard->beer);
+        const QList<CheckEntryData> rows = db.checkEntries(standardCheck);
+        QCOMPARE(rows.size(), 2);
+        QCOMPARE(rows.at(0).count, 4);
+        QCOMPARE(rows.at(1).item.name, QStringLiteral("Svíčková"));
+        QVERIFY(db.entryRecordTimes(rows.at(0).id).isEmpty());
+
+        // A beer check without a beer has no entry and no primary entry
+        const std::optional<GuestCheck> empty = db.guestCheck(emptyCheck);
+        QVERIFY(empty);
+        QCOMPARE(empty->type, CheckType::Beer);
+        QCOMPARE(empty->primaryEntryId, qint64(-1));
+        QVERIFY(!empty->beer);
+        QCOMPARE(db.checkEntryCount(emptyCheck), 0);
+
+        // The upgraded checks work with the rules: the first entry added to the empty one becomes its primary entry
+        CheckEntryData entry;
+        entry.item = *db.menuItem(kozelId);
+        const qint64 added = db.insertCheckEntry(emptyCheck, entry);
+        QVERIFY(added > 0);
+        QCOMPARE(db.guestCheck(emptyCheck)->primaryEntryId, added);
+        QCOMPARE(db.lastBeer(db.firstGuest()->id)->id, kozelId);
+    }
+
+    void migrationToVersion9LeavesTheOldColumnsAndTables()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(startBeerCheck(db, beer(), 1) > 0);
+        }
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+            raw.setDatabaseName(m_path);
+            QVERIFY(raw.open());
+            QSqlQuery query(raw);
+            // Nothing of version 8 is dropped: the columns of the check and the table of the old records stay
+            QVERIFY(query.exec(QStringLiteral("SELECT name, beer_count, price, volume_ml, alcohol, menu_item_id, category "
+                                              "FROM guest_check")));
+            QVERIFY(query.exec(QStringLiteral("SELECT check_id, added_at FROM beer_record")));
+            QVERIFY(query.exec(QStringLiteral("SELECT entry_id, added_at FROM entry_record")));
+            query.finish();
+            raw.close();
+        }
+        QSqlDatabase::removeDatabase(connectionName);
     }
 
 private:
