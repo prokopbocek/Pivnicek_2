@@ -63,7 +63,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35b | Sobriety threshold and category toolbar | [x] done |
 | 35c | Confirmation dialogs: OK / Cancel, larger font | [x] done |
 | 35d | Editable session name on the check screen; no sun at counter 0 | [x] done |
-| 35e | Wine category | [ ] open |
+| 35e | Wine category | [x] done |
 | 35f | Average beer consumption time as a property of the beer check | [ ] open |
 | 35g | Entries with a history of additions; the beer check as a list of entries; primary entry | [ ] open |
 | 35h | Alcohol calculation and total price from all entries | [ ] open |
@@ -76,7 +76,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35e are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
@@ -87,21 +87,6 @@ done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes 
 **Terminology introduced by Phase 4** (goes to `SPEC.MD` 2.4 with milestone 35g): *Primary item / primary entry / primary counter / primary category*
 (the one entry of the beer check that is shown with its "+" and "−" buttons; the glass animation and the average consumption time are
 calculated toward it; exactly one per beer check) and *standard entries* (all other entries of a beer check).
-
-#### Milestone 35e – Wine category
-
-- A **fourth category `wine`** between *Drinks* and *Food* in every category toolbar (`CategoryBar`: the menu configuration screen, the item configuration dialog, the item
-  picker) and in the sort order of every item list (beer, drink, wine, food; 3.1, 3.11). Czech **Víno**, icon: a wine glass (new SVG, own copyright). A stored value that
-  keeps the existing rows valid and a separate display rank (Q36); no existing data is renumbered.
-- **Item fields:** like Beer / Drinks (volume and alcohol required). The **default of a new wine item** is 100 ml and 12 % (Q36; the item configuration defaults
-  of 3.18 get a third row).
-- **Two pre-configured items:** *Red wine* / *Červené víno* (100 ml, 13 %) and *White wine* / *Bílé víno* (100 ml, 11 %), price empty. They are created **once**:
-  on the first start by `MenuSeeder` as before, and **once on upgrade** for a menu that was seeded earlier (a new setting key, e.g. `wine_seeded`; if the user deleted
-  the old items they do not come back, and the wine items are not added again after they were deleted). `MD files/MENU_PRESETS.md` gets the two rows.
-- A standard check can contain wine entries (category icon in `EntryRow`, the secondary text with volume and alcohol); the **beer check** is touched only by 35g and later.
-- Tests: `tst_item`, `tst_menuseeder` (both paths: fresh and upgrade), `tst_menuitemmodel` (sort order, filter by the wine category), `tst_translations`.
-
-**Acceptance:** the Wine category is in all toolbars between Drinks and Food, a fresh and an upgraded menu contain the two wine items once, and a wine entry can be put on a standard check.
 
 #### Milestone 35f – Average beer consumption time as a property of the beer check
 

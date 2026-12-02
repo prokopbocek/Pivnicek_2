@@ -64,6 +64,13 @@ private slots:
         QCOMPARE(drink.value(QStringLiteral("alcohol")).toDouble(), 40.0);
         QVERIFY(drink.value(QStringLiteral("price")).isNull());
 
+        const QVariantMap wine = model.itemDefaults(ItemCategory::Wine);
+        QCOMPARE(wine.value(QStringLiteral("category")).toInt(), int(ItemCategory::Wine));
+        QVERIFY(wine.value(QStringLiteral("name")).toString().isEmpty());
+        QCOMPARE(wine.value(QStringLiteral("volumeMl")).toInt(), 100);
+        QCOMPARE(wine.value(QStringLiteral("alcohol")).toDouble(), 12.0);
+        QVERIFY(wine.value(QStringLiteral("price")).isNull());
+
         const QVariantMap food = model.itemDefaults(ItemCategory::Food);
         QVERIFY(food.value(QStringLiteral("name")).toString().isEmpty());
         QVERIFY(food.value(QStringLiteral("volumeMl")).isNull());
@@ -407,6 +414,32 @@ private slots:
         // The same category again changes nothing
         filtered.setCategory(ItemCategory::Food);
         QCOMPARE(categoryChanged.size(), 1);
+    }
+
+    void wineItemsSortBetweenDrinksAndFoodAndAreFiltered()
+    {
+        MenuItemModel model(m_db);
+        QVERIFY(model.addItem(ItemCategory::Food, QStringLiteral("Guláš"), QVariant(), QVariant(), QVariant()) > 0);
+        QVERIFY(model.addItem(ItemCategory::Wine, QStringLiteral("Rizlink"), QVariant(), 100, 12) > 0);
+        QVERIFY(model.addItem(ItemCategory::Drink, QStringLiteral("Rum"), QVariant(), 40, 37.5) > 0);
+        QVERIFY(model.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0) > 0);
+        QVERIFY(model.addItem(ItemCategory::Wine, QStringLiteral("Cabernet"), QVariant(), 100, 13) > 0);
+        QCOMPARE(names(model), (QStringList{QStringLiteral("Kozel"), QStringLiteral("Rum"),
+                                            QStringLiteral("Cabernet"), QStringLiteral("Rizlink"),
+                                            QStringLiteral("Guláš")}));
+
+        MenuCategoryModel filtered;
+        filtered.setMenuItemModel(&model);
+        filtered.setCategory(ItemCategory::Wine);
+        QCOMPARE(filtered.rowCount(), 2);
+        QCOMPARE(filtered.data(filtered.index(0, 0), MenuItemModel::NameRole).toString(), QStringLiteral("Cabernet"));
+
+        // Wine needs a volume and an alcohol like beer; an unknown category is still invalid
+        using M = MenuItemModel;
+        QCOMPARE(model.validate(ItemCategory::Wine, QStringLiteral("Rizlink"), QVariant(), QString(), QString()),
+                 int(M::VolumeInvalid | M::AlcoholInvalid));
+        QCOMPARE(model.validate(ItemCategory::Wine, QStringLiteral("Rizlink"), QVariant(), 100, 12), 0);
+        QCOMPARE(model.validate(4, QStringLiteral("X"), QVariant(), 100, 12), int(M::CategoryInvalid));
     }
 
     void categoryModelFollowsTheSourceModel()

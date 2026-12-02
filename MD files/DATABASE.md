@@ -19,7 +19,7 @@
 ```sql
 CREATE TABLE menu_item (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
-    category  INTEGER NOT NULL,          -- 0 beer, 1 drink, 2 food
+    category  INTEGER NOT NULL,          -- 0 beer, 1 drink, 2 food, 3 wine (display order: beer, drink, wine, food)
     name      TEXT    NOT NULL,
     price     REAL,                      -- NULL = empty
     volume_ml INTEGER,                   -- NULL for food
@@ -88,7 +88,7 @@ CREATE TABLE beer_record (
 
 Beer checks that existed before version 6 have a `beer_count` but no records; they get none (3.14 describes what is shown).
 
-Keys of the `setting` table: `theme`, `language`, `menu_seeded`, `last_location`, `last_beer`, `alcoholMetering` (`continuous` default /
+Keys of the `setting` table: `theme`, `language`, `menu_seeded`, `wine_seeded` (the two wine items were created, Q36; no schema change), `last_location`, `last_beer`, `alcoholMetering` (`continuous` default /
 `immediate`) and `notifications` (`on` default / `off`). A missing or unknown value is the default.
 
 ```sql

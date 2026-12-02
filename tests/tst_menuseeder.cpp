@@ -59,6 +59,25 @@ void createPhase1Database(const QString &path)
     QSqlDatabase::removeDatabase(connectionName);
 }
 
+// Turns a database seeded by this version into the one of the previous release: the wine items and the wine flag
+// are deleted (the Database object must be closed)
+void makeItLookPreWine(const QString &path, bool deleteOtherItems = false)
+{
+    {
+        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
+        db.setDatabaseName(path);
+        QVERIFY(db.open());
+        QSqlQuery query(db);
+        QVERIFY2(query.exec(QStringLiteral("DELETE FROM setting WHERE key = 'wine_seeded'")),
+                 qPrintable(query.lastError().text()));
+        QVERIFY2(query.exec(deleteOtherItems ? QStringLiteral("DELETE FROM menu_item")
+                                             : QStringLiteral("DELETE FROM menu_item WHERE category = 3")),
+                 qPrintable(query.lastError().text()));
+        db.close();
+    }
+    QSqlDatabase::removeDatabase(connectionName);
+}
+
 } // namespace
 
 class TstMenuSeeder : public QObject
@@ -69,27 +88,39 @@ private slots:
     void init() { QVERIFY(m_dir.isValid()); m_path = m_dir.filePath(QStringLiteral("test.db")); }
     void cleanup() { QFile::remove(m_path); }
 
-    void freshDatabaseGetsTheTwelveItems()
+    void freshDatabaseGetsTheFourteenItems()
     {
         Database db(m_path);
         QVERIFY(db.open());
         QVERIFY(!db.setting(MenuSeeder::seededSetting()));
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
         QVERIFY(db.setting(MenuSeeder::seededSetting()));
+        QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
 
         const QList<MenuItemData> items = db.menuItems();
-        QCOMPARE(items.size(), 12);
-        int beers = 0, drinks = 0, foods = 0;
+        QCOMPARE(items.size(), 14);
+        int beers = 0, drinks = 0, wines = 0, foods = 0;
         for (const MenuItemData &item : items) {
             QVERIFY(item.isValid());
             QVERIFY(!item.price); // the price stays empty
             beers += item.category == ItemCategory::Beer;
             drinks += item.category == ItemCategory::Drink;
+            wines += item.category == ItemCategory::Wine;
             foods += item.category == ItemCategory::Food;
         }
         QCOMPARE(beers, 2);
         QCOMPARE(drinks, 4);
+        QCOMPARE(wines, 2);
         QCOMPARE(foods, 6);
+
+        const MenuItemData red = findItem(items, QStringLiteral("Červené víno"));
+        QCOMPARE(red.category, ItemCategory::Wine);
+        QCOMPARE(red.volumeMl, std::optional<int>(100));
+        QCOMPARE(red.alcohol, std::optional<double>(13.0));
+        const MenuItemData white = findItem(items, QStringLiteral("Bílé víno"));
+        QCOMPARE(white.category, ItemCategory::Wine);
+        QCOMPARE(white.volumeMl, std::optional<int>(100));
+        QCOMPARE(white.alcohol, std::optional<double>(11.0));
 
         const MenuItemData large = findItem(items, QStringLiteral("Pilsner Urquell Velký"));
         QCOMPARE(large.category, ItemCategory::Beer);
@@ -117,6 +148,9 @@ private slots:
             english << item.name;
         QVERIFY(english.contains(QStringLiteral("Pilsner Urquell Large")));
         QVERIFY(english.contains(QStringLiteral("Goulash")));
+        QVERIFY(english.contains(QStringLiteral("Red wine")));
+        QVERIFY(english.contains(QStringLiteral("White wine")));
+        QVERIFY(!english.contains(QStringLiteral("Červené víno")));
         QVERIFY(english.contains(QStringLiteral("Fried cheese (Smažák)")));
         QVERIFY(!english.contains(QStringLiteral("Guláš")));
 
@@ -142,7 +176,7 @@ private slots:
         QVERIFY(db.open());
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("en"))); // not even in another language
-        QCOMPARE(db.menuItems().size(), 12);
+        QCOMPARE(db.menuItems().size(), 14);
     }
 
     void deletedItemsDoNotComeBack()
@@ -152,14 +186,64 @@ private slots:
             QVERIFY(db.open());
             QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
             MenuItemModel model(&db);
-            QCOMPARE(model.rowCount(), 12);
+            QCOMPARE(model.rowCount(), 14);
             QVERIFY(model.removeItem(model.get(0).value(QStringLiteral("id")).toLongLong()));
-            QCOMPARE(model.rowCount(), 11);
+            QCOMPARE(model.rowCount(), 13);
         }
         Database db(m_path);
         QVERIFY(db.open());
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QCOMPARE(db.menuItems().size(), 11);
+        QCOMPARE(db.menuItems().size(), 13);
+    }
+
+    // A menu that an earlier version seeded (flag set, no wine flag) gets the two wine items, once
+    void upgradedMenuGetsTheWineItemsOnce()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
+        }
+        makeItLookPreWine(m_path); // the database of the previous release: no wine items, no wine flag
+        if (QTest::currentTestFailed())
+            return;
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(MenuSeeder::seed(db, QStringLiteral("en")));
+            const QList<MenuItemData> items = db.menuItems();
+            QCOMPARE(items.size(), 14);
+            QCOMPARE(findItem(items, QStringLiteral("Red wine")).category, ItemCategory::Wine);
+            QCOMPARE(findItem(items, QStringLiteral("White wine")).alcohol, std::optional<double>(11.0));
+            QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
+
+            // The user deletes them: they do not come back
+            for (const MenuItemData &item : items) {
+                if (item.category == ItemCategory::Wine)
+                    QVERIFY(db.removeMenuItem(item.id));
+            }
+        }
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(MenuSeeder::seed(db, QStringLiteral("en")));
+        QCOMPARE(db.menuItems().size(), 12);
+    }
+
+    void upgradedMenuWithoutItemsGetsOnlyTheWineItems()
+    {
+        {
+            Database db(m_path);
+            QVERIFY(db.open());
+            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
+        }
+        makeItLookPreWine(m_path, true);
+        if (QTest::currentTestFailed())
+            return;
+        // The user emptied the menu on purpose; the upgrade adds only the two wine items, once
+        Database db(m_path);
+        QVERIFY(db.open());
+        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
+        QCOMPARE(db.menuItems().size(), 2);
     }
 
     void deletingEveryItemKeepsTheMenuEmpty()
@@ -211,7 +295,7 @@ private slots:
         QVERIFY(db.open());
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
         MenuItemModel model(&db);
-        QCOMPARE(model.rowCount(), 12);
+        QCOMPARE(model.rowCount(), 14);
         const qint64 id = findItem(db.menuItems(), QStringLiteral("Steak")).id;
         QVERIFY(model.updateItem(id, ItemCategory::Food, QStringLiteral("Svíčková"), 189, QVariant(), QVariant()));
         QCOMPARE(findItem(db.menuItems(), QStringLiteral("Svíčková")).price, std::optional<double>(189.0));
@@ -235,7 +319,8 @@ private slots:
         QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
         QCOMPARE(db.menuItems().size(), 1);
         QCOMPARE(db.menuItems().first().name, QStringLiteral("Kozel"));
-        QVERIFY(db.setting(MenuSeeder::seededSetting())); // it got the flag
+        QVERIFY(db.setting(MenuSeeder::seededSetting())); // it got the flags
+        QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
     }
 
     void settingsAreStoredAndReplaced()

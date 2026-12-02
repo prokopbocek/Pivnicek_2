@@ -10,6 +10,7 @@ import QtQuick
 QtObject {
     readonly property url beer: "qrc:/qt/qml/Pivnicek/icons/beer.svg"
     readonly property url drink: "qrc:/qt/qml/Pivnicek/icons/drink.svg"
+    readonly property url wine: "qrc:/qt/qml/Pivnicek/icons/wine.svg"
     readonly property url food: "qrc:/qt/qml/Pivnicek/icons/food.svg"
     readonly property url menu: "qrc:/qt/qml/Pivnicek/icons/menu.svg"
     readonly property url edit: "qrc:/qt/qml/Pivnicek/icons/edit.svg"
@@ -34,6 +35,8 @@ QtObject {
             return beer
         case ItemCategory.Drink:
             return drink
+        case ItemCategory.Wine:
+            return wine
         default:
             return food
         }

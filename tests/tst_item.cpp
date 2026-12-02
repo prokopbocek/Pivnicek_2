@@ -108,6 +108,38 @@ private slots:
         QVERIFY(!item.isValid());
     }
 
+    void wineIsAnItemWithVolumeAndAlcohol()
+    {
+        const MenuItemData item = MenuItemData::forNewItem(ItemCategory::Wine);
+        QCOMPARE(item.category, ItemCategory::Wine);
+        QCOMPARE(item.volumeMl, std::optional<int>(100));
+        QCOMPARE(item.alcohol, std::optional<double>(12.0));
+        QVERIFY(!item.price);
+
+        MenuItemData wine = item;
+        wine.name = QStringLiteral("Rizink");
+        wine.normalize();
+        QVERIFY(wine.isValid());
+        wine.volumeMl.reset(); // like beer, wine needs the volume
+        QVERIFY(!wine.isValid());
+    }
+
+    void categoryRankIsBeerDrinkWineFood()
+    {
+        namespace C = ItemCategory;
+        QVERIFY(ItemData::categoryRank(C::Beer) < ItemData::categoryRank(C::Drink));
+        QVERIFY(ItemData::categoryRank(C::Drink) < ItemData::categoryRank(C::Wine));
+        QVERIFY(ItemData::categoryRank(C::Wine) < ItemData::categoryRank(C::Food));
+        // the stored values are not renumbered
+        QCOMPARE(int(C::Beer), 0);
+        QCOMPARE(int(C::Drink), 1);
+        QCOMPARE(int(C::Food), 2);
+        QCOMPARE(int(C::Wine), 3);
+        QVERIFY(ItemData::isValidCategory(C::Wine));
+        QVERIFY(!ItemData::isValidCategory(4));
+        QVERIFY(!ItemData::isValidCategory(-1));
+    }
+
     void foodNormalization()
     {
         MenuItemData item = MenuItemData::defaults();

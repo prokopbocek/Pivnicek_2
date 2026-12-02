@@ -28,7 +28,7 @@ const QList<QStringList> &migrations()
             QStringLiteral(
                 "CREATE TABLE menu_item ("
                 "    id        INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    category  INTEGER NOT NULL,"   // 0 beer, 1 drink, 2 food
+                "    category  INTEGER NOT NULL,"   // 0 beer, 1 drink, 2 food, 3 wine
                 "    name      TEXT    NOT NULL,"
                 "    price     REAL,"               // NULL = empty
                 "    volume_ml INTEGER,"            // NULL for food

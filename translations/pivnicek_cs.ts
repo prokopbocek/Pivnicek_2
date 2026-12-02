@@ -259,6 +259,11 @@
     </message>
     <message>
         <location filename="../qml/CategoryBar.qml" line="29"/>
+        <source>Wine</source>
+        <translation>Víno</translation>
+    </message>
+    <message>
+        <location filename="../qml/CategoryBar.qml" line="30"/>
         <source>Food</source>
         <translation>Jídlo</translation>
     </message>

@@ -1259,3 +1259,24 @@ confirmation**). It comes before the release (milestone 36), which stays the las
 - **`CMakeLists.txt`:** `qml/SessionNameDialog.qml` added to `QML_FILES`; a smaller name-only dialog was made because `SessionDialog` is the page of a *closed* session (it also has the date and the location). No new `QML_ELEMENT` types in C++.
 - **Verified:** desktop tests 20/20; `all_qmllint`: no new warning in the touched files; the Debug x86_64 APK builds and installs; on the emulator (Czech) the touch on the title opens the dialog with the current name and *Zrušit* closes it. Not checked by hand: typing a new name (covered by the unit tests), the glass at counter 0 and the beer check title.
 
+
+## Milestone 35e – Wine category (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
+
+- A **fourth category `wine`** between *Drinks* and *Food* in every category toolbar (`CategoryBar`: the menu configuration screen, the item configuration dialog, the item
+  picker) and in the sort order of every item list (beer, drink, wine, food; 3.1, 3.11). Czech **Víno**, icon: a wine glass (new SVG, own copyright). A stored value that
+  keeps the existing rows valid and a separate display rank (Q36); no existing data is renumbered.
+- **Item fields:** like Beer / Drinks (volume and alcohol required). The **default of a new wine item** is 100 ml and 12 % (Q36; the item configuration defaults
+  of 3.18 get a third row).
+- **Two pre-configured items:** *Red wine* / *Červené víno* (100 ml, 13 %) and *White wine* / *Bílé víno* (100 ml, 11 %), price empty. They are created **once**:
+  on the first start by `MenuSeeder` as before, and **once on upgrade** for a menu that was seeded earlier (a new setting key, e.g. `wine_seeded`; if the user deleted
+  the old items they do not come back, and the wine items are not added again after they were deleted). `MD files/MENU_PRESETS.md` gets the two rows.
+- A standard check can contain wine entries (category icon in `EntryRow`, the secondary text with volume and alcohol); the **beer check** is touched only by 35g and later.
+- Tests: `tst_item`, `tst_menuseeder` (both paths: fresh and upgrade), `tst_menuitemmodel` (sort order, filter by the wine category), `tst_translations`.
+
+**Acceptance:** the Wine category is in all toolbars between Drinks and Food, a fresh and an upgraded menu contain the two wine items once, and a wine entry can be put on a standard check.
+
+*Implementation Notes:*
+- **Files:** `src/item.{h,cpp}` (`ItemCategory::Wine = 3`; `ItemData::isValidCategory()` and `ItemData::categoryRank()`: the display rank beer, drink, wine, food is separate from the stored value; wine default 100 ml / 12 % in `forNewItem()`), `src/menuitemmodel.cpp` (sort by the rank, validation of the category), `src/menuseeder.{h,cpp}` (`wineItems()`, the flag `wine_seeded`: one transaction, fresh start gets all 14 items, an already seeded menu gets the two wine items once), `qml/CategoryBar.qml`, `qml/Icons.qml`, new `resources/icons/wine.svg`; `translations/pivnicek_{cs,en}.ts` (*Wine* / *Víno*); tests `tst_item`, `tst_menuitemmodel`, `tst_menuseeder` (fresh and upgrade paths).
+- **`CMakeLists.txt`:** `wine` added to `PIVNICEK_ICONS`; no new `QML_ELEMENT` types; no schema change (`category` is an `INTEGER`, the version stays 7).
+- **Docs:** `SPEC.MD` 3.1, 3.11, 3.18, 3.19, 2.1, 2.4, section 4; `MENU_PRESETS.md`, `DATABASE.md`, `DECISIONS_RESOLVED.md` (Q36 points to 3.1, 3.18).
+- **Verified:** desktop tests 20/20; `all_qmllint`: no new warning (the 25 known ones remain); the Debug x86_64 APK builds. *Not checked on the emulator:* the toolbar with four buttons on a narrow screen, the wine icon.

@@ -9,7 +9,8 @@
 
 On the first start the menu is filled with these items (price empty). They are
 ordinary items: they can be edited and deleted, and they are created **only once** (deleting them does not bring them
-back).
+back). The two wine items were added in Phase 4 and have their own flag (`wine_seeded`): a menu that was pre-configured before
+gets them once, on the first start of the new version (Q36).
 
 | Category | Name (Czech) | Volume | Alcohol | English name (Q3) |
 |----------|-----------------------------|--------|---------|---------------------------------------|
@@ -19,6 +20,8 @@ back).
 | drink | Zelená Malá           | 20 ml  | 19 %  | Zelená Small |
 | drink | Rum Velký             | 40 ml  | 37,5 % | Rum Large |
 | drink | Rum Malý              | 20 ml  | 37,5 % | Rum Small |
+| wine  | Červené víno          | 100 ml | 13 %  | Red wine |
+| wine  | Bílé víno             | 100 ml | 11 %  | White wine |
 | food  | Guláš                 | –      | –     | Goulash |
 | food  | Smažák                | –      | –     | Fried cheese (Smažák) |
 | food  | Steak                 | –      | –     | Steak |

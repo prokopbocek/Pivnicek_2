@@ -150,7 +150,7 @@ void MenuItemModel::reload()
 bool MenuItemModel::lessThan(const MenuItemData &a, const MenuItemData &b) const
 {
     if (a.category != b.category)
-        return a.category < b.category;
+        return ItemData::categoryRank(a.category) < ItemData::categoryRank(b.category);
     // The same name in two sizes: the large variant comes first (Q20)
     const ItemData::SizedName sizedA = ItemData::splitSizeWord(a.name);
     const ItemData::SizedName sizedB = ItemData::splitSizeWord(b.name);
@@ -200,7 +200,7 @@ int MenuItemModel::parseItem(MenuItemData &item, int category, const QString &na
 {
     int invalid = 0;
 
-    const bool categoryOk = category >= ItemCategory::Beer && category <= ItemCategory::Food;
+    const bool categoryOk = ItemData::isValidCategory(category);
     if (categoryOk)
         item.category = static_cast<ItemCategory::Value>(category);
     else

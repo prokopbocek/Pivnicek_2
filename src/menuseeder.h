@@ -10,18 +10,27 @@
 
 class Database;
 
-// The pre-configured menu (MD files/MENU_PRESETS.md): 12 ordinary items that are created once, on the first start.
+// The pre-configured menu (MD files/MENU_PRESETS.md): 14 ordinary items that are created once, on the first start. The
+// two wine items were added later, so they have a flag of their own and are created once also in a menu that was
+// pre-configured by an earlier version.
 namespace MenuSeeder {
 
 // Setting key of the "the menu was pre-configured" flag
 inline const QString seededSetting() { return QStringLiteral("menu_seeded"); }
 
-// The items for the language ("cs" or "en"; anything else gives English), without a price
+// Setting key of the "the wine items were created" flag
+inline const QString wineSeededSetting() { return QStringLiteral("wine_seeded"); }
+
+// All the items for the language ("cs" or "en"; anything else gives English), without a price
 QList<MenuItemData> items(const QString &language);
 
+// The two wine items (red and white wine) for the language, without a price
+QList<MenuItemData> wineItems(const QString &language);
+
 // Inserts the items when the flag is not set, then sets the flag, all in one transaction. A menu that already has
-// items (an upgraded Phase 1 installation) is left as it is and only gets the flag, and so does a menu in which the
-// user deleted the items. Returns false when the database write failed (nothing is changed then).
+// items (an upgraded Phase 1 installation) is left as it is and only gets the flags, and so does a menu in which the
+// user deleted the items. A menu that was seeded without the wine items gets the two wine items once (the second
+// flag), so deleted wine items do not come back. Returns false when the database write failed (nothing is changed).
 bool seed(Database &database, const QString &language);
 
 } // namespace MenuSeeder

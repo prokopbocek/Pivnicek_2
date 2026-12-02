@@ -16,10 +16,13 @@ namespace ItemCategory {
 Q_NAMESPACE
 QML_ELEMENT
 
+// The stored values never change (existing rows stay valid); the order in which the categories are shown is
+// ItemData::categoryRank(): beer, drink, wine, food.
 enum Value {
     Beer = 0,
     Drink = 1,
     Food = 2,
+    Wine = 3,
 };
 Q_ENUM_NS(Value)
 
@@ -37,8 +40,8 @@ struct MenuItemData
 
     // A complete, valid sample item (beer "Pilsner Urquell", 4.7 %, 500 ml, no price); not offered to the user.
     static MenuItemData defaults();
-    // The item offered when creating a new one: no name, no price; beer 500 ml and 5 %, drink 40 ml and 40 %, food
-    // without volume and alcohol (SPEC.MD 3.1).
+    // The item offered when creating a new one: no name, no price; beer 500 ml and 5 %, drink 40 ml and 40 %, wine
+    // 100 ml and 12 %, food without volume and alcohol (SPEC.MD 3.1).
     static MenuItemData forNewItem(ItemCategory::Value category);
 
     // Trims the name; food items do not have volume and alcohol.
@@ -58,6 +61,28 @@ struct CheckEntryData
 };
 
 namespace ItemData {
+
+// Whether the value is one of the ItemCategory values
+constexpr bool isValidCategory(int category)
+{
+    return category >= ItemCategory::Beer && category <= ItemCategory::Wine;
+}
+
+// Where the category stands in every list and toolbar: beer, drink, wine, food (the stored values are not in that order)
+constexpr int categoryRank(ItemCategory::Value category)
+{
+    switch (category) {
+    case ItemCategory::Beer:
+        return 0;
+    case ItemCategory::Drink:
+        return 1;
+    case ItemCategory::Wine:
+        return 2;
+    case ItemCategory::Food:
+        return 3;
+    }
+    return 4;
+}
 
 // The size words at the end of an item name, in Czech (masculine, feminine) and English (SPEC.MD 3.11.4, Q20).
 // Compared case-insensitively.

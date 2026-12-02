@@ -30,6 +30,9 @@ MenuItemData MenuItemData::forNewItem(ItemCategory::Value category)
     } else if (category == ItemCategory::Drink) {
         item.volumeMl = 40;
         item.alcohol = 40.0;
+    } else if (category == ItemCategory::Wine) {
+        item.volumeMl = 100;
+        item.alcohol = 12.0;
     }
     return item;
 }
@@ -45,13 +48,13 @@ void MenuItemData::normalize()
 
 bool MenuItemData::isValid() const
 {
-    if (category < ItemCategory::Beer || category > ItemCategory::Food)
+    if (!ItemData::isValidCategory(category))
         return false;
     if (name.isEmpty())
         return false;
     if (price && *price < 0)
         return false;
-    // Beer and drinks need both values (alcohol 0 for a soft drink); food has neither
+    // Beer, drinks and wine need both values (alcohol 0 for a soft drink); food has neither
     if (category != ItemCategory::Food && (!volumeMl || !alcohol))
         return false;
     if (volumeMl && *volumeMl <= 0)
