@@ -233,7 +233,6 @@ Item {
 
         title: qsTr("Remove last beer")
         message: qsTr("Do you want to take the last beer back from the counter?")
-        confirmText: qsTr("Remove")
         onConfirmed: root.sessionController.removeLastBeer()
     }
 }

@@ -137,11 +137,6 @@
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Do you want to take the last beer back from the counter?</translation>
     </message>
-    <message>
-        <location filename="../qml/BeerCheckView.qml" line="236"/>
-        <source>Remove</source>
-        <translation>Remove</translation>
-    </message>
 </context>
 <context>
     <name>BeerEntryArea</name>
@@ -269,12 +264,12 @@
 <context>
     <name>ConfirmDialog</name>
     <message>
-        <location filename="../qml/ConfirmDialog.qml" line="16"/>
+        <location filename="../qml/ConfirmDialog.qml" line="50"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/ConfirmDialog.qml" line="32"/>
+        <location filename="../qml/ConfirmDialog.qml" line="45"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
@@ -442,7 +437,6 @@
     </message>
     <message>
         <location filename="../qml/ItemConfigurationDialog.qml" line="178"/>
-        <location filename="../qml/ItemConfigurationDialog.qml" line="194"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
@@ -560,7 +554,6 @@ Entries already on the check stay there.</translation>
     </message>
     <message>
         <location filename="../qml/LocationsScreen.qml" line="130"/>
-        <location filename="../qml/LocationsScreen.qml" line="165"/>
         <source>Clear all</source>
         <translation>Clear all</translation>
     </message>
@@ -581,12 +574,12 @@ The sessions that used them are not changed.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/LocationsScreen.qml" line="153"/>
-        <source>Delete</source>
-        <translation>Delete</translation>
+        <location filename="../qml/LocationsScreen.qml" line="164"/>
+        <source>Delete all locations</source>
+        <translation>Delete all locations</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/LocationsScreen.qml" line="166"/>
+        <location filename="../qml/LocationsScreen.qml" line="165"/>
         <source>Delete all %n location(s)?
 The sessions that used them are not changed.</source>
         <translation>
@@ -595,11 +588,6 @@ The sessions that used it are not changed.</numerusform>
             <numerusform>Delete all %n locations?
 The sessions that used them are not changed.</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="../qml/LocationsScreen.qml" line="167"/>
-        <source>Delete all</source>
-        <translation>Delete all</translation>
     </message>
 </context>
 <context>
@@ -612,7 +600,6 @@ The sessions that used them are not changed.</numerusform>
     <message>
         <location filename="../qml/Main.qml" line="20"/>
         <location filename="../qml/Main.qml" line="366"/>
-        <location filename="../qml/Main.qml" line="416"/>
         <source>New session</source>
         <translation>New session</translation>
     </message>
@@ -657,12 +644,12 @@ The sessions that used them are not changed.</numerusform>
         <translation>About</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="417"/>
+        <location filename="../qml/Main.qml" line="416"/>
         <source>Close the current session and start a new one? A closed session cannot be re-opened.</source>
         <translation>Close the current session and start a new one? A closed session cannot be re-opened.</translation>
     </message>
     <message>
-        <location filename="../qml/Main.qml" line="418"/>
+        <location filename="../qml/Main.qml" line="415"/>
         <source>Close session</source>
         <translation>Close session</translation>
     </message>
@@ -675,11 +662,6 @@ The sessions that used them are not changed.</numerusform>
         <location filename="../qml/Main.qml" line="407"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
-    </message>
-    <message>
-        <location filename="../qml/Main.qml" line="408"/>
-        <source>Remove</source>
-        <translation>Remove</translation>
     </message>
 </context>
 <context>
@@ -837,7 +819,6 @@ The sessions that used them are not changed.</numerusform>
     </message>
     <message>
         <location filename="../qml/SessionDialog.qml" line="142"/>
-        <location filename="../qml/SessionDialog.qml" line="229"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
@@ -900,7 +881,6 @@ The sessions that used them are not changed.</numerusform>
     </message>
     <message>
         <location filename="../qml/SessionsScreen.qml" line="147"/>
-        <location filename="../qml/SessionsScreen.qml" line="176"/>
         <source>Clear all</source>
         <translation>Clear all</translation>
     </message>
@@ -918,22 +898,17 @@ The sessions that used them are not changed.</numerusform>
         </translation>
     </message>
     <message>
-        <location filename="../qml/SessionsScreen.qml" line="164"/>
-        <source>Delete</source>
-        <translation>Delete</translation>
+        <location filename="../qml/SessionsScreen.qml" line="175"/>
+        <source>Delete all sessions</source>
+        <translation>Delete all sessions</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/SessionsScreen.qml" line="177"/>
+        <location filename="../qml/SessionsScreen.qml" line="176"/>
         <source>Delete all %n closed session(s) with their checks?</source>
         <translation>
             <numerusform>Delete %n closed session with its check?</numerusform>
             <numerusform>Delete all %n closed sessions with their checks?</numerusform>
         </translation>
-    </message>
-    <message>
-        <location filename="../qml/SessionsScreen.qml" line="178"/>
-        <source>Delete all</source>
-        <translation>Delete all</translation>
     </message>
 </context>
 <context>

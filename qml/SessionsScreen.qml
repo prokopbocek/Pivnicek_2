@@ -161,7 +161,6 @@ SelectionPage {
 
         title: qsTr("Delete sessions")
         message: qsTr("Delete %n session(s) with their checks?", "", count)
-        confirmText: qsTr("Delete")
         onConfirmed: {
             if (root.sessionModel.removeSelected())
                 root.cancelSelection()
@@ -173,9 +172,8 @@ SelectionPage {
 
         property int count: 0
 
-        title: qsTr("Clear all")
+        title: qsTr("Delete all sessions")
         message: qsTr("Delete all %n closed session(s) with their checks?", "", count)
-        confirmText: qsTr("Delete all")
         onConfirmed: root.sessionModel.removeAll()
     }
 }

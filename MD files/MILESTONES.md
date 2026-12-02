@@ -61,7 +61,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35 | Phase 3 follow-up polish and verification | [x] done |
 | 35a | Phase 3 UI tweaks | [x] done |
 | 35b | Sobriety threshold and category toolbar | [x] done |
-| 35c | Confirmation dialogs: OK / Cancel, larger font | [ ] open |
+| 35c | Confirmation dialogs: OK / Cancel, larger font | [x] done |
 | 35d | Editable session name on the check screen; no sun at counter 0 | [ ] open |
 | 35e | Wine category | [ ] open |
 | 35f | Average beer consumption time as a property of the beer check | [ ] open |
@@ -87,20 +87,6 @@ done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes 
 **Terminology introduced by Phase 4** (goes to `SPEC.MD` 2.4 with milestone 35g): *Primary item / primary entry / primary counter / primary category*
 (the one entry of the beer check that is shown with its "+" and "−" buttons; the glass animation and the average consumption time are
 calculated toward it; exactly one per beer check) and *standard entries* (all other entries of a beer check).
-
-#### Milestone 35c – Confirmation dialogs: OK / Cancel, larger font
-
-- Every confirmation dialog (`ConfirmDialog`: remove entry, remove last beer, delete item, delete session(s) / locations, *Clear all*, *New session*)
-  has the buttons **OK / Cancel** (Czech **OK / Storno**) – the action-specific texts ("Remove", "Delete", "Close session") are dropped from the buttons;
-  the **title and the message carry the action** (Q42).
-- The text of the dialog (title, message, buttons) is **2 steps larger** than now, defined once in `Style` / `ConfirmDialog`, not per dialog (Q42).
-  The dialog still fits a small phone and a large system font (the buttons do not clip, the message wraps).
-- **Review of the texts** (the author asks for suggestions): read every title and message together with the new OK / Cancel buttons and check that
-  they make sense as a question answered by OK / Cancel; the changed wording is applied in both `.ts` files and **listed in the Implementation Notes
-  as a proposal** for the author. The Czech wording uses the form "… ?" with the action in the title.
-- Files: `qml/ConfirmDialog.qml` and its 11 users, `qml/Style.qml`, `translations/*.ts`; `tst_translations` stays green; `ACCEPTANCE.MD` texts of the dialogs.
-
-**Acceptance:** every confirmation dialog of the application shows OK / Cancel (Czech OK / Storno) in the larger font, and the wording was reviewed.
 
 #### Milestone 35d – Editable session name on the check screen; no sun at counter 0
 

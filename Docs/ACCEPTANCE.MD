@@ -22,7 +22,7 @@ multi-touch swipe, TalkBack) stay open for milestone 36 (the release, a real pho
 |-------|--------|
 | "+" row opens the item picker; the chosen item is a **new entry with counter 1** *(counter 0 until milestone 34)*; the same item can be added again | PASS (en, L, P) |
 | Rows of the picker are single accessible buttons ("Kozel, 500 ml · 4.7 %"), ≥ 48 dp | PASS (fixed in this milestone) |
-| "−" / "+" on entries, long press asks "Do you want to remove …" (Cancel / Remove) | PASS (dialog shown, Cancel) |
+| "−" / "+" on entries, long press asks "Do you want to remove …" (OK / Cancel, 3.20) | PASS (dialog shown, Cancel) |
 | Everything tappable ≥ 48 dp | PASS (all screens listed below) |
 | The entries of a Phase 1 check become the standard check of an active session | PASS (upgrade test) |
 

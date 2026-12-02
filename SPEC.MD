@@ -227,8 +227,8 @@ modules, Qt linked dynamically and unmodified, no Debug package is ever distribu
 
 Sections 3.1–3.6 describe the categories, items, menu, check screen, main menu, settings and About screen; 3.7–3.9 the guests,
 sessions and the two types of check; 3.10 the persistence; 3.11–3.16 the session management, locations, the guest dialog and
-the advanced beer functionality; 3.17–3.19 the settings, display and calculation details added later (they refine
-3.3, 3.5 and 3.13–3.16). The text always describes the **current** behaviour.
+the advanced beer functionality; 3.17–3.20 the settings, display and calculation details added later (they refine
+3.3, 3.5 and 3.13–3.16; 3.20 the confirmation dialogs). The text always describes the **current** behaviour.
 
 ### 3.1 Categories and items
 
@@ -282,7 +282,7 @@ The check screen shows the current check. For a **standard check**:
   menu configuration screen and shows only the items of the selected category (3.19).
   The same item can be on the check several times (each choice adds another, independent entry).
 - **"−" decrements the counter** (1 → 0); **pressing "−" on an entry with counter 0 removes the entry** from the check at once (Q7).
-- **Long-press** on an entry asks "Do you want to remove "<item>" from the check?" (Cancel / Remove) and removes it
+- **Long-press** on an entry asks "Do you want to remove "<item>" from the check?" (OK / Cancel, 3.20) and removes it
   when confirmed.
 - **Swiping up or down does not move the screen** – it does nothing: no scrolling bounce / overscroll
   when everything fits on the screen. (When there are more entries than fit, they are still reachable; Q4.)
@@ -743,6 +743,19 @@ Source: `Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt`. The decisions that i
 3. **The same mechanism in the "add item" dialog of the standard check** (the item picker, 3.3): the toolbar above the
    list filters the choice. The selected category is kept while the application runs and is not stored (Q35).
 4. **The beer check** offers only beers in its beer selection (3.8) and has no toolbar.
+
+### 3.20 Confirmation dialogs
+
+Source: `Docs/4.0_pivnicek_phase_4_drinks.txt` (Q42, `MD files/DECISIONS_RESOLVED.md`). Every question the application asks before something is removed or closed
+(an entry or the last beer taken back, an item, a session, selected sessions or locations, *Clear all* of both lists, *New session*) is one shared component,
+`ConfirmDialog`:
+
+- the buttons are always **OK / Cancel** (Czech **OK / Storno**); the title and the message say what happens ("Delete all sessions", "Close session",
+  "Delete 3 locations?"), so there are no action-specific button texts;
+- the text (title, message and buttons) is **two steps larger** than the default font: a step is `Style.fontStep` (2 px) and the number of steps is
+  `Style.confirmFontSteps` (2), applied to the base font size `Style.baseFontSize` (the application font, 14 px by default). The size is defined once, in `Style`
+  and `ConfirmDialog`, not per dialog.
+- The input dialogs (location name, location choice, beer selection, item picker, date picker) are not confirmations and keep their own buttons.
 
 ## 4. Architecture
 

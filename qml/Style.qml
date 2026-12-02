@@ -12,6 +12,15 @@ QtObject {
 
     readonly property bool dark: Qt.styleHints.colorScheme === Qt.Dark
 
+    // Font size of ordinary text (px), the default of the application font
+    readonly property int baseFontSize: Application.font.pixelSize > 0 ? Application.font.pixelSize : 14
+    // One "step" of a larger font and the number of steps of the confirmation dialogs (ConfirmDialog)
+    readonly property int fontStep: 2
+    readonly property int confirmFontSteps: 2
+    function confirmFontSize(size: int): int {
+        return size + confirmFontSteps * fontStep
+    }
+
     // The dim behind a modal dialog: the Material style dims the dark theme with a light colour, which turns the whole
     // screen grey; a dark dim keeps the dark theme dark
     readonly property color modalDim: dark ? "#A6000000" : "#52000000"

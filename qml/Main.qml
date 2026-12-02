@@ -405,7 +405,6 @@ ApplicationWindow {
 
         title: qsTr("Remove item")
         message: qsTr("Do you want to remove \"%1\" from the check?").arg(itemName)
-        confirmText: qsTr("Remove")
         onConfirmed: root.checkModel.remove(row)
     }
 
@@ -413,9 +412,8 @@ ApplicationWindow {
     ConfirmDialog {
         id: newSessionDialog
 
-        title: qsTr("New session")
+        title: qsTr("Close session")
         message: qsTr("Close the current session and start a new one? A closed session cannot be re-opened.")
-        confirmText: qsTr("Close session")
         onConfirmed: root.sessionController.newSession()
     }
 

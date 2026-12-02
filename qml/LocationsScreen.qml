@@ -150,7 +150,6 @@ SelectionPage {
 
         title: qsTr("Delete locations")
         message: qsTr("Delete %n location(s)?\nThe sessions that used them are not changed.", "", count)
-        confirmText: qsTr("Delete")
         onConfirmed: {
             if (root.locationModel.removeSelected())
                 root.cancelSelection()
@@ -162,9 +161,8 @@ SelectionPage {
 
         property int count: 0
 
-        title: qsTr("Clear all")
+        title: qsTr("Delete all locations")
         message: qsTr("Delete all %n location(s)?\nThe sessions that used them are not changed.", "", count)
-        confirmText: qsTr("Delete all")
         onConfirmed: root.locationModel.removeAll()
     }
 }

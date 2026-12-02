@@ -191,7 +191,6 @@ Page {
 
         title: qsTr("Delete item")
         message: qsTr("Delete \"%1\" from the menu?\nEntries already on the check stay there.").arg(root.savedName)
-        confirmText: qsTr("Delete")
         onConfirmed: {
             if (root.menuItemModel.removeItem(root.itemId))
                 root.finished()

@@ -226,7 +226,6 @@ Page {
 
         title: qsTr("Delete session")
         message: qsTr("Delete \"%1\" with its check?").arg(root.savedName)
-        confirmText: qsTr("Delete")
         onConfirmed: {
             if (root.sessionModel.removeSession(root.sessionId))
                 root.finished()
