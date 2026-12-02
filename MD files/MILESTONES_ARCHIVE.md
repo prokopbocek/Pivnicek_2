@@ -9,7 +9,7 @@
 > milestones 0–35b, kept as the technical diary of the project. The text uses the names and the behaviour of its time
 > ("Menu Configuration", "Clear Check", "−" stops at 0, Czech as the default language…); the **current** behaviour is only in
 > `SPEC.MD`. Section numbers (3.x) refer to `SPEC.MD`; question numbers (Q1–Q35) to the decisions of that time (the ones that
-> still hold are in `MD files/DECISIONS.md`, the superseded ones are in the git history of the old `SPEC.MD`).
+> still hold are in `MD files/DECISIONS_RESOLVED.md`, the superseded ones are in the git history of the old `SPEC.MD`).
 > Open and future milestones are in `MD files/MILESTONES.md`.
 
 Each milestone ends in a working, committed state. Every milestone's acceptance criteria also include:

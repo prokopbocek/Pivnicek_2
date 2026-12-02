@@ -78,8 +78,8 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 
 ### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m)
 
-Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it are **Q36–Q42** in `MD files/DECISIONS.md` (open: each milestone
-below follows the *proposed* answer; a changed answer changes the milestone). The milestones are numbered 35c–35m so that the release stays
+Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
+milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
@@ -173,7 +173,7 @@ The biggest change of the data model; **the user interface stays as it is** (one
   summed over the entries before the formula; the start of the elimination is the **first addition record of any entry** of the check (Q38). Without any record the concentration is 0 and the estimate "–".
 - **Total price (3.17 rule 9):** the total of the beer check is the **sum over all entries** of `price × count` (an entry without a price counts 0); it is shown when the sum is greater than 0 and
   hidden otherwise; accessible name as before. The standard check still has no total (decision 4).
-- `SPEC.MD` 3.15, 3.17 (and decision 4 of `DECISIONS.md`) are rewritten.
+- `SPEC.MD` 3.15, 3.17 (and decision 4 of `DECISIONS_RESOLVED.md`) are rewritten.
 - Tests: `tst_alcohol` (primary + standard entries, Immediate, entries without records, a female / male fixture of known numbers), `tst_session` (the total).
 
 **Acceptance:** the unit tests give the expected concentration and total for a check with a primary entry and standard entries; a check with only the primary entry gives the same numbers as before.
@@ -237,9 +237,9 @@ The biggest change of the data model; **the user interface stays as it is** (one
   lost; the check has its own average; the two wine items exist once; the beer check is one primary entry with its history; reminders still work.
 - Life cycle: kill the process in every state (the check editing dialog open, the entry list unfolded, reminders pending); the change of the language and the theme at run time on every new or changed screen.
 - Review of all translations of Phase 4 (Czech proof-reading), the update of `Docs/ACCEPTANCE.MD` for 35c–35l, the final rewrite of `SPEC.MD` (no leftover of the old text: "one beer only", the `beer_record` table, the guest-level average), and the
-  confirmation of the questions Q36–Q42 with the author (the confirmed ones move to the resolved table of `DECISIONS.md`).
+  and the check that the "Section" column of Q36–Q42 in `DECISIONS_RESOLVED.md` points to the new `SPEC.MD` sections instead of the milestone numbers.
 
-**Acceptance:** all points of the author's Phase 4 document are verified; `SPEC.MD`, `DATABASE.md` and `DECISIONS.md` describe exactly the behaviour of the code.
+**Acceptance:** all points of the author's Phase 4 document are verified; `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe exactly the behaviour of the code.
 
 ### Milestone 36 – Release for real phones (arm64-v8a)
 

@@ -35,7 +35,8 @@ The documentation is split so that everyday work reads only what it needs:
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
 | `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35c–35m, the release 36) and of future tasks. | when working on a milestone |
-| `MD files/DECISIONS.md` | The key decisions and the resolved questions that still hold (Q-numbers used in this file), and the open questions (Q33–Q35, and Q36–Q42 of Phase 4). | when a decision is in question |
+| `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
+| `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
@@ -43,7 +44,7 @@ The documentation is split so that everyday work reads only what it needs:
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
-Rules: this file describes **what the application does now**; what was decided is in `DECISIONS.md`; what was done when is in the milestone files.
+Rules: this file describes **what the application does now**; what was decided is in `DECISIONS_RESOLVED.md`; what was done when is in the milestone files.
 A finished milestone moves from `MILESTONES.md` to `MILESTONES_ARCHIVE.md` (only its table row stays). When a behaviour changes, the text here is
 **replaced**, not annotated.
 
@@ -432,7 +433,7 @@ SQLite (`QSQLITE`) in `QStandardPaths::AppDataLocation`; every change is written
 ### 3.11 Sessions: empty sessions, selection mode, item order
 
 Source: `Docs/3.0_Pivnicek_phase_3.txt`, "Changes to current behavior". The numbers of the questions that
-interpret it (`MD files/DECISIONS.md`) are given in brackets.
+interpret it (`MD files/DECISIONS_RESOLVED.md`) are given in brackets.
 
 1. **A session without any entry is not saved** when *New session* is pressed. "Without any entry" means: a standard
    check with no entry (row), or a beer check with no beer (Q19). Such a session is **deleted** (with its check) instead
@@ -670,7 +671,7 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
 
 ### 3.17 Alcohol metering, notifications, beer check display and total price
 
-Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (decisions Q28–Q32, `MD files/DECISIONS.md`).
+Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (decisions Q28–Q32, `MD files/DECISIONS_RESOLVED.md`).
 
 1. **Alcohol metering.** `AppSettings::alcoholMetering` (`"continuous"` / `"immediate"`, the setting key `alcoholMetering`,
    default `continuous`) is passed to `AlcoholCalculator::estimate()` and shown in the **settings screen** (3.5) as a section
@@ -705,7 +706,7 @@ Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (decisions Q28–Q32, `MD files
    - the number is formatted with the locale (`NumberFormat`, a decimal comma in Czech); there is no currency symbol (the price of an item has none);
    - it is **recalculated at every beer and every beer taken back** and hidden at 0 beers; it never overlaps the marks: the marks are
      laid out above it (the sheet is rescaled as in 3.8 rule 5);
-   - the accessible name is "Total: N" / "Celkem: N". The standard check has no total (`DECISIONS.md`, key decision 4).
+   - the accessible name is "Total: N" / "Celkem: N". The standard check has no total (`DECISIONS_RESOLVED.md`, key decision 4).
 
 ### 3.18 UI details of the glass, the "+" buttons and the new item
 
@@ -725,8 +726,7 @@ Source: `Docs/3.3_pivnicek_phase_3_UI_tweaks.txt`.
 
 ### 3.19 Sobriety threshold and the category toolbar
 
-Source: `Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt`. The decisions that interpret it are Q33–Q35 (`MD files/DECISIONS.md`, **open: implemented as
-proposed, awaiting the author's confirmation**).
+Source: `Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt`. The decisions that interpret it are Q33–Q35 (`MD files/DECISIONS_RESOLVED.md`).
 
 1. **Sobriety threshold** *(Czech: práh střízlivosti)*. A field of the guest dialog (3.13): the alcohol concentration
    in **per mille** that counts as sober, default **0.3**, minimum **0**, maximum **1**, a decimal (comma and point are
@@ -750,7 +750,7 @@ proposed, awaiting the author's confirmation**).
 Pivnicek_2/
 ├─ CMakeLists.txt
 ├─ SPEC.MD, CLAUDE.MD, COPYRIGHT
-├─ MD files/                 # MILESTONES.md, MILESTONES_ARCHIVE.md, DECISIONS.md, LICENSING.md, DATABASE.md, MENU_PRESETS.md (see 1.1)
+├─ MD files/                 # MILESTONES.md, MILESTONES_ARCHIVE.md, DECISIONS.md, DECISIONS_RESOLVED.md, LICENSING.md, DATABASE.md, MENU_PRESETS.md (see 1.1)
 ├─ Docs/                     # the author's requirement documents (*.txt), ACCEPTANCE.MD, RELEASE.MD
 ├─ Build_scripts/            # build and emulator scripts (see 1.5)
 │  ├─ build.ps1 / build-x86_64.ps1 / build-arm64.ps1
