@@ -1,0 +1,34 @@
+UI simplification:
+    - remove small font texts with superfluous information:
+        - edit check screen
+            - remove text "Only the beers added...."
+            - remove text "Touch an entry to make primary..."
+        - remove text "The default for new beer checks...." in guest configuration screen
+    - text "Check" on session eiditing screen will be removed
+    - simplify text:
+        - edit check screen
+            - average beer consumption time -> Average consumption time
+    - simplify flow:
+        - edit check screen
+            - remove confirmation dialog with list of changs upon pressing ok button
+            - the confirmation dialog will appear when user uses back arrow (or button) instead
+        - swap positions of the primary entry row and empyting glass animation row on beer check screen
+            - this should simplify the unfolding mechanism introduced in milestone 35l 
+        - remove unfold arrow button on primary entry on beer check
+            - the unfolded list of entries will fold when touching anything outside the list
+        - session editing screen
+            - the date will be a line edit instead of a button
+            - text will be in standardized date format respecting language
+            - choose date dialog will appear when you click into the line edit
+            - save / delete buttons will be at the bottom of the screen
+            - summary section
+                - it will be visually separated from editing fields
+                - the summary will contain non editable list of entries with their counts
+                - entries with zero count wont be present
+                - check total will be displayed (if non zero)
+
+Bugs:
+    
+    - Edit item dialog allows you to change item category. This functionality should be removed
+    - The tally area with bars, Vs and little mans should be sorted by addition time over whole check
+        - Now it is sorted by entries first and then by time
