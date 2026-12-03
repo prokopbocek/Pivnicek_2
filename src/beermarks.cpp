@@ -5,6 +5,9 @@
 
 #include "item.h"
 
+#include <algorithm>
+#include <limits>
+
 namespace {
 
 // SplitMix64: a well mixed 64 bit value from a counter
@@ -58,14 +61,31 @@ int BeerMarks::mark(int category, qint64 seed, int index)
     return markSet(category) * kShapeCount + shape(seed, index);
 }
 
-QList<int> BeerMarks::marks(const QList<int> &categories, const QList<qint64> &seeds, const QList<int> &counts)
+QList<int> BeerMarks::marks(const QList<int> &categories, const QList<qint64> &seeds, const QList<int> &counts,
+                            const QList<QList<qint64>> &times)
 {
-    QList<int> result;
+    struct Unit
+    {
+        qint64 time;
+        qsizetype entry;
+        int index;
+    };
+
+    QList<Unit> units;
     const qsizetype entries = qMin(categories.size(), qMin(seeds.size(), counts.size()));
     for (qsizetype entry = 0; entry < entries; ++entry) {
-        for (int index = 0; index < counts.at(entry); ++index)
-            result.append(mark(categories.at(entry), seeds.at(entry), index));
+        const QList<qint64> entryTimes = entry < times.size() ? times.at(entry) : QList<qint64>();
+        for (int index = 0; index < counts.at(entry); ++index) {
+            // A unit without a record is older than any history
+            units.append({index < entryTimes.size() ? entryTimes.at(index) : std::numeric_limits<qint64>::min(), entry, index});
+        }
     }
+    std::stable_sort(units.begin(), units.end(), [](const Unit &a, const Unit &b) { return a.time < b.time; });
+
+    QList<int> result;
+    result.reserve(units.size());
+    for (const Unit &unit : std::as_const(units))
+        result.append(mark(categories.at(unit.entry), seeds.at(unit.entry), unit.index));
     return result;
 }
 

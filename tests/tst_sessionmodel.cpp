@@ -132,7 +132,11 @@ private slots:
         QCOMPARE(model.data(index, SessionModel::BeerNameRole).toString(), QStringLiteral("Pilsner Urquell Velký"));
         QCOMPARE(model.data(index, SessionModel::BeerVolumeMlRole).toInt(), 500);
         QCOMPARE(model.data(index, SessionModel::BeerAlcoholRole).toDouble(), 4.7);
-        QVERIFY(model.entries(id).isEmpty());
+        // the summary has the entries of a beer check too: here the primary entry with its counter
+        const QVariantList entries = model.entries(id);
+        QCOMPARE(entries.size(), 1);
+        QCOMPARE(entries.at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Pilsner Urquell Velký"));
+        QCOMPARE(entries.at(0).toMap().value(QStringLiteral("count")).toInt(), 12);
     }
 
     void aBeerCheckCountsItsStandardEntriesBesideThePrimaryOne()
@@ -211,13 +215,34 @@ private slots:
         QCOMPARE(model.data(model.index(model.indexOfId(withEntries)), SessionModel::MoreEntriesRole).toInt(), 0);
 
         const QVariantList entries = model.entries(withEntries);
-        QCOMPARE(entries.size(), 3);
+        // The entry with the counter 0 is not in the summary
+        QCOMPARE(entries.size(), 2);
         QCOMPARE(entries.at(0).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Kozel"));
         QCOMPARE(entries.at(0).toMap().value(QStringLiteral("count")).toInt(), 4);
-        QCOMPARE(entries.at(1).toMap().value(QStringLiteral("count")).toInt(), 0);
-        QCOMPARE(entries.at(2).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Gambrinus"));
+        QCOMPARE(entries.at(1).toMap().value(QStringLiteral("name")).toString(), QStringLiteral("Gambrinus"));
+        QCOMPARE(entries.at(1).toMap().value(QStringLiteral("count")).toInt(), 1);
         QVERIFY(model.entries(empty).isEmpty());
         QVERIFY(model.entries(12345).isEmpty());
+    }
+
+    void theSummaryTotalAddsPriceTimesCountOfTheCountedEntries()
+    {
+        Database db(m_path);
+        QVERIFY(db.open());
+        const qint64 id = addClosedSession(db, QStringLiteral("Priced"), QDate(2026, 5, 2), CheckType::Standard);
+        const qint64 checkId = db.guestCheckOf(id, db.firstGuest()->id)->id;
+        CheckEntryData kozel = entry(QStringLiteral("Kozel"), 3);
+        kozel.item.price = 45;
+        CheckEntryData budvar = entry(QStringLiteral("Budvar"), 0); // not counted
+        budvar.item.price = 50;
+        const CheckEntryData free = entry(QStringLiteral("Free"), 2); // no price
+        QVERIFY(db.insertCheckEntry(checkId, kozel) > 0);
+        QVERIFY(db.insertCheckEntry(checkId, budvar) > 0);
+        QVERIFY(db.insertCheckEntry(checkId, free) > 0);
+
+        SessionModel model(&db);
+        QCOMPARE(model.total(id), 135.0);
+        QCOMPARE(model.total(12345), 0.0);
     }
 
     void validate_data()

@@ -212,7 +212,18 @@ Item {
         }
     }
 
+    // A touch anywhere outside the unfolded list of the standard entries folds it; the row of the primary entry is the
+    // exception, it unfolds and folds the list itself (3.14)
+    function foldEntriesOnTouchOutside(point: point) {
+        if (!root.entriesUnfolded)
+            return
+        if (entryList.contains(entryList.mapFromItem(root, point)) || entryArea.isOnEntryToggle(entryArea.mapFromItem(root, point)))
+            return
+        root.entriesUnfolded = false
+    }
+
     function fingerDown(point: var) {
+        root.foldEntriesOnTouchOutside(point.pressPosition)
         fadeOut.stop()
         stroke.visible = false
         root.commitBeer()

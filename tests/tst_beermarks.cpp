@@ -166,6 +166,27 @@ private slots:
         QCOMPARE(after.mid(0, 4), before.mid(0, 4));
     }
 
+    void marksAreOrderedByTheTimeOfTheirAdditionOverTheWholeCheck()
+    {
+        // beer (seed 10) added at 1 and 4, wine (seed 11) at 2, drink (seed 12) at 3 and 5
+        const QList<int> marks = BeerMarks::marks({ItemCategory::Beer, ItemCategory::Wine, ItemCategory::Drink}, {10, 11, 12},
+                                                  {2, 1, 2}, {{1, 4}, {2}, {3, 5}});
+        QCOMPARE(marks,
+                 (QList<int>{BeerMarks::mark(ItemCategory::Beer, 10, 0), BeerMarks::mark(ItemCategory::Wine, 11, 0),
+                             BeerMarks::mark(ItemCategory::Drink, 12, 0), BeerMarks::mark(ItemCategory::Beer, 10, 1),
+                             BeerMarks::mark(ItemCategory::Drink, 12, 1)}));
+    }
+
+    void aMarkWithoutARecordComesFirstAndEqualTimesKeepTheOrderOfTheEntries()
+    {
+        // the beer has one record only (an older version made the other mark); the wine and the drink share a time
+        const QList<int> marks = BeerMarks::marks({ItemCategory::Beer, ItemCategory::Wine, ItemCategory::Drink}, {10, 11, 12},
+                                                  {2, 1, 1}, {{7}, {5}, {5}});
+        QCOMPARE(marks,
+                 (QList<int>{BeerMarks::mark(ItemCategory::Beer, 10, 1), BeerMarks::mark(ItemCategory::Wine, 11, 0),
+                             BeerMarks::mark(ItemCategory::Drink, 12, 0), BeerMarks::mark(ItemCategory::Beer, 10, 0)}));
+    }
+
     void differentChecksHaveDifferentPictures()
     {
         QList<int> a;

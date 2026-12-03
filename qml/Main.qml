@@ -133,6 +133,9 @@ ApplicationWindow {
         // The selection mode is left first (SPEC.MD 3.11.3)
         if (root.selectionPage && root.selectionPage.selecting)
             root.selectionPage.cancelSelection()
+        // A page that asks first (the check editing dialog with unsaved changes) handles the back itself
+        else if (stack.depth > 1 && stack.currentItem && stack.currentItem.handleBack && stack.currentItem.handleBack())
+            return
         else if (stack.depth > 1 && stack.currentItem && stack.currentItem.backGoesToCheck)
             stack.pop(null)
         else if (stack.depth > 1)

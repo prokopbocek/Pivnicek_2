@@ -195,14 +195,29 @@ QVariantList SessionModel::entries(qint64 id) const
 {
     QVariantList result;
     const int row = indexOfId(id);
-    if (row < 0 || m_rows.at(row).beerCheck)
+    if (row < 0)
         return result;
     for (const CheckEntryData &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
+        if (entry.count <= 0)
+            continue;
         QVariantMap map = entry.item.toVariantMap();
         map.insert(QStringLiteral("count"), entry.count);
         result.append(map);
     }
     return result;
+}
+
+double SessionModel::total(qint64 id) const
+{
+    double total = 0;
+    const int row = indexOfId(id);
+    if (row < 0)
+        return total;
+    for (const CheckEntryData &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
+        if (entry.count > 0 && entry.item.price && *entry.item.price > 0)
+            total += *entry.item.price * entry.count;
+    }
+    return total;
 }
 
 void SessionModel::reload()

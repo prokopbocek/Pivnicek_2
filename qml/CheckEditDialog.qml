@@ -9,9 +9,10 @@ import QtQuick.Controls.Material
 import QtQuick.Layouts
 
 // The check editing dialog of the beer check (SPEC.MD 3.14), opened by a touch on the glass. It works on a draft
-// (CheckEditor): the average beer consumption time and the list of the entries, in which a touch chooses the primary entry,
-// the "+" below opens the item picker and a long press removes an entry. Nothing changes before OK and the confirmation
-// that lists the changes; Cancel and Back throw the draft away.
+// (CheckEditor): the average consumption time and the list of the entries, in which a touch chooses the primary entry,
+// the "+" below opens the item picker and a long press removes an entry. Nothing changes before OK; OK applies the draft at
+// once. Cancel and Back (the arrow, the Android button) throw the draft away, after a confirmation that lists the changes
+// when there are any.
 Page {
     id: root
 
@@ -37,6 +38,7 @@ Page {
         averageField.text = root.checkEditor.averageText
     }
 
+    // OK: applies the draft and leaves
     function confirm() {
         if (!root.checkEditor.averageValid) {
             root.showErrors = true
@@ -44,13 +46,19 @@ Page {
             return
         }
         // Nothing to apply: just leave
-        if (!root.checkEditor.hasChanges) {
+        if (!root.checkEditor.hasChanges || root.checkEditor.apply())
             root.finished()
-            return
-        }
-        applyDialog.message = qsTr("Apply these changes to the check?") + "\n\n"
+    }
+
+    // Back and Cancel: with changes in the draft the user is asked whether to throw them away. Returns true when the
+    // question was opened (the owner then does not leave the page itself).
+    function handleBack(): bool {
+        if (!root.checkEditor.hasChanges)
+            return false
+        discardDialog.message = qsTr("Discard these changes?") + "\n\n"
             + root.checkEditor.changeSummary().map(line => "• " + line).join("\n")
-        applyDialog.open()
+        discardDialog.open()
+        return true
     }
 
     ColumnLayout {
@@ -60,7 +68,7 @@ Page {
         TextField {
             id: averageField
 
-            placeholderText: qsTr("Average beer consumption time (minutes)")
+            placeholderText: qsTr("Average consumption time (minutes)")
             inputMethodHints: Qt.ImhDigitsOnly
             Layout.fillWidth: true
             Layout.topMargin: 16
@@ -73,35 +81,13 @@ Page {
         }
         Label {
             visible: root.showErrors && !root.checkEditor.averageValid
-            text: qsTr("Enter the average beer consumption time in minutes (1 to 1000).")
+            text: qsTr("Enter the average consumption time in minutes (1 to 1000).")
             wrapMode: Text.Wrap
             font.pixelSize: 12
             color: Style.error
             Layout.fillWidth: true
             Layout.leftMargin: 20
             Layout.rightMargin: 16
-        }
-        Label {
-            text: qsTr("Only the beers added from now on count toward the new value.")
-            wrapMode: Text.Wrap
-            font.pixelSize: 12
-            opacity: 0.7
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 16
-            Layout.topMargin: 4
-        }
-
-        Label {
-            text: qsTr("Touch an entry to make it the primary one; press it long to remove it. The last entry stays.")
-            wrapMode: Text.Wrap
-            font.pixelSize: 12
-            opacity: 0.7
-            Layout.fillWidth: true
-            Layout.leftMargin: 20
-            Layout.rightMargin: 16
-            Layout.topMargin: 12
-            Layout.bottomMargin: 4
         }
 
         ListView {
@@ -113,6 +99,7 @@ Page {
             model: root.checkEditor
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: 8
 
             ScrollBar.vertical: ScrollBar {}
 
@@ -157,7 +144,10 @@ Page {
                 Material.foreground: Style.textButton
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                onClicked: root.finished()
+                onClicked: {
+                    if (!root.handleBack())
+                        root.finished()
+                }
             }
             Button {
                 text: qsTr("OK")
@@ -193,14 +183,11 @@ Page {
         onConfirmed: root.checkEditor.remove(removeDialog.row)
     }
 
-    // The changes of the draft take effect only after this
+    // Leaving with changes in the draft throws them away
     ConfirmDialog {
-        id: applyDialog
+        id: discardDialog
 
-        title: qsTr("Change the check")
-        onConfirmed: {
-            if (root.checkEditor.apply())
-                root.finished()
-        }
+        title: qsTr("Discard changes")
+        onConfirmed: root.finished()
     }
 }

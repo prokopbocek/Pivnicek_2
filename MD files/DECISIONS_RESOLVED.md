@@ -27,7 +27,7 @@ The numbers of the questions are kept, so the gaps are intentional.
 ## 2. Resolved questions
 
 Q1–Q32: confirmed by the author earlier. Q33–Q35: implemented with milestone 35b, confirmed by the author. Q36–Q42: Phase 4, confirmed by the author before the
-milestones 35c–35m were started (the *Section* column names the milestone until `SPEC.MD` describes the behaviour).
+milestones 35c–35n were started (the *Section* column names the milestone until `SPEC.MD` describes the behaviour).
 
 | # | Question | Decision | Section |
 |---|----------|----------|---------|

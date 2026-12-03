@@ -301,11 +301,14 @@ void SessionController::updateEntries()
     QList<int> markCategories;
     QList<qint64> markSeeds;
     QList<int> markCounts;
+    QList<QList<qint64>> markTimes;
     if (isBeerCheck()) {
         for (const CheckEntryData &entry : m_database->checkEntries(m_check->id)) {
             markCategories.append(int(entry.item.category));
             markSeeds.append(entry.id);
             markCounts.append(entry.count);
+            const QList<qint64> recordTimes = m_database->entryRecordTimes(entry.id);
+            markTimes.append(recordTimes);
             if (entry.item.price && *entry.item.price > 0)
                 total += *entry.item.price * entry.count;
             // The primary entry is the beer of the estimate; the others count in full
@@ -315,12 +318,12 @@ void SessionController::updateEntries()
             standard.volumeMl = entry.item.volumeMl.value_or(0);
             standard.alcoholPercent = entry.item.alcohol.value_or(0.0);
             standard.count = entry.count;
-            standard.recordTimes = m_database->entryRecordTimes(entry.id);
+            standard.recordTimes = recordTimes;
             standardEntries.append(standard);
         }
     }
     m_beerTotal = total;
-    m_tallyMarks = BeerMarks::marks(markCategories, markSeeds, markCounts);
+    m_tallyMarks = BeerMarks::marks(markCategories, markSeeds, markCounts, markTimes);
     m_standardEntries = standardEntries;
 }
 

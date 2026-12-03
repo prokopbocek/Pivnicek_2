@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestone 35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestone 35n, the optional release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
-| `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
+| `MD files/DECISIONS.md` | The open questions Q43–Q47 (the interpretations of the Phase 4 UI reduction, implemented, waiting for the author's confirmation). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35l: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35m: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -265,7 +265,8 @@ selection) the **large variant precedes the small variant** of the same name (3.
   English – with the standard edit (pencil) icon. The screen has the same horizontal category toolbar as the item configuration
   dialog, and the list shows only the items of the selected category (3.19).
 - **Add** an item (the "+" button **below the list, always visible, not part of the scrolling area**, 3.18), **edit** an item (tap on it), **delete** an item (button
-  in the item configuration dialog, with a confirmation). Validation messages are localized.
+  in the item configuration dialog, with a confirmation). Validation messages are localized. **The category of an existing item cannot be changed**: the item
+  configuration dialog offers the category toolbar only for a new item and shows the category of an existing one as a read-only icon with its name (Q46).
 - A **"Go to check"** button (Czech: "Přejít na účet") at the bottom of the screen navigates to the check screen.
 - **Back** (the arrow in the application bar and the Android back button) on the menu configuration screen returns
   to the check screen.
@@ -393,8 +394,9 @@ entry of the check the new primary entry**; the last entry of a beer check canno
    If the menu has none of them, the menu configuration screen opens with a new beer item. The item is stored in the check as a
    snapshot (like entries); it is the primary entry with counter 0.
 2. **Counter and tally.** The screen shows the primary item (name, volume, alcohol), a big **counter**, and a **tally area**
-   with one **mark** for every counted unit of **every entry** of the check (the primary entry and the standard entries), grouped by entry in the order of the entries on the check;
-   an entry with counter 0 has no mark. The gesture, the "+" button and the long press on the counter (rules 4 and 5) work on the primary entry only.
+   with one **mark** for every counted unit of **every entry** of the check (the primary entry and the standard entries), **ordered by the time of their addition over the whole
+   check** (the n-th mark of an entry belongs to its n-th addition record, 3.14; a mark without a record, from data of an older version, comes first, and marks of the same
+   time keep the order of the entries; Q47); an entry with counter 0 has no mark. The gesture, the "+" button and the long press on the counter (rules 4 and 5) work on the primary entry only.
 3. **The marks.** There are **three sets of marks by the category of the entry**: a **bar** for beer (`resources/marks/mark1..5.svg`), a letter **V** for wine (`wine1..5.svg`) and a **little man**
    (*panáček*, Czech tally slang) for drinks (`drink1..5.svg`). Each set has **5 pre-drawn shapes** (vector drawings). They
    are **not perfectly straight**, to look hand-drawn (slightly curved, tilted, with varying thickness). Each new
@@ -434,8 +436,10 @@ defaults and ranges are in 3.13.
 **Sessions screen** (main menu → *Sessions*): the list of **closed sessions**, newest first. A row shows the name,
 the date, the location (if any) and a short summary (beer check: "12 × Pilsner Urquell Velký" for the primary entry, with "+ 2 more" when the check has standard entries; standard check: the
 number of entries). Tapping a row opens the **session dialog**, where the user can **edit** the name, the date and
-the location, or **delete** the session (with a confirmation; the check and its entries are deleted with it). The
-contents of a closed session are shown read-only (Q13). The list has a selection mode and a *Clear all* button (3.11).
+the location, or **delete** the session (with a confirmation; the check and its entries are deleted with it). The fields are *Name*, *Date* and *Location*; the date is a
+read-only line edit with the date in the format of the language (2.1) and a touch on it opens the calendar. **Save and Delete are fixed at the bottom of the screen.** Below
+the fields, visually set apart (a card), is the **summary of the check**, read-only (Q13): the list of its entries with their counters (`× 3`; the entries with counter 0 are
+not listed; both check types) and, when it is greater than 0, the **total** of the check (the sum of `price × count`; Q45). The list has a selection mode and a *Clear all* button (3.11).
 
 ### 3.10 Persistence
 
@@ -513,7 +517,7 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
 | Weight | 75 kg | 40 – 400 kg | decimal comma and point |
 | **Height** | 180 cm | 140 – 220 cm | whole number |
 | **Beer grace period** | 10 minutes | 0 – 1000 minutes | whole number (3.16); 0 = one reminder only |
-| **Average beer consumption time** | 30 minutes | 1 – 1000 minutes | whole number; the **default for new beer checks**: a beer check copies it when it is started and keeps its own value (3.14); a change here never changes an existing check; the dialog says so in a hint under the field |
+| **Average beer consumption time** | 30 minutes | 1 – 1000 minutes | whole number; the **default for new beer checks**: a beer check copies it when it is started and keeps its own value (3.14); a change here never changes an existing check |
 | **Sobriety threshold** | 0.3 ‰ | 0 – 1 ‰ | decimal (comma and point); the sober time estimate counts toward it (3.15, 3.19) |
 
 - **A value that does not pass the check when the dialog is confirmed is replaced by its default** (an empty or
@@ -527,34 +531,35 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
 
 ### 3.14 Beer check: entry area, beer history, average consumption time, glass
 
-**Entry area (the top of the beer check screen).** It is reworked so that it looks like an **entry of the standard
-check** (3.3) and has the **same size**, with these differences:
+**Entry area (the top of the beer check screen).** Two rows; the primary entry looks like an **entry of the standard check** (3.3) and has the **same size**, with these differences:
 
-- **Row 1:** the **"−" button**, the name of the beer with its volume and alcohol as secondary text,
-  the **counter** and the "+" button, exactly like `EntryRow`; **without the category icon**. The "−" removes the last
-  beer (and its beer record) after the same confirmation as the long press on the counter (Q12); at counter 0 it is
-  disabled (the beer is chosen once; it is not removed like an entry). The tally area below is as in 3.8 and takes the rest of the screen.
-- **Touching the row** (outside its buttons; it never counts a beer and never starts the gesture of 3.8) **unfolds the list of the standard entries downward; touching it again folds it**
-  (`StandardEntryList`, below). A chevron before the counter shows the state; row and chevron do nothing while the check has no standard entry.
-- **Row 2:** three parts, from left to right:
+- **Row 1 (top):** three parts, from left to right:
   - on the **left the big glass** (a beer mug, a wine glass or a drink glass by the primary category), bigger than the icon of a normal entry, which is **animated** (below);
   - in the **middle the alcohol concentration** in ‰ with its sign, e.g. `0,45 ‰` (3.15);
   - on the **right the sober time estimate** (3.15).
+- **Row 2 (the primary entry):** the **"−" button**, the name of the beer with its volume and alcohol as secondary text,
+  the **counter** and the "+" button, exactly like `EntryRow`; **without the category icon**. The "−" removes the last
+  beer (and its beer record) after the same confirmation as the long press on the counter (Q12); at counter 0 it is
+  disabled (the beer is chosen once; it is not removed like an entry). The tally area below is as in 3.8 and takes the rest of the screen.
+- **Touching the row of the primary entry** (outside its buttons; it never counts a beer and never starts the gesture of 3.8) **unfolds the list of the standard entries directly under it**
+  (`StandardEntryList`, below). There is no arrow button; the row does nothing while the check has no standard entry.
 - In landscape the area is on the left (3.8).
 
 **List of the standard entries** (`StandardEntryList`, `StandardEntryModel`). It lies **over the tally area, directly under the entry area**, has the width of the entry area and shows the **standard entries**
 (all entries except the primary one, in the order of the check) as rows like the standard check (`EntryRow`) with their **"+" and "−" buttons**. A "+" records an addition for that entry (3.14 beer history of
 the entry) and raises the total (3.17) and the alcohol concentration (a standard entry counts as fully consumed, 3.15); a "−" takes the last addition back and **stops at 0**: the list never removes an entry
 (a long press does nothing and "−" is disabled at 0) and never changes the primary entry (both are done in the check editing dialog, below). The list is as high as its rows up to the bottom of the screen
-above the folded beer history, and scrolls when the rows do not fit. It is **not part of the area of the counting gesture** (3.8 rule 4): a swipe in it never counts a beer. **The list and the unfolded beer
+above the folded beer history, and scrolls when the rows do not fit. **A touch anywhere outside the list folds it** (the beer history, the tally, the glass, the buttons of the primary
+entry, the empty screen; the touch is still processed, so a button works); the row of the primary entry outside its buttons is the exception, it unfolds and folds the list itself (Q44). It is **not part of the area of the counting gesture** (3.8 rule 4): a swipe in it never counts a beer. **The list and the unfolded beer
 history are not open together: the one opened last wins.** The list folds by itself when the check has no standard entry left or the session ends. The state (folded / unfolded) is not stored. The accessible
-names are those of `EntryRow`; the chevron is "Show other entries" / "Hide other entries".
+names are those of `EntryRow`; the row of the primary entry is "Show other entries" / "Hide other entries" while the check has standard entries.
 
 **Check editing dialog** (`CheckEditDialog`, `CheckEditor`). **Touching the glass** opens a full-screen page (like the item configuration dialog; the touch counts no beer and never
-starts the gesture of 3.8). It works on a **draft**: nothing changes until the user presses **OK** and confirms the question that lists the changes ("New average beer consumption time: 20 min",
-"Add: …", "Remove: …", "New primary entry: …"; the confirmation dialog of 3.20). *Cancel* and Back discard the draft; OK without any change just closes the page. The dialog contains:
+starts the gesture of 3.8). It works on a **draft**: nothing changes until the user presses **OK**, which applies the draft at once (no question) and closes the page; OK without any change just closes the page.
+*Cancel* and Back (the arrow, the Android button) discard the draft: when the draft has changes they first ask "Discard these changes?" with the list of the changes ("New average beer consumption time:
+20 min", "Add: …", "Remove: …", "New primary entry: …"; the confirmation dialog of 3.20), and leave only when confirmed (Q43); without changes they leave at once. The dialog contains no explanatory texts, only:
 
-- the **average beer consumption time** of the check: the current calculated value in whole minutes (1 – 1000, comma and point accepted); an invalid value blocks OK with a message (the replace-by-default rule of 3.13 is not used here).
+- the **average consumption time** of the check (the field is labelled "Average consumption time (minutes)"): the current calculated value in whole minutes (1 – 1000, comma and point accepted); an invalid value blocks OK with a message (the replace-by-default rule of 3.13 is not used here).
   A value that differs from the shown one is the **override** (below): it becomes the starting value *A₀* of the check and `guest_check.avg_edited_at` is the moment of the confirmation;
 - the **list of entries** (rows like the standard check, without the "+" / "−" buttons, with the counters): the **primary entry is highlighted** (a highlighted row with an accent bar), a **touch on an entry makes it the primary entry**, a
   **long press removes it** after a confirmation; removing the primary entry selects the first entry of the draft, and **the last entry cannot be removed**;
@@ -615,7 +620,7 @@ starting value of the check and the addition records of the primary entry, so it
 
 ### 3.15 Alcohol concentration and sober time estimate
 
-Both are shown in the second row of the entry area (3.14) and computed from the **formula of the author** (`Docs/3.0_Pivnicek_phase_3.txt`,
+Both are shown in the first row of the entry area (3.14) and computed from the **formula of the author** (`Docs/3.0_Pivnicek_phase_3.txt`,
 "Formula to calculate Alcohol concentration and Sober time estimate"), implemented as the C++ class `AlcoholCalculator`:
 
 ```
@@ -791,7 +796,7 @@ Source: `Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt`. The decisions that i
 ### 3.20 Confirmation dialogs
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt` (Q42, `MD files/DECISIONS_RESOLVED.md`). Every question the application asks before something is removed or closed
-(an entry or the last beer taken back, an item, a session, selected sessions or locations, *Clear all* of both lists, *New session*) is one shared component,
+(an entry or the last beer taken back, an item, a session, selected sessions or locations, *Clear all* of both lists, *New session*, the changes of the check editing dialog thrown away) is one shared component,
 `ConfirmDialog`:
 
 - the buttons are always **OK / Cancel** (Czech **OK / Storno**); the title and the message say what happens ("Delete all sessions", "Close session",

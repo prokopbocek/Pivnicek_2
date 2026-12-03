@@ -94,11 +94,37 @@ Page {
             width: parent.width - 32
             spacing: 8
 
-            // Category
+            // Category: chosen for a new item; the category of an existing item cannot be changed, it is only shown
             CategoryBar {
+                id: categoryBar
+
+                visible: root.isNew
                 category: root.category
                 Layout.fillWidth: true
                 onSelected: value => root.selectCategory(value)
+            }
+            RowLayout {
+                visible: !root.isNew
+                spacing: 12
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Accessible.role: Accessible.StaticText
+                Accessible.name: qsTr("Category: %1").arg(categoryBar.labelFor(root.category))
+
+                Image {
+                    source: Icons.forCategory(root.category)
+                    sourceSize.width: 32
+                    sourceSize.height: 32
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
+                    Accessible.ignored: true
+                }
+                Label {
+                    text: categoryBar.labelFor(root.category)
+                    font.pixelSize: 16
+                    Layout.fillWidth: true
+                    Accessible.ignored: true
+                }
             }
 
             TextField {

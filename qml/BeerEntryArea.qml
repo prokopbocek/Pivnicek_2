@@ -8,9 +8,10 @@ import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
 
-// The entry area at the top of the beer check screen (SPEC.MD 3.14). Row 1 looks and measures like an EntryRow of the
-// standard check without the category icon: [-] name (volume, alcohol) counter [+]. Row 2 has the animated glass on the
-// left, then the alcohol concentration and the sober time estimate (3.15, 3.17 point 6).
+// The entry area at the top of the beer check screen (SPEC.MD 3.14). Row 1 has the animated glass on the left, then the
+// alcohol concentration and the sober time estimate (3.15, 3.17 point 6). Row 2, the last one, is the primary entry: it looks and
+// measures like an EntryRow of the standard check without the category icon: [-] name (volume, alcohol) counter [+]; the list
+// of the standard entries unfolds right under it.
 ColumnLayout {
     id: root
 
@@ -35,104 +36,20 @@ ColumnLayout {
             || glass.contains(glass.mapFromItem(root, point))
     }
 
+    // Whether the point (in the coordinates of this item) is on the row of the primary entry outside its buttons: a touch there
+    // unfolds or folds the list of the standard entries
+    function isOnEntryToggle(point: point): bool {
+        const local = entry.mapFromItem(root, point)
+        return entry.contains(local)
+            && !minusButton.contains(minusButton.mapFromItem(root, point))
+            && !plusButton.contains(plusButton.mapFromItem(root, point))
+            && !counter.contains(counter.mapFromItem(root, point))
+    }
+
     // The unfolded list is only worth showing when there is a standard entry
     readonly property bool hasStandardEntries: root.sessionController.standardEntries.count > 0
 
     spacing: 0
-
-    // Same metrics as EntryRow; a touch on the row (outside its buttons) unfolds or folds the standard entries
-    ItemDelegate {
-        id: entry
-
-        leftPadding: 8
-        rightPadding: 8
-        focusPolicy: Qt.NoFocus
-        Layout.fillWidth: true
-        Layout.fillHeight: false
-        onClicked: {
-            if (root.hasStandardEntries)
-                root.entriesToggleRequested()
-        }
-        contentItem: RowLayout {
-            spacing: 8
-
-            RoundButton {
-                id: minusButton
-
-                display: AbstractButton.IconOnly
-                enabled: root.sessionController.beerCount > 0
-                Layout.preferredWidth: Style.touchTarget
-                Layout.preferredHeight: Style.touchTarget
-                icon.source: Icons.minus
-                Accessible.name: qsTr("Remove last beer")
-                onClicked: root.decrementRequested()
-            }
-
-            ItemSummary {
-                showIcon: false
-                category: ItemCategory.Beer
-                name: root.sessionController.beerName
-                volumeMl: root.sessionController.beerVolumeMl
-                alcohol: root.sessionController.beerAlcohol
-                Layout.fillWidth: true
-            }
-
-            // Shows that the standard entries can be unfolded; a touch on it is a touch on the row
-            ToolButton {
-                visible: root.hasStandardEntries
-                focusPolicy: Qt.NoFocus
-                display: AbstractButton.IconOnly
-                Layout.preferredWidth: 36
-                Layout.preferredHeight: Style.touchTarget
-                icon.source: root.entriesUnfolded ? Icons.collapse : Icons.expand
-                Accessible.name: root.entriesUnfolded ? qsTr("Hide other entries") : qsTr("Show other entries")
-                onClicked: root.entriesToggleRequested()
-            }
-
-            Label {
-                id: counter
-
-                text: root.sessionController.beerCount
-                font.pixelSize: 24
-                font.bold: true
-                horizontalAlignment: Text.AlignHCenter
-                Layout.minimumWidth: 40
-                Accessible.ignored: true // the tally sheet below says it (once)
-
-                // Takes the last beer back (after a confirmation)
-                TapHandler {
-                    onLongPressed: {
-                        if (root.sessionController.beerCount > 0) {
-                            Haptics.longPress()
-                            root.decrementRequested()
-                        }
-                    }
-                }
-            }
-
-            RoundButton {
-                id: plusButton
-
-                display: AbstractButton.IconOnly
-                Layout.preferredWidth: Style.touchTarget
-                Layout.preferredHeight: Style.touchTarget
-                icon.source: Icons.plus
-                Accessible.name: qsTr("Add a beer")
-                onClicked: {
-                    Haptics.confirm()
-                    root.incrementRequested()
-                }
-            }
-        }
-
-        // Separator
-        Rectangle {
-            anchors.bottom: parent.bottom
-            width: parent.width
-            height: 1
-            color: Qt.alpha(entry.Material.foreground, 0.12)
-        }
-    }
 
     RowLayout {
         spacing: 8
@@ -299,6 +216,91 @@ ColumnLayout {
                     soberTime.now = Date.now()
                 }
             }
+        }
+    }
+
+    // Same metrics as EntryRow; a touch on the row (outside its buttons) unfolds the standard entries; the list folds again when
+    // anything outside it is touched (the owner folds it, SPEC.MD 3.14)
+    ItemDelegate {
+        id: entry
+
+        Accessible.name: root.hasStandardEntries
+            ? (root.entriesUnfolded ? qsTr("Hide other entries") : qsTr("Show other entries")) : ""
+        leftPadding: 8
+        rightPadding: 8
+        focusPolicy: Qt.NoFocus
+        Layout.fillWidth: true
+        Layout.fillHeight: false
+        onClicked: {
+            if (root.hasStandardEntries)
+                root.entriesToggleRequested()
+        }
+        contentItem: RowLayout {
+            spacing: 8
+
+            RoundButton {
+                id: minusButton
+
+                display: AbstractButton.IconOnly
+                enabled: root.sessionController.beerCount > 0
+                Layout.preferredWidth: Style.touchTarget
+                Layout.preferredHeight: Style.touchTarget
+                icon.source: Icons.minus
+                Accessible.name: qsTr("Remove last beer")
+                onClicked: root.decrementRequested()
+            }
+
+            ItemSummary {
+                showIcon: false
+                category: ItemCategory.Beer
+                name: root.sessionController.beerName
+                volumeMl: root.sessionController.beerVolumeMl
+                alcohol: root.sessionController.beerAlcohol
+                Layout.fillWidth: true
+            }
+
+            Label {
+                id: counter
+
+                text: root.sessionController.beerCount
+                font.pixelSize: 24
+                font.bold: true
+                horizontalAlignment: Text.AlignHCenter
+                Layout.minimumWidth: 40
+                Accessible.ignored: true // the tally sheet below says it (once)
+
+                // Takes the last beer back (after a confirmation)
+                TapHandler {
+                    onLongPressed: {
+                        if (root.sessionController.beerCount > 0) {
+                            Haptics.longPress()
+                            root.decrementRequested()
+                        }
+                    }
+                }
+            }
+
+            RoundButton {
+                id: plusButton
+
+                display: AbstractButton.IconOnly
+                Layout.preferredWidth: Style.touchTarget
+                Layout.preferredHeight: Style.touchTarget
+                icon.source: Icons.plus
+                Accessible.name: qsTr("Add a beer")
+                onClicked: {
+                    Haptics.confirm()
+                    root.incrementRequested()
+                }
+            }
+        }
+
+        // Separator
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Qt.alpha(entry.Material.foreground, 0.12)
         }
     }
 

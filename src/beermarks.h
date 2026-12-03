@@ -42,8 +42,12 @@ public:
     // The mark (set * shapeCount + shape) with the given index of an entry of the category with the given seed
     Q_INVOKABLE static int mark(int category, qint64 seed, int index);
     // The marks of a check: for every entry (its category, its id as the seed and its counter, in the order of the entries) as many
-    // marks as its counter says, one entry after the other
-    static QList<int> marks(const QList<int> &categories, const QList<qint64> &seeds, const QList<int> &counts);
+    // marks as its counter says. The marks are ordered by the time of their addition over the whole check: the times of an
+    // entry are the addition records of the entry, oldest first, and the n-th mark of the entry belongs to the n-th record. A
+    // mark without a record (an entry of an older version, or no times at all) comes before the marks that have one; marks of
+    // the same time stay in the order of the entries.
+    static QList<int> marks(const QList<int> &categories, const QList<qint64> &seeds, const QList<int> &counts,
+                            const QList<QList<qint64>> &times = {});
     // The picture (a qrc URL) of a mark and the ratio of its width to its height (the bars are narrow, the V and the man wider)
     Q_INVOKABLE static QString source(int mark);
     Q_INVOKABLE static double aspect(int mark);

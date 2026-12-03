@@ -6,7 +6,7 @@
 # Pivníček 2.0 – Milestones archive
 
 > **History only – not needed for everyday work.** The detailed description and the *Implementation Notes* of the finished
-> milestones 0–35i, kept as the technical diary of the project. The text uses the names and the behaviour of its time
+> milestones 0–35m, kept as the technical diary of the project. The text uses the names and the behaviour of its time
 > ("Menu Configuration", "Clear Check", "−" stops at 0, Czech as the default language…); the **current** behaviour is only in
 > `SPEC.MD`. Section numbers (3.x) refer to `SPEC.MD`; question numbers (Q1–Q35) to the decisions of that time (the ones that
 > still hold are in `MD files/DECISIONS_RESOLVED.md`, the superseded ones are in the git history of the old `SPEC.MD`).
@@ -1426,3 +1426,24 @@ The biggest change of the data model; **the user interface stays as it is** (one
 - **QML:** new `qml/StandardEntryList.qml` (the list over the tally, `EntryRow` delegates), `qml/BeerEntryArea.qml` (the row toggles the list, chevron, the whole row is out of the gesture area), `qml/BeerCheckView.qml` (the list under the entry area, mutual exclusion with the beer history, folds by itself), `qml/EntryRow.qml` (`removable`: no long-press removal and "−" disabled at 0).
 - **`CMakeLists.txt`:** `standardentrymodel.*` in the core sources, `StandardEntryList.qml` in the QML module; `tests/CMakeLists.txt`: `tst_standardentrymodel`. New `QML_ELEMENT` type: `StandardEntryModel`. No schema change.
 - **Tests / verified:** `tst_standardentrymodel` (5 cases: the list without the primary entry, "+" / "−" with records and stop at 0, total and alcohol follow, a new primary entry swaps the rows, the list is empty after the session ends); desktop tests 22/22, `all_qmllint` without new warnings (baseline 28); on the x86_64 emulator the list unfolded and folded, "+" raised the concentration and the tally, and unfolding the beer history folded the list. *Not checked:* an `arm64-v8a` build, the Czech texts and landscape on the emulator, TalkBack.
+
+#### Milestone 35m – Phase 4 UI reduction
+
+Source: `Docs/4.1_pivnicek_phase_4_UI_reduction.txt`; the interpretations are Q43–Q47 (`MD files/DECISIONS.md`).
+
+- **Less text:** the small explanatory texts of the check editing dialog ("Only the beers added…", "Touch an entry to make it the primary one…") and of the guest dialog ("The default for new beer checks…") and the heading *Check* of
+  the session dialog are removed; "Average beer consumption time" becomes **"Average consumption time"** in the check editing dialog.
+- **Check editing dialog:** *OK* applies the draft at once (no list of changes); *Back* (the arrow, the Android button) and *Cancel* with changes ask **"Discard these changes?"** (with the list) and leave only when confirmed (Q43).
+- **Beer check screen:** the **glass row is above the primary entry**, so the list of the standard entries unfolds directly under the entry; the chevron is gone: touching the row unfolds the list, **a touch anywhere outside the list folds it** (Q44).
+- **Session dialog:** the date is a read-only line edit in the date format of the language (2.1) that opens the calendar on a touch; Save / Delete are fixed at the bottom; the summary is a separate card with the non-editable list of the
+  entries with a counter > 0 (both check types) and the total when it is > 0 (Q45).
+- **Bugs:** the category of an existing item cannot be changed in the item configuration dialog (Q46); the tally marks are ordered **by the time of their addition over the whole check**, not entry by entry (Q47).
+- Tests: `tst_beermarks` (the order by time), `tst_session` (the tally), `tst_sessionmodel` (the summary of both check types, the total).
+
+**Acceptance:** every point of the author's document works on the emulator; the unit tests pass and `qmllint` reports nothing new.
+
+*Implementation Notes:*
+- **Files (C++):** `src/beermarks.{h,cpp}` (`marks()` takes the addition times of every entry and orders the marks by time; a mark without a record comes first), `src/sessioncontroller.cpp` (`updateEntries()` passes the record times), `src/sessionmodel.{h,cpp}` (`entries()` for both check types without the entries with counter 0, new `total()`).
+- **Files (QML):** `qml/CheckEditDialog.qml` (`handleBack()`, the discard confirmation), `qml/Main.qml` (`goBack()` asks the page first), `qml/BeerEntryArea.qml` (row order, no chevron, `isOnEntryToggle()`), `qml/BeerCheckView.qml` (the fold on a touch outside), `qml/GuestDialog.qml`, `qml/ItemConfigurationDialog.qml`, `qml/SessionDialog.qml` (reworked).
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types. Translations: the Czech and English `.ts` files (7 new texts, 9 obsolete ones removed).
+- **Tests / verified:** 22 of 22 desktop tests pass; `qmllint` adds two warnings of the accepted `Main.qml` kind (a property of the page in `StackView.currentItem`); checked on the x86_64 emulator.

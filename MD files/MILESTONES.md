@@ -42,7 +42,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 17 | Sessions screen (closed sessions) | [x] done |
 | 18 | Beer check | [x] done |
 | 19 | Phase 2 polish and verification | [x] done |
-| 20 | *(moved: it is the last milestone, 36)* | – |
+| 20 | *(moved: it is the optional release milestone, 36)* | – |
 | 21 | Empty sessions, item order, haptic feedback of the drawn beer | [x] done |
 | 22 | Selection mode and *Clear all* in the Sessions screen | [x] done |
 | 23 | Locations | [x] done |
@@ -71,33 +71,45 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35j | Glass animations by the primary category (drink glass, wine glass) | [x] done |
 | 35k | Tally marks of wine and drinks; the tally of all entries | [x] done |
 | 35l | Unfoldable list of entries under the primary entry | [x] done |
-| 35m | Phase 4 polish and verification | [ ] open |
-| 36 | Release for real phones (arm64-v8a) | [ ] open |
+| 35m | Phase 4 UI reduction | [x] done |
+| 35n | Phase 4 polish and verification | [ ] open |
+
+The release (milestone 36) is **optional**: for now the application is only released for internal testing. It is described in the section
+*Optional milestones* below.
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35l are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35n; 35c–35m are done)
 
-Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
-milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
-milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
+Sources: `Docs/4.0_pivnicek_phase_4_drinks.txt` (35c–35l, 35n) and `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` (35m). The questions that interpret the first one, **Q36–Q42** in
+`MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the milestones below implement them as written (a later change of a decision changes the milestone).
+The interpretations made in 35m (**Q43–Q47**) wait for the author's answer in `MD files/DECISIONS.md`. The milestones are numbered 35c–35n so that the (optional) release
+stays milestone 36. Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
 
-#### Milestone 35m – Phase 4 polish and verification
+#### Milestone 35n – Phase 4 polish and verification
 
-- Check every point of `Docs/4.0_pivnicek_phase_4_drinks.txt` on the emulator (both ABIs build; all unit tests pass; `qmllint` clean) and fix what does not match.
+- Check every point of `Docs/4.0_pivnicek_phase_4_drinks.txt` and `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` on the emulator (both ABIs build; all unit tests pass; `qmllint` clean) and fix what does not match.
 - **Upgrade test:** install the milestone 35b package, create data (a beer check with beers, records and a price; a standard check; the guest with a changed average), install this build over it: nothing is
   lost; the check has its own average; the two wine items exist once; the beer check is one primary entry with its history; reminders still work.
 - Life cycle: kill the process in every state (the check editing dialog open, the entry list unfolded, reminders pending); the change of the language and the theme at run time on every new or changed screen.
-- Review of all translations of Phase 4 (Czech proof-reading), the update of `Docs/ACCEPTANCE.MD` for 35c–35l, the final rewrite of `SPEC.MD` (no leftover of the old text: "one beer only", the `beer_record` table, the guest-level average), and the
+- Review of all translations of Phase 4 (Czech proof-reading), the update of `Docs/ACCEPTANCE.MD` for 35c–35m, the final rewrite of `SPEC.MD` (no leftover of the old text: "one beer only", the `beer_record` table, the guest-level average), and the
   and the check that the "Section" column of Q36–Q42 in `DECISIONS_RESOLVED.md` points to the new `SPEC.MD` sections instead of the milestone numbers.
 
-**Acceptance:** all points of the author's Phase 4 document are verified; `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe exactly the behaviour of the code.
+**Acceptance:** all points of the author's Phase 4 documents are verified; `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe exactly the behaviour of the code.
+
+## Optional milestones
+
+Milestones that are not needed for the current goal, the **internal testing** of the application. They are implemented only when the author asks for them.
+
+| # | Milestone | Status |
+|---|-----------|--------|
+| 36 | Release for real phones (arm64-v8a) | [ ] open (optional) |
 
 ### Milestone 36 – Release for real phones (arm64-v8a)
 
-The last milestone: the publication of the application. The release contains the whole functional specification (`SPEC.MD`, section 3), including Phase 4 (35c–35m must be done first;
+The publication of the application (not needed for internal testing). The release contains the whole functional specification (`SPEC.MD`, section 3), including Phase 4 (35c–35n must be done first;
 the real-phone test of milestone 36 also covers the new glasses, the marks of wine and drinks and the check editing dialog).
 
 - `Android arm64-v8a` Release build signed with a release keystore stored **outside** the repository; APK for
@@ -129,5 +141,5 @@ only attached device is the x86_64 emulator). The milestone stays open until the
 
 ## Future tasks
 
-No further milestone is planned. A new requirement of the author becomes a new milestone here (below 36 in the table, or before it when it has to be
-released with it); its source document goes to `Docs/` and its merged behaviour to `SPEC.MD`.
+No further milestone is planned. A new requirement of the author becomes a new milestone here (in the table above, before the optional milestones); its source document goes
+to `Docs/` and its merged behaviour to `SPEC.MD`.

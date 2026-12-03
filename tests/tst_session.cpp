@@ -2107,16 +2107,19 @@ private slots:
         QCOMPARE(controller.tallyMarks(), (QList<int>{BeerMarks::mark(ItemCategory::Beer, primary, 0),
                                                       BeerMarks::mark(ItemCategory::Beer, primary, 1)}));
 
-        // a wine entry is added through the model: its marks follow those of the primary entry
+        // a wine entry is added through the model: its mark follows those of the primary entry (it is the newest)
+        QTest::qWait(5); // the marks are ordered by the time of their addition (milliseconds)
         QVERIFY(model.addMenuItem(wineId));
         const QList<int> marks = controller.tallyMarks();
         QCOMPARE(marks.size(), 3);
         QCOMPARE(marks.at(2) / BeerMarks::kShapeCount, BeerMarks::kVees);
-        // the "+" of the check screen adds a mark of the primary entry; the marks of the wine do not change
+        // the "+" of the check screen adds a mark of the primary entry, which is newer than the wine: it is the last one,
+        // and the marks that were there do not change
+        QTest::qWait(5);
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.tallyMarks().size(), 4);
-        QCOMPARE(controller.tallyMarks().first(2), marks.first(2));
-        QCOMPARE(controller.tallyMarks().last(), marks.last());
+        QCOMPARE(controller.tallyMarks().first(3), marks);
+        QCOMPARE(controller.tallyMarks().last(), BeerMarks::mark(ItemCategory::Beer, primary, 2));
         QVERIFY(controller.removeLastBeer());
         QCOMPARE(controller.tallyMarks(), marks);
     }
