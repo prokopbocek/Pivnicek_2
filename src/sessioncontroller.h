@@ -7,6 +7,7 @@
 #include "guest.h"
 #include "guestcheck.h"
 #include "session.h"
+#include "standardentrymodel.h"
 
 #include <QObject>
 #include <QString>
@@ -68,6 +69,8 @@ class SessionController : public QObject
     Q_PROPERTY(QList<int> tallyMarks READ tallyMarks NOTIFY changed FINAL)
     // The addition records of the primary entry of the current check, newest first (3.14)
     Q_PROPERTY(BeerHistoryModel *beerHistory READ beerHistory CONSTANT FINAL)
+    // The entries of the current beer check except the primary one: the list that unfolds under the primary entry (3.14)
+    Q_PROPERTY(StandardEntryModel *standardEntries READ standardEntries CONSTANT FINAL)
     // The time of the last record of the primary entry in milliseconds since the epoch, -1 when there is none (a Phase 2 check has none)
     Q_PROPERTY(qint64 lastBeerAt READ lastBeerAt NOTIFY changed FINAL)
     // The current average beer consumption time of the guest in minutes, calculated from the guest and the beer records
@@ -104,6 +107,7 @@ public:
     double beerTotal() const { return hasBeerTotal() ? m_beerTotal : 0.0; }
     QList<int> tallyMarks() const { return m_tallyMarks; }
     BeerHistoryModel *beerHistory() const { return m_beerHistory; }
+    StandardEntryModel *standardEntries() const { return m_standardEntryModel; }
     qint64 lastBeerAt() const;
     double averageBeerMinutes() const { return m_averageBeerMinutes; }
     double alcoholPromile() const { return m_alcoholPromile; }
@@ -187,6 +191,7 @@ private:
     std::optional<Session> m_session;
     std::optional<GuestCheck> m_check;
     BeerHistoryModel *m_beerHistory;
+    StandardEntryModel *m_standardEntryModel;
     double m_averageBeerMinutes = Guest::defaultAvgBeerMinutes;
     double m_beerTotal = 0;
     QList<int> m_tallyMarks;

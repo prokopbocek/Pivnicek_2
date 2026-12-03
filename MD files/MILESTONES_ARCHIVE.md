@@ -1408,3 +1408,21 @@ The biggest change of the data model; **the user interface stays as it is** (one
 - **New resources:** `resources/marks/wine1..5.svg` (letters V) and `drink1..5.svg` (little men), own artwork, 40 × 100 viewBox, ink colour; `CMakeLists.txt` lists the three sets in `PIVNICEK_MARK_FILES`; no new `QML_ELEMENT` types; no schema change.
 - **Tests / verified:** `tst_beermarks` (sets, five shapes in each set, the files exist, marks of a whole check, a mark keeps its picture when another entry changes), `tst_session` (the tally of a beer check with a wine entry, a standard check has none); desktop tests 21/21, `all_qmllint` without new warnings, the x86_64 Debug package builds, installs and starts on the emulator; the 15 drawings were rendered side by side and checked by eye. *Not checked:* a mixed tally on the emulator screen (the layout with many marks of the three sets), an `arm64-v8a` build, the Czech texts on the emulator.
 - **Decisions in the implementation:** the marks of a beer check made before this milestone may have another shape sequence than before (the seed is the entry, no longer the check); the gesture, the "+" button and the long press still work on the primary entry only.
+
+#### Milestone 35l – Unfoldable list of entries under the primary entry
+
+- **Touching the primary entry** (row 1 of the entry area, 3.14) **unfolds a list of the entries downward; touching it again folds it** (Q41). The list shows the **standard entries** (the primary entry is the row above) with their
+  **"+" and "−" buttons**; it **does not allow changing or removing the primary entry**, and it does not allow removing any entry either (that is done in the editing dialog, 35i): "−" stops at 0.
+- A "+" on a standard entry records an addition for that entry (35g) and raises the total (35h) and the alcohol concentration (standard entries count as fully consumed); the primary entry keeps its own "+" / "−"
+  in row 1. The unfolded list lies over the tally area, is **not part of the gesture area** (3.8 rule 4: swipes in it never count a beer) and scrolls when it does not fit; the beer history (3.14) is
+  folded while the list is unfolded, or the two do not overlap on a small screen (the one opened last wins).
+- The state (folded / unfolded) is not stored. Haptics, accessibility names and TalkBack actions as for `EntryRow`.
+- Tests: the counters of the standard entries (`tst_checkmodel` / `tst_session`); the unfold state is plain QML.
+
+**Acceptance:** the list folds and unfolds, the buttons change the counters, the total and the alcohol concentration follow, and the primary entry cannot be changed or removed there.
+
+*Implementation Notes:*
+- **Files:** new `src/standardentrymodel.{h,cpp}` (`StandardEntryModel`, `QML_ELEMENT` / `QML_UNCREATABLE`: a proxy of `CheckModel` without the primary entry; `increment()` / `decrement()` map to the check model, "−" stops at 0), `src/sessioncontroller.{h,cpp}` (the `standardEntries` property; the model follows `primaryEntryId()` at every `changed()`), `tests/tst_standardentrymodel.cpp`, `translations/pivnicek_{cs,en}.ts` (3 texts).
+- **QML:** new `qml/StandardEntryList.qml` (the list over the tally, `EntryRow` delegates), `qml/BeerEntryArea.qml` (the row toggles the list, chevron, the whole row is out of the gesture area), `qml/BeerCheckView.qml` (the list under the entry area, mutual exclusion with the beer history, folds by itself), `qml/EntryRow.qml` (`removable`: no long-press removal and "−" disabled at 0).
+- **`CMakeLists.txt`:** `standardentrymodel.*` in the core sources, `StandardEntryList.qml` in the QML module; `tests/CMakeLists.txt`: `tst_standardentrymodel`. New `QML_ELEMENT` type: `StandardEntryModel`. No schema change.
+- **Tests / verified:** `tst_standardentrymodel` (5 cases: the list without the primary entry, "+" / "−" with records and stop at 0, total and alcohol follow, a new primary entry swaps the rows, the list is empty after the session ends); desktop tests 22/22, `all_qmllint` without new warnings (baseline 28); on the x86_64 emulator the list unfolded and folded, "+" raised the concentration and the tally, and unfolding the beer history folded the list. *Not checked:* an `arm64-v8a` build, the Czech texts and landscape on the emulator, TalkBack.

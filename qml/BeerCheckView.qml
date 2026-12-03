@@ -29,10 +29,15 @@ Item {
         root.sessionController.addBeer()
     }
 
-    // Whether the point (in the coordinates of this item) is on a button of the entry area or in the beer history; a
-    // touch there is never the counting gesture (3.8 rule 4, 3.14)
+    // Whether the list of the standard entries under the primary entry is unfolded (not stored, SPEC.MD 3.14). It and the
+    // unfolded beer history are not shown together: the one opened last wins.
+    property bool entriesUnfolded: false
+
+    // Whether the point (in the coordinates of this item) is on a button of the entry area, in the unfolded list of the
+    // standard entries or in the beer history; a touch there is never the counting gesture (3.8 rule 4, 3.14)
     function isOnButton(point: point): bool {
         return entryArea.isOnButton(entryArea.mapFromItem(root, point))
+            || (entryList.visible && entryList.contains(entryList.mapFromItem(root, point)))
             || beerHistory.contains(beerHistory.mapFromItem(root, point))
             || (beerTotal.visible && beerTotal.contains(beerTotal.mapFromItem(root, point)))
     }
@@ -61,8 +66,10 @@ Item {
                 id: entryArea
 
                 sessionController: root.sessionController
+                entriesUnfolded: root.entriesUnfolded
                 Layout.fillWidth: true
                 Layout.fillHeight: false
+                onEntriesToggleRequested: root.entriesUnfolded = !root.entriesUnfolded
                 onIncrementRequested: root.countBeer()
                 onDecrementRequested: undoDialog.open()
                 onEditRequested: root.editRequested()
@@ -90,6 +97,52 @@ Item {
                 text: root.sessionController.hasBeerTotal && NumberFormat.revision >= 0
                       ? NumberFormat.number(root.sessionController.beerTotal, 2) : ""
             }
+        }
+    }
+
+    // The standard entries under the entry area (the primary entry, its glass and the values); unfolded it covers the tally.
+    // Its place is that of the entry area in the layout above: the same left edge and width, below it.
+    StandardEntryList {
+        id: entryList
+
+        x: 16 + SafeArea.margins.left
+        y: 8 + entryArea.height
+        width: entryArea.width
+        entries: root.sessionController.standardEntries
+        unfolded: root.entriesUnfolded
+        maximumHeight: Math.max(0, root.height - entryList.y - 16 - beerHistory.rowHeight)
+    }
+
+    onEntriesUnfoldedChanged: {
+        if (root.entriesUnfolded)
+            beerHistory.fold()
+    }
+
+    Connections {
+        target: beerHistory
+
+        function onUnfoldedChanged() {
+            if (beerHistory.unfolded)
+                root.entriesUnfolded = false
+        }
+    }
+
+    // Nothing to show: no standard entry left (the editing dialog removed them), or another check
+    Connections {
+        target: root.sessionController.standardEntries
+
+        function onCountChanged() {
+            if (root.sessionController.standardEntries.count === 0)
+                root.entriesUnfolded = false
+        }
+    }
+
+    Connections {
+        target: root.sessionController
+
+        function onChanged() {
+            if (!root.sessionController.beerCheck)
+                root.entriesUnfolded = false
         }
     }
 

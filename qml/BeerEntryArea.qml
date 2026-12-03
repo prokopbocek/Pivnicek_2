@@ -15,6 +15,8 @@ ColumnLayout {
     id: root
 
     required property SessionController sessionController
+    // Whether the list of the standard entries under the primary entry is unfolded (owned by the check view, not stored)
+    property bool entriesUnfolded: false
 
     // "+" was pressed (the beer is counted by the owner)
     signal incrementRequested()
@@ -22,19 +24,23 @@ ColumnLayout {
     signal decrementRequested()
     // The glass was touched (the owner opens the check editing dialog, SPEC.MD 3.14)
     signal editRequested()
+    // The primary entry was touched (the owner unfolds or folds the list of the standard entries, SPEC.MD 3.14)
+    signal entriesToggleRequested()
 
     // Whether the point (in the coordinates of this item) is on one of the buttons; a touch there is never the counting
     // gesture (3.8 rule 4)
     function isOnButton(point: point): bool {
-        return minusButton.contains(minusButton.mapFromItem(root, point))
-            || plusButton.contains(plusButton.mapFromItem(root, point))
+        return entry.contains(entry.mapFromItem(root, point))
             || soberTime.contains(soberTime.mapFromItem(root, point))
             || glass.contains(glass.mapFromItem(root, point))
     }
 
+    // The unfolded list is only worth showing when there is a standard entry
+    readonly property bool hasStandardEntries: root.sessionController.standardEntries.count > 0
+
     spacing: 0
 
-    // Same metrics as EntryRow
+    // Same metrics as EntryRow; a touch on the row (outside its buttons) unfolds or folds the standard entries
     ItemDelegate {
         id: entry
 
@@ -43,7 +49,10 @@ ColumnLayout {
         focusPolicy: Qt.NoFocus
         Layout.fillWidth: true
         Layout.fillHeight: false
-
+        onClicked: {
+            if (root.hasStandardEntries)
+                root.entriesToggleRequested()
+        }
         contentItem: RowLayout {
             spacing: 8
 
@@ -66,6 +75,18 @@ ColumnLayout {
                 volumeMl: root.sessionController.beerVolumeMl
                 alcohol: root.sessionController.beerAlcohol
                 Layout.fillWidth: true
+            }
+
+            // Shows that the standard entries can be unfolded; a touch on it is a touch on the row
+            ToolButton {
+                visible: root.hasStandardEntries
+                focusPolicy: Qt.NoFocus
+                display: AbstractButton.IconOnly
+                Layout.preferredWidth: 36
+                Layout.preferredHeight: Style.touchTarget
+                icon.source: root.entriesUnfolded ? Icons.collapse : Icons.expand
+                Accessible.name: root.entriesUnfolded ? qsTr("Hide other entries") : qsTr("Show other entries")
+                onClicked: root.entriesToggleRequested()
             }
 
             Label {

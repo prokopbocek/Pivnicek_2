@@ -120,7 +120,7 @@
 <context>
     <name>BeerCheckView</name>
     <message numerus="yes">
-        <location filename="../qml/BeerCheckView.qml" line="77"/>
+        <location filename="../qml/BeerCheckView.qml" line="84"/>
         <source>%n mark(s)</source>
         <translation>
             <numerusform>%n mark</numerusform>
@@ -128,12 +128,12 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="237"/>
+        <location filename="../qml/BeerCheckView.qml" line="290"/>
         <source>Remove last beer</source>
         <translation>Remove last beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerCheckView.qml" line="238"/>
+        <location filename="../qml/BeerCheckView.qml" line="291"/>
         <source>Do you want to take the last beer back from the counter?</source>
         <translation>Do you want to take the last beer back from the counter?</translation>
     </message>
@@ -141,49 +141,59 @@
 <context>
     <name>BeerEntryArea</name>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="58"/>
+        <location filename="../qml/BeerEntryArea.qml" line="67"/>
         <source>Remove last beer</source>
         <translation>Remove last beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="99"/>
+        <location filename="../qml/BeerEntryArea.qml" line="88"/>
+        <source>Hide other entries</source>
+        <translation>Hide other entries</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="88"/>
+        <source>Show other entries</source>
+        <translation>Show other entries</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="120"/>
         <source>Add a beer</source>
         <translation>Add a beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="153"/>
+        <location filename="../qml/BeerEntryArea.qml" line="174"/>
         <source>Alcohol concentration: %1 per mille</source>
         <translation>Alcohol concentration: %1 per mille</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="157"/>
+        <location filename="../qml/BeerEntryArea.qml" line="178"/>
         <source>Alcohol</source>
         <translation>Alcohol</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="203"/>
+        <location filename="../qml/BeerEntryArea.qml" line="224"/>
         <source>Sober</source>
         <translation>Sober</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="221"/>
+        <location filename="../qml/BeerEntryArea.qml" line="242"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Sober time estimate, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="221"/>
-        <location filename="../qml/BeerEntryArea.qml" line="237"/>
+        <location filename="../qml/BeerEntryArea.qml" line="242"/>
+        <location filename="../qml/BeerEntryArea.qml" line="258"/>
         <source>Sober in</source>
         <translation>Sober in</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="222"/>
+        <location filename="../qml/BeerEntryArea.qml" line="243"/>
         <source>Sober time estimate: %1</source>
         <translation>Sober time estimate: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="221"/>
-        <location filename="../qml/BeerEntryArea.qml" line="237"/>
+        <location filename="../qml/BeerEntryArea.qml" line="242"/>
+        <location filename="../qml/BeerEntryArea.qml" line="258"/>
         <source>Sober at</source>
         <translation>Sober at</translation>
     </message>
@@ -401,17 +411,17 @@
 <context>
     <name>EntryRow</name>
     <message>
-        <location filename="../qml/EntryRow.qml" line="35"/>
+        <location filename="../qml/EntryRow.qml" line="38"/>
         <source>Primary entry</source>
         <translation>Primary entry</translation>
     </message>
     <message>
-        <location filename="../qml/EntryRow.qml" line="51"/>
+        <location filename="../qml/EntryRow.qml" line="57"/>
         <source>Decrease</source>
         <translation>Decrease</translation>
     </message>
     <message>
-        <location filename="../qml/EntryRow.qml" line="77"/>
+        <location filename="../qml/EntryRow.qml" line="83"/>
         <source>Increase</source>
         <translation>Increase</translation>
     </message>
@@ -1125,6 +1135,14 @@ The sessions that used them are not changed.</numerusform>
         <location filename="../qml/SettingsScreen.qml" line="142"/>
         <source>Notifications</source>
         <translation>Notifications</translation>
+    </message>
+</context>
+<context>
+    <name>StandardEntryList</name>
+    <message>
+        <location filename="../qml/StandardEntryList.qml" line="56"/>
+        <source>Other entries</source>
+        <translation>Other entries</translation>
     </message>
 </context>
 </TS>

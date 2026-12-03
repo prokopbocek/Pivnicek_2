@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestones 35l–35m, the release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestone 35m, the release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions that wait for the author's answer (none at the moment). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35k: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35l: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -407,7 +407,7 @@ entry of the check the new primary entry**; the last entry of a beer check canno
    from top to bottom**, which imitates drawing a bar with a pen on a paper check. Nothing is drawn while the finger
    moves. The gesture is accepted when the finger is lifted and all of these hold (Q12): the finger
    moved downwards by at least about 1.5 cm; the direction is within ±30° of vertical; it took at most 2 s; the touch
-   started in the tally / counter area (not on a button); **and exactly one finger was on the screen during the whole
+   started in the tally / counter area (not on a button, not on the row of the primary entry and not in the list of the standard entries, 3.14); **and exactly one finger was on the screen during the whole
    touch**. When the gesture is accepted:
    - a **short line (the "čárka") appears on the screen for a moment**, where the finger was swiped (from the start to the
      end of the swipe), and fades out in about 0.25 s;
@@ -534,11 +534,21 @@ check** (3.3) and has the **same size**, with these differences:
   the **counter** and the "+" button, exactly like `EntryRow`; **without the category icon**. The "−" removes the last
   beer (and its beer record) after the same confirmation as the long press on the counter (Q12); at counter 0 it is
   disabled (the beer is chosen once; it is not removed like an entry). The tally area below is as in 3.8 and takes the rest of the screen.
+- **Touching the row** (outside its buttons; it never counts a beer and never starts the gesture of 3.8) **unfolds the list of the standard entries downward; touching it again folds it**
+  (`StandardEntryList`, below). A chevron before the counter shows the state; row and chevron do nothing while the check has no standard entry.
 - **Row 2:** three parts, from left to right:
   - on the **left the big glass** (a beer mug, a wine glass or a drink glass by the primary category), bigger than the icon of a normal entry, which is **animated** (below);
   - in the **middle the alcohol concentration** in ‰ with its sign, e.g. `0,45 ‰` (3.15);
   - on the **right the sober time estimate** (3.15).
 - In landscape the area is on the left (3.8).
+
+**List of the standard entries** (`StandardEntryList`, `StandardEntryModel`). It lies **over the tally area, directly under the entry area**, has the width of the entry area and shows the **standard entries**
+(all entries except the primary one, in the order of the check) as rows like the standard check (`EntryRow`) with their **"+" and "−" buttons**. A "+" records an addition for that entry (3.14 beer history of
+the entry) and raises the total (3.17) and the alcohol concentration (a standard entry counts as fully consumed, 3.15); a "−" takes the last addition back and **stops at 0**: the list never removes an entry
+(a long press does nothing and "−" is disabled at 0) and never changes the primary entry (both are done in the check editing dialog, below). The list is as high as its rows up to the bottom of the screen
+above the folded beer history, and scrolls when the rows do not fit. It is **not part of the area of the counting gesture** (3.8 rule 4): a swipe in it never counts a beer. **The list and the unfolded beer
+history are not open together: the one opened last wins.** The list folds by itself when the check has no standard entry left or the session ends. The state (folded / unfolded) is not stored. The accessible
+names are those of `EntryRow`; the chevron is "Show other entries" / "Hide other entries".
 
 **Check editing dialog** (`CheckEditDialog`, `CheckEditor`). **Touching the glass** opens a full-screen page (like the item configuration dialog; the touch counts no beer and never
 starts the gesture of 3.8). It works on a **draft**: nothing changes until the user presses **OK** and confirms the question that lists the changes ("New average beer consumption time: 20 min",
@@ -819,6 +829,7 @@ Pivnicek_2/
 │  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)
 │  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
 │  ├─ checkeditor.{h,cpp}    # the draft of the check editing dialog (3.14): entries, primary entry, average; apply
+│  ├─ standardentrymodel.{h,cpp}  # the entries of the check except the primary one, with "+" / "-" that never remove (3.14)
 │  ├─ menuseeder.{h,cpp}     # the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # theme, language, alcohol metering and notifications settings, persisted
 │  ├─ aboutinfo.{h,cpp}      # versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
@@ -859,6 +870,7 @@ Pivnicek_2/
 │  ├─ BeerEntryArea.qml, EntryGlass.qml      # the entry area of the beer check and its animated glass (the vessel by the primary category)
 │  ├─ GlassVessel.qml, BeerMug.qml, WineGlass.qml, ShotGlass.qml, GlassSun.qml    # the vessels of the glass and the shared sun / weather
 │  ├─ BeerHistory.qml                        # the folding list of the beer records
+│  ├─ StandardEntryList.qml                  # the list of the standard entries that unfolds under the primary entry (3.14)
 │  ├─ CheckEditDialog.qml                    # the check editing dialog, opened by a touch on the glass (3.14)
 │  ├─ BeerTotal.qml                          # the total price of the beer check: handwriting font, double underline
 │  └─ LoadingScreen.qml                      # the loading animation at start (beer level 20 % → 70 % → 100 %)
@@ -868,7 +880,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, numberformat, database,
                              # menuitemmodel, checkmodel, translations, licensing, menuseeder, settings, aboutinfo, session,
-                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders, checkeditor
+                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders, checkeditor, standardentrymodel
 ```
 
 ## 5. Out of scope (for now)

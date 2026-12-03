@@ -32,6 +32,8 @@ set(PIVNICEK_CORE_SOURCES
     src/menucategorymodel.cpp
     src/checkmodel.h
     src/checkmodel.cpp
+    src/standardentrymodel.h
+    src/standardentrymodel.cpp
     src/checkeditor.h
     src/checkeditor.cpp
     src/guest.h
@@ -168,6 +170,7 @@ qt_add_qml_module(pivnicek
         qml/GlassSun.qml
         qml/LoadingScreen.qml
         qml/BeerHistory.qml
+        qml/StandardEntryList.qml
         qml/TallyMarks.qml
         qml/BeerTotal.qml
         qml/CheckEditDialog.qml

@@ -70,31 +70,19 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35i | Check editing dialog | [x] done |
 | 35j | Glass animations by the primary category (drink glass, wine glass) | [x] done |
 | 35k | Tally marks of wine and drinks; the tally of all entries | [x] done |
-| 35l | Unfoldable list of entries under the primary entry | [ ] open |
+| 35l | Unfoldable list of entries under the primary entry | [x] done |
 | 35m | Phase 4 polish and verification | [ ] open |
 | 36 | Release for real phones (arm64-v8a) | [ ] open |
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35k are done)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35m; 35c–35l are done)
 
 Source: `Docs/4.0_pivnicek_phase_4_drinks.txt`. The questions that interpret it, **Q36–Q42** in `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the
 milestones below implement them as written (a later change of a decision changes the milestone). The milestones are numbered 35c–35m so that the release stays
 milestone 36 (the last one). Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
-
-#### Milestone 35l – Unfoldable list of entries under the primary entry
-
-- **Touching the primary entry** (row 1 of the entry area, 3.14) **unfolds a list of the entries downward; touching it again folds it** (Q41). The list shows the **standard entries** (the primary entry is the row above) with their
-  **"+" and "−" buttons**; it **does not allow changing or removing the primary entry**, and it does not allow removing any entry either (that is done in the editing dialog, 35i): "−" stops at 0.
-- A "+" on a standard entry records an addition for that entry (35g) and raises the total (35h) and the alcohol concentration (standard entries count as fully consumed); the primary entry keeps its own "+" / "−"
-  in row 1. The unfolded list lies over the tally area, is **not part of the gesture area** (3.8 rule 4: swipes in it never count a beer) and scrolls when it does not fit; the beer history (3.14) is
-  folded while the list is unfolded, or the two do not overlap on a small screen (the one opened last wins).
-- The state (folded / unfolded) is not stored. Haptics, accessibility names and TalkBack actions as for `EntryRow`.
-- Tests: the counters of the standard entries (`tst_checkmodel` / `tst_session`); the unfold state is plain QML.
-
-**Acceptance:** the list folds and unfolds, the buttons change the counters, the total and the alcohol concentration follow, and the primary entry cannot be changed or removed there.
 
 #### Milestone 35m – Phase 4 polish and verification
 

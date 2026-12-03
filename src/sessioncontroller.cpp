@@ -13,6 +13,7 @@
 #include "database.h"
 #include "notifier.h"
 #include "reminderschedule.h"
+#include "standardentrymodel.h"
 
 #include <QDateTime>
 
@@ -25,8 +26,11 @@ SessionController::SessionController(Database *database, CheckModel *checkModel,
     , m_database(database)
     , m_checkModel(checkModel)
     , m_beerHistory(new BeerHistoryModel(this))
+    , m_standardEntryModel(new StandardEntryModel(checkModel, this))
     , m_alcoholTimer(new QTimer(this))
 {
+    // The primary entry is not a standard entry: the list follows every change of the check (a new primary entry, a new check)
+    connect(this, &SessionController::changed, this, [this] { m_standardEntryModel->setPrimaryEntryId(primaryEntryId()); });
     // The interval is adjusted by refreshAlcohol(): a second while a beer is being consumed, otherwise a minute (3.15)
     m_alcoholTimer->setInterval(60 * 1000);
     connect(m_alcoholTimer, &QTimer::timeout, this, &SessionController::refreshAlcohol);

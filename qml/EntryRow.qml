@@ -23,6 +23,9 @@ ItemDelegate {
     property bool showButtons: true
     // The primary entry of a beer check is highlighted
     property bool primaryEntry: false
+    // False when the owner does not remove entries: a long press does nothing and "-" is disabled at counter 0 (the list of
+    // the standard entries under the primary entry of a beer check, SPEC.MD 3.14)
+    property bool removable: true
 
     signal incrementRequested()
     signal decrementRequested()
@@ -35,6 +38,8 @@ ItemDelegate {
     Accessible.description: root.primaryEntry ? qsTr("Primary entry") : ""
 
     onPressAndHold: {
+        if (!root.removable)
+            return
         Haptics.longPress()
         removeRequested()
     }
@@ -44,6 +49,7 @@ ItemDelegate {
 
         RoundButton {
             visible: root.showButtons
+            enabled: root.removable || root.count > 0
             display: AbstractButton.IconOnly
             Layout.preferredWidth: Style.touchTarget
             Layout.preferredHeight: Style.touchTarget
