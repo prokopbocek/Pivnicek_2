@@ -1,0 +1,46 @@
+Changes in file structure:
+    - "Entities" folder for classes representing entities
+    - "Repositories" folder for containers of entities
+    - "Models" folder for model classes
+    - "Services" folder for micro service classes
+    
+Changes to entities:
+    - each entity will be represented by class in its own file located in "Entities" folder
+    - no database or UI related code in entity classes
+    - basic set of entities: Options, Guest, Session, Check, Entry, Category, Item
+    - simple texts do not need entity class (Address for example) 
+    - copy constructors
+    - entities reference each other with id, not pointer or reference
+    - each entity has id
+    - open checks will reflect changes in configuration
+    - when closing check, entries will remember current name and price of item they reference
+    
+Repositories:
+    - IRepository template class with entity type as the template
+    - entities stored in a map of id->shared pointer
+    - const reading access, updated through creating a copy and explicit update call
+    - update will trigger database update
+    - allows iteration over content
+    - global instance accessible to whole codebase
+    
+Changes in database access:
+    - entities will be primarily accessed through repositories for reading
+    - changing entity through copy will trigger database update
+    - database to class fields mapping will be in a separate file
+    
+Services:
+    - stateless micro service classes providing business functionality
+    - CheckCalculation service for check total calculation
+    - AlcoholCalculationService
+
+EntryDisplay:
+    - new UI component capable of displaying entries used in all places where entries are being displayed
+    - providing notifications about touches
+    - no scrollbar, it will be provided by parent UI component
+    - shows list of entries, highlights primary entry (if present) and check total (if available)
+    - several modes of operation:
+        - standard check mode
+        - beer check mode
+        - closed check mode
+    - these modes will retain current behavior on respective screens
+    - the modes of operation will not use enum type to control behavior. Instead there will be a list of options (i.e. readOnly, noFood, etc...)
