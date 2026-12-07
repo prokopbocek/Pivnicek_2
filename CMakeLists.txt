@@ -26,6 +26,11 @@ set(PIVNICEK_CORE_SOURCES
     src/Entities/item.cpp
     src/database.h
     src/database.cpp
+    src/databasemapping.h
+    src/databasemapping.cpp
+    src/Models/itemcategoryqml.h
+    src/Models/variantconversion.h
+    src/Models/variantconversion.cpp
     src/Models/menuitemmodel.h
     src/Models/menuitemmodel.cpp
     src/Models/menucategorymodel.h
@@ -40,8 +45,13 @@ set(PIVNICEK_CORE_SOURCES
     src/Entities/guest.cpp
     src/guesteditor.h
     src/guesteditor.cpp
-    src/Entities/guestcheck.h
-    src/Entities/guestcheck.cpp
+    src/Entities/check.h
+    src/Entities/check.cpp
+    src/Entities/entry.h
+    src/Entities/entry.cpp
+    src/Entities/category.h
+    src/Entities/category.cpp
+    src/Entities/options.h
     src/Entities/session.h
     src/Entities/session.cpp
     src/sessioncontroller.h

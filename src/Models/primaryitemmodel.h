@@ -13,13 +13,6 @@
 class Database;
 class MenuItemModel;
 
-// The setting that remembers the item id of the primary item chosen last when a beer check was started (a session without
-// a beer is deleted, SPEC.MD 3.11.1, and takes its check with it, so the check cannot be the only place of this memory)
-inline QString lastBeerKey()
-{
-    return QStringLiteral("last_beer");
-}
-
 // The items a beer check offers as its primary item (SPEC.MD 3.8 rule 1): the beers, drinks and wines of the menu. The list
 // shows the items of one category (the category toolbar of the selection dialog, `category`); `defaultItemId()` and
 // `offeredCount` look at all three. The order of the menu (SPEC.MD 3.11 point 4) is kept. It has the roles of MenuItemModel.

@@ -12,9 +12,3 @@ struct Location
     qint64 id = -1; // -1 = not stored yet
     QString name;
 };
-
-// The setting that holds the id of the location chosen by the last session start (SPEC.MD 3.12)
-inline QString lastLocationKey()
-{
-    return QStringLiteral("last_location");
-}

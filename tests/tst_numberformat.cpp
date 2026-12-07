@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "item.h"
+#include "variantconversion.h"
 #include "numberformat.h"
 
 #include <QtTest>
@@ -93,7 +94,7 @@ private slots:
             for (const double value : values) {
                 const QString text = formatter.number(value, 6);
                 bool ok = false;
-                const std::optional<double> parsed = ItemData::toOptionalDouble(text, &ok);
+                const std::optional<double> parsed = VariantConversion::toOptionalDouble(text, &ok);
                 QVERIFY2(ok, qPrintable(text));
                 QCOMPARE(*parsed, value);
             }

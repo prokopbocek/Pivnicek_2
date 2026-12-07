@@ -4,6 +4,7 @@
 #include "checkmodel.h"
 
 #include "database.h"
+#include "variantconversion.h"
 
 #include <QDateTime>
 
@@ -12,7 +13,7 @@ CheckModel::CheckModel(Database *database, QObject *parent)
     , m_database(database)
 {
     // The entries of the check of the current session
-    if (const std::optional<GuestCheck> check = m_database->currentCheck())
+    if (const std::optional<Check> check = m_database->currentCheck())
         m_checkId = check->id;
     reload();
 }
@@ -26,22 +27,22 @@ QVariant CheckModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_entries.size())
         return {};
-    const CheckEntryData &entry = m_entries.at(index.row());
+    const Entry &entry = m_entries.at(index.row());
     switch (role) {
     case IdRole:
         return entry.id;
     case MenuItemIdRole:
-        return entry.item.id;
+        return entry.itemId;
     case CategoryRole:
         return static_cast<int>(entry.item.category);
     case NameRole:
         return entry.item.name;
     case PriceRole:
-        return ItemData::toVariant(entry.item.price);
+        return VariantConversion::toVariant(entry.item.price);
     case VolumeMlRole:
-        return ItemData::toVariant(entry.item.volumeMl);
+        return VariantConversion::toVariant(entry.item.volumeMl);
     case AlcoholRole:
-        return ItemData::toVariant(entry.item.alcohol);
+        return VariantConversion::toVariant(entry.item.alcohol);
     case CountRole:
         return entry.count;
     default:
@@ -75,23 +76,24 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
 {
     if (m_checkId < 0)
         return false;
-    const std::optional<MenuItemData> item = m_database->menuItem(menuItemId);
+    const std::optional<Item> item = m_database->menuItem(menuItemId);
     if (!item)
         return false;
 
     // The entry and its first addition record are written together
-    CheckEntryData entry;
-    entry.item = *item;
-    entry.count = 1;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    Entry entry = Entry::fromItem(*item);
+    entry.checkId = m_checkId;
     if (!m_database->beginTransaction())
         return false;
     entry.id = m_database->insertCheckEntry(m_checkId, entry);
-    if (entry.id < 0 || m_database->insertEntryRecord(entry.id, QDateTime::currentMSecsSinceEpoch()) < 0) {
+    if (entry.id < 0 || m_database->insertEntryRecord(entry.id, now) < 0) {
         m_database->rollbackTransaction();
         return false;
     }
     if (!m_database->commitTransaction())
         return false;
+    entry.additionTimes.append(now);
 
     const int row = static_cast<int>(m_entries.size());
     beginInsertRows({}, row, row);
@@ -141,8 +143,8 @@ void CheckModel::reload()
 void CheckModel::forgetMenuItem(qint64 menuItemId)
 {
     for (int row = 0; row < m_entries.size(); ++row) {
-        if (m_entries.at(row).item.id == menuItemId) {
-            m_entries[row].item.id = -1;
+        if (m_entries.at(row).itemId == menuItemId) {
+            m_entries[row].itemId = -1;
             emit dataChanged(index(row), index(row), {MenuItemIdRole});
         }
     }
@@ -152,12 +154,12 @@ bool CheckModel::setCounter(int row, int count)
 {
     // Every "+" is recorded and every "-" takes the last record back (SPEC.MD 3.14); the counter and the record are written together
     const qint64 id = m_entries.at(row).id;
+    const qint64 now = QDateTime::currentMSecsSinceEpoch();
     if (!m_database->beginTransaction())
         return false;
     const bool added = count > m_entries.at(row).count;
     const bool ok = m_database->setCheckEntryCount(id, count)
-        && (added ? m_database->insertEntryRecord(id, QDateTime::currentMSecsSinceEpoch()) >= 0
-                  : m_database->removeLastEntryRecord(id));
+        && (added ? m_database->insertEntryRecord(id, now) >= 0 : m_database->removeLastEntryRecord(id));
     if (!ok) {
         m_database->rollbackTransaction();
         return false;
@@ -165,6 +167,10 @@ bool CheckModel::setCounter(int row, int count)
     if (!m_database->commitTransaction())
         return false;
     m_entries[row].count = count;
+    if (added)
+        m_entries[row].additionTimes.append(now);
+    else if (!m_entries.at(row).additionTimes.isEmpty())
+        m_entries[row].additionTimes.removeLast();
     emit dataChanged(index(row), index(row), {CountRole});
     return true;
 }

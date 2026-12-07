@@ -15,15 +15,15 @@ namespace {
 
 qint64 currentCheckId(const Database &db)
 {
-    const std::optional<GuestCheck> check = db.currentCheck();
+    const std::optional<Check> check = db.currentCheck();
     return check ? check->id : -1;
 }
 
 const QString connectionName = QStringLiteral("tst_menuseeder_fixture");
 
-MenuItemData findItem(const QList<MenuItemData> &items, const QString &name)
+Item findItem(const QList<Item> &items, const QString &name)
 {
-    for (const MenuItemData &item : items) {
+    for (const Item &item : items) {
         if (item.name == name)
             return item;
     }
@@ -97,10 +97,10 @@ private slots:
         QVERIFY(db.setting(MenuSeeder::seededSetting()));
         QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
 
-        const QList<MenuItemData> items = db.menuItems();
+        const QList<Item> items = db.menuItems();
         QCOMPARE(items.size(), 14);
         int beers = 0, drinks = 0, wines = 0, foods = 0;
-        for (const MenuItemData &item : items) {
+        for (const Item &item : items) {
             QVERIFY(item.isValid());
             QVERIFY(!item.price); // the price stays empty
             beers += item.category == ItemCategory::Beer;
@@ -113,29 +113,29 @@ private slots:
         QCOMPARE(wines, 2);
         QCOMPARE(foods, 6);
 
-        const MenuItemData red = findItem(items, QStringLiteral("Červené víno"));
+        const Item red = findItem(items, QStringLiteral("Červené víno"));
         QCOMPARE(red.category, ItemCategory::Wine);
         QCOMPARE(red.volumeMl, std::optional<int>(100));
         QCOMPARE(red.alcohol, std::optional<double>(13.0));
-        const MenuItemData white = findItem(items, QStringLiteral("Bílé víno"));
+        const Item white = findItem(items, QStringLiteral("Bílé víno"));
         QCOMPARE(white.category, ItemCategory::Wine);
         QCOMPARE(white.volumeMl, std::optional<int>(100));
         QCOMPARE(white.alcohol, std::optional<double>(11.0));
 
-        const MenuItemData large = findItem(items, QStringLiteral("Pilsner Urquell Velký"));
+        const Item large = findItem(items, QStringLiteral("Pilsner Urquell Velký"));
         QCOMPARE(large.category, ItemCategory::Beer);
         QCOMPARE(large.volumeMl, std::optional<int>(500));
         QCOMPARE(large.alcohol, std::optional<double>(4.7));
-        const MenuItemData small = findItem(items, QStringLiteral("Pilsner Urquell Malý"));
+        const Item small = findItem(items, QStringLiteral("Pilsner Urquell Malý"));
         QCOMPARE(small.volumeMl, std::optional<int>(300));
-        const MenuItemData green = findItem(items, QStringLiteral("Zelená Malá"));
+        const Item green = findItem(items, QStringLiteral("Zelená Malá"));
         QCOMPARE(green.category, ItemCategory::Drink);
         QCOMPARE(green.volumeMl, std::optional<int>(20));
         QCOMPARE(green.alcohol, std::optional<double>(19.0));
-        const MenuItemData rum = findItem(items, QStringLiteral("Rum Velký"));
+        const Item rum = findItem(items, QStringLiteral("Rum Velký"));
         QCOMPARE(rum.volumeMl, std::optional<int>(40));
         QCOMPARE(rum.alcohol, std::optional<double>(37.5));
-        const MenuItemData goulash = findItem(items, QStringLiteral("Guláš"));
+        const Item goulash = findItem(items, QStringLiteral("Guláš"));
         QCOMPARE(goulash.category, ItemCategory::Food);
         QVERIFY(!goulash.volumeMl);
         QVERIFY(!goulash.alcohol);
@@ -144,7 +144,7 @@ private slots:
     void namesFollowTheLanguageOfTheFirstStart()
     {
         QStringList english;
-        for (const MenuItemData &item : MenuSeeder::items(QStringLiteral("en")))
+        for (const Item &item : MenuSeeder::items(QStringLiteral("en")))
             english << item.name;
         QVERIFY(english.contains(QStringLiteral("Pilsner Urquell Large")));
         QVERIFY(english.contains(QStringLiteral("Goulash")));
@@ -211,14 +211,14 @@ private slots:
             Database db(m_path);
             QVERIFY(db.open());
             QVERIFY(MenuSeeder::seed(db, QStringLiteral("en")));
-            const QList<MenuItemData> items = db.menuItems();
+            const QList<Item> items = db.menuItems();
             QCOMPARE(items.size(), 14);
             QCOMPARE(findItem(items, QStringLiteral("Red wine")).category, ItemCategory::Wine);
             QCOMPARE(findItem(items, QStringLiteral("White wine")).alcohol, std::optional<double>(11.0));
             QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
 
             // The user deletes them: they do not come back
-            for (const MenuItemData &item : items) {
+            for (const Item &item : items) {
                 if (item.category == ItemCategory::Wine)
                     QVERIFY(db.removeMenuItem(item.id));
             }
@@ -252,8 +252,8 @@ private slots:
             Database db(m_path);
             QVERIFY(db.open());
             QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-            const QList<MenuItemData> items = db.menuItems();
-            for (const MenuItemData &item : items)
+            const QList<Item> items = db.menuItems();
+            for (const Item &item : items)
                 QVERIFY(db.removeMenuItem(item.id));
         }
         Database db(m_path);
@@ -343,7 +343,7 @@ private slots:
         QVERIFY(db.open());
         QVERIFY(db.beginTransaction());
         QVERIFY(db.setSetting(QStringLiteral("a"), QStringLiteral("1")));
-        QVERIFY(db.insertMenuItem(MenuItemData::defaults()) > 0);
+        QVERIFY(db.insertMenuItem(Item::defaults()) > 0);
         db.rollbackTransaction();
         QVERIFY(!db.setting(QStringLiteral("a")));
         QVERIFY(db.menuItems().isEmpty());

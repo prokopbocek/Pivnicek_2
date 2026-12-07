@@ -13,6 +13,7 @@ function(pivnicek_add_test name)
 endfunction()
 
 pivnicek_add_test(tst_item)
+pivnicek_add_test(tst_entities)
 pivnicek_add_test(tst_numberformat)
 pivnicek_add_test(tst_database)
 pivnicek_add_test(tst_menuitemmodel)

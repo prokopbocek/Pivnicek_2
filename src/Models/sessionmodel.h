@@ -100,7 +100,7 @@ private:
         bool beerCheck = false;
         int count = 0;
         int moreEntries = 0;
-        std::optional<MenuItemData> beer;
+        std::optional<ItemValues> beer; // the primary item of a beer check
     };
 
     static bool newer(const Row &a, const Row &b);

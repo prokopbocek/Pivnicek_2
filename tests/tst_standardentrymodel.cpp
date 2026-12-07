@@ -3,6 +3,7 @@
 
 #include "checkmodel.h"
 #include "database.h"
+#include "testhelpers.h"
 #include "sessioncontroller.h"
 #include "standardentrymodel.h"
 
@@ -14,7 +15,7 @@ namespace {
 
 qint64 insertItem(Database &db, ItemCategory::Value category, const QString &name)
 {
-    MenuItemData item = MenuItemData::forNewItem(category);
+    Item item = Item::forNewItem(category);
     item.name = name;
     return db.insertMenuItem(item);
 }
@@ -122,7 +123,7 @@ private slots:
         CheckModel model(&db);
         SessionController controller(&db, &model);
         StandardEntryModel *list = controller.standardEntries();
-        MenuItemData wine = MenuItemData::forNewItem(ItemCategory::Wine);
+        Item wine = Item::forNewItem(ItemCategory::Wine);
         wine.name = QStringLiteral("Red wine");
         wine.price = 50;
         QVERIFY(controller.startBeerCheck(insertItem(db, ItemCategory::Beer, QStringLiteral("Kozel"))));
@@ -152,7 +153,7 @@ private slots:
         QCOMPARE(names(*list), QStringList{QStringLiteral("Red wine")});
 
         // The wine becomes the primary entry (the check editing dialog): the beer is a standard entry now
-        const QList<CheckEntryData> entries = db.checkEntries(controller.checkId());
+        const QList<Entry> entries = db.checkEntries(controller.checkId());
         CheckEdit edit;
         edit.primaryEntryId = entries.at(1).id;
         QVERIFY(controller.applyCheckEdit(edit));

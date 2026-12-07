@@ -4,6 +4,7 @@
 #include "primaryitemmodel.h"
 
 #include "database.h"
+#include "databasemapping.h"
 #include "menuitemmodel.h"
 
 PrimaryItemModel::PrimaryItemModel(Database *database, MenuItemModel *menuItems, QObject *parent)
@@ -68,16 +69,16 @@ int PrimaryItemModel::offeredCategoryOf(qint64 itemId) const
 qint64 PrimaryItemModel::defaultItemId() const
 {
     // The item chosen last, also when its session was deleted for having no beer
-    if (const std::optional<QString> stored = m_database->setting(lastBeerKey())) {
+    if (const std::optional<QString> stored = m_database->setting(DatabaseMapping::lastBeerKey())) {
         bool ok = false;
         const qint64 id = stored->toLongLong(&ok);
         if (ok && offeredCategoryOf(id) >= 0)
             return id;
     }
-    std::optional<GuestCheck> check = m_database->currentCheck();
+    std::optional<Check> check = m_database->currentCheck();
     std::optional<Guest> guest = check ? m_database->guest(check->guestId) : m_database->firstGuest();
     if (guest) {
-        const std::optional<MenuItemData> last = m_database->lastBeer(guest->id);
+        const std::optional<Item> last = m_database->lastBeer(guest->id);
         if (last && offeredCategoryOf(last->id) >= 0)
             return last->id;
     }
@@ -90,7 +91,7 @@ qint64 PrimaryItemModel::defaultItemId() const
         const int category = sourceModel()->data(item, MenuItemModel::CategoryRole).toInt();
         if (!offersCategory(category))
             continue;
-        const int rank = ItemData::categoryRank(static_cast<ItemCategory::Value>(category));
+        const int rank = Category::rankOf(static_cast<ItemCategory::Value>(category));
         if (first < 0 || rank < firstRank) {
             first = sourceModel()->data(item, MenuItemModel::IdRole).toLongLong();
             firstRank = rank;

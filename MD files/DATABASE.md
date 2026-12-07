@@ -7,6 +7,12 @@
 
 > Moved out of `SPEC.MD` (section 3.10; code and documents refer to it as "3.10"). The current schema version is **9**. Other section numbers (3.x) refer to `SPEC.MD`.
 
+## Access layer
+
+The tables are read and written through the entity classes of `src/Entities/` (`Item`, `Entry`, `Check`, `Guest`, `Session`, `Location`, `Options`). **`src/databasemapping.{h,cpp}`** is the only place that knows the column lists of these tables: the
+`SELECT` / `INSERT` / `UPDATE` statements of an entity, `readX(query)` and `bindX(query, entity)`. Mapping of the names: `menu_item` = `Item`, `check_entry` = `Entry` (the addition times of an entry are the rows of `entry_record`, not an entity),
+`guest_check` = `Check`, `setting` = the `Options` entity (one row per key). `Database` keeps the connection, the migrations, the transactions and the statements that write a single column.
+
 ## Persistence
 
 - SQLite database file in `QStandardPaths::writableLocation(QStandardPaths::AppDataLocation)`, created on first run

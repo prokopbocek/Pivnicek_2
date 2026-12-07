@@ -3,6 +3,7 @@
 
 #include "checkmodel.h"
 #include "database.h"
+#include "testhelpers.h"
 #include "menuitemmodel.h"
 
 #include <QRegularExpression>
@@ -283,8 +284,8 @@ private slots:
     void anEntryWithoutRecordsStillCounts()
     {
         // An entry of an earlier version has a counter and no records
-        CheckEntryData entry;
-        entry.item = *m_db->menuItem(m_kozel);
+        Entry entry;
+        TestHelpers::setItem(entry, *m_db->menuItem(m_kozel));
         entry.count = 2;
         const qint64 id = m_db->insertCheckEntry(m_db->currentCheck()->id, entry);
         QVERIFY(id > 0);
@@ -302,10 +303,9 @@ private slots:
         std::optional<Session> session = m_db->currentSession();
         QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
         QVERIFY(m_db->updateSession(*session));
-        GuestCheck beerCheck = *m_db->currentCheck();
+        Check beerCheck = *m_db->currentCheck();
         beerCheck.type = CheckType::Beer;
-        beerCheck.beer = *m_db->menuItem(m_kozel);
-        QVERIFY(m_db->updateGuestCheck(beerCheck));
+        QVERIFY(TestHelpers::storeBeerCheck(*m_db, beerCheck, *m_db->menuItem(m_kozel), 0));
 
         CheckModel check(m_db);
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel")})); // the primary entry is a row like the others
@@ -322,7 +322,7 @@ private slots:
 
         QVERIFY(check.remove(0)); // the primary entry: the first of the rest takes over
         QCOMPARE(m_db->currentCheck()->primaryEntryId, check.data(check.index(0, 0), CheckModel::IdRole).toLongLong());
-        QCOMPARE(m_db->currentCheck()->beer->name, QStringLiteral("Cola"));
+        QCOMPARE(TestHelpers::primaryEntry(*m_db, m_db->currentCheck())->item.name, QStringLiteral("Cola"));
         refused();
         QVERIFY(!check.remove(0)); // the last entry cannot be removed
         QCOMPARE(check.rowCount(), 1);

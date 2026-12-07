@@ -4,6 +4,7 @@
 #include "locationmodel.h"
 
 #include "database.h"
+#include "databasemapping.h"
 
 #include <algorithm>
 
@@ -184,7 +185,7 @@ qint64 LocationModel::defaultLocationId() const
 {
     if (m_locations.isEmpty())
         return -1;
-    const std::optional<QString> stored = m_database->setting(lastLocationKey());
+    const std::optional<QString> stored = m_database->setting(DatabaseMapping::lastLocationKey());
     bool ok = false;
     const qint64 last = stored ? stored->toLongLong(&ok) : -1;
     return ok && indexOfId(last) >= 0 ? last : m_locations.first().id;

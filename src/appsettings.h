@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "databasemapping.h"
+
 #include <QObject>
 #include <QString>
 #include <QtQmlIntegration/qqmlintegration.h>
@@ -50,12 +52,12 @@ public:
     // and English otherwise.
     static QString resolveLanguage(const QString &systemLanguage, const QString &languageSetting);
 
-    static QString themeKey() { return QStringLiteral("theme"); }
-    static QString languageKey() { return QStringLiteral("language"); }
+    static QString themeKey() { return DatabaseMapping::themeKey(); }
+    static QString languageKey() { return DatabaseMapping::languageKey(); }
     static QString continuousValue() { return QStringLiteral("continuous"); }
     static QString immediateValue() { return QStringLiteral("immediate"); }
-    static QString alcoholMeteringKey() { return QStringLiteral("alcoholMetering"); }
-    static QString notificationsKey() { return QStringLiteral("notifications"); }
+    static QString alcoholMeteringKey() { return DatabaseMapping::alcoholMeteringKey(); }
+    static QString notificationsKey() { return DatabaseMapping::notificationsKey(); }
 
 signals:
     void themeChanged();

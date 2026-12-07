@@ -4,6 +4,7 @@
 #include "database.h"
 
 #include "appsettings.h"
+#include "databasemapping.h"
 
 #include <QDate>
 #include <QDir>
@@ -176,140 +177,6 @@ QSqlDatabase connection(const QString &name)
     return QSqlDatabase::database(name, false);
 }
 
-template<typename T>
-QVariant toSql(const std::optional<T> &value)
-{
-    // A typed null, so that SQLite stores NULL
-    return value ? QVariant::fromValue(*value) : QVariant(QMetaType::fromType<T>());
-}
-
-// Empty text is stored as NULL
-QVariant toSql(const QString &text)
-{
-    return text.isEmpty() ? QVariant(QMetaType::fromType<QString>()) : QVariant(text);
-}
-
-QVariant toSql(const QDate &date)
-{
-    return date.isValid() ? QVariant(date.toString(Qt::ISODate)) : QVariant(QMetaType::fromType<QString>());
-}
-
-QVariant toSql(const QDateTime &time)
-{
-    return time.isValid() ? QVariant(time.toString(Qt::ISODate)) : QVariant(QMetaType::fromType<QString>());
-}
-
-QVariant idToSql(qint64 id)
-{
-    return id < 0 ? QVariant(QMetaType::fromType<qint64>()) : QVariant(id);
-}
-
-std::optional<double> optionalDouble(const QVariant &value)
-{
-    return value.isNull() ? std::nullopt : std::optional<double>(value.toDouble());
-}
-
-std::optional<int> optionalInt(const QVariant &value)
-{
-    return value.isNull() ? std::nullopt : std::optional<int>(value.toInt());
-}
-
-// Reads category, name, price, volume_ml, alcohol starting at column "first".
-MenuItemData readItem(const QSqlQuery &query, int first)
-{
-    MenuItemData item;
-    item.category = static_cast<ItemCategory::Value>(query.value(first).toInt());
-    item.name = query.value(first + 1).toString();
-    item.price = optionalDouble(query.value(first + 2));
-    item.volumeMl = optionalInt(query.value(first + 3));
-    item.alcohol = optionalDouble(query.value(first + 4));
-    return item;
-}
-
-const QString guestColumns = QStringLiteral(
-    "id, name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at, "
-    "sobriety_threshold");
-
-Guest readGuest(const QSqlQuery &query)
-{
-    Guest guest;
-    guest.id = query.value(0).toLongLong();
-    guest.name = query.value(1).toString();
-    guest.age = query.value(2).toInt();
-    guest.gender = Guest::genderFromInt(query.value(3).toInt());
-    guest.weightKg = query.value(4).toDouble();
-    guest.heightCm = query.value(5).toInt();
-    guest.beerGraceMinutes = query.value(6).toInt();
-    guest.avgBeerMinutes = query.value(7).toDouble();
-    guest.avgEditedAt = query.value(8).isNull() ? std::nullopt : std::optional<qint64>(query.value(8).toLongLong());
-    guest.sobrietyThreshold = query.value(9).toDouble();
-    return guest;
-}
-
-// Binds name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, avg_edited_at,
-// sobriety_threshold of a guest
-void bindGuest(QSqlQuery &query, const Guest &guest)
-{
-    query.addBindValue(guest.name);
-    query.addBindValue(guest.age);
-    query.addBindValue(static_cast<int>(guest.gender));
-    query.addBindValue(guest.weightKg);
-    query.addBindValue(guest.heightCm);
-    query.addBindValue(guest.beerGraceMinutes);
-    query.addBindValue(guest.avgBeerMinutes);
-    query.addBindValue(toSql(guest.avgEditedAt));
-    query.addBindValue(guest.sobrietyThreshold);
-}
-
-const QString sessionColumns = QStringLiteral("id, name, date, address, state, guest_id, started_at, closed_at");
-
-Session readSession(const QSqlQuery &query)
-{
-    Session session;
-    session.id = query.value(0).toLongLong();
-    session.name = query.value(1).toString();
-    session.date = QDate::fromString(query.value(2).toString(), Qt::ISODate);
-    session.address = query.value(3).toString();
-    session.state = Session::stateFromInt(query.value(4).toInt());
-    session.guestId = query.value(5).toLongLong();
-    session.startedAt = QDateTime::fromString(query.value(6).toString(), Qt::ISODate);
-    session.closedAt = QDateTime::fromString(query.value(7).toString(), Qt::ISODate);
-    return session;
-}
-
-// A check with the snapshot and the counter of its primary entry in the place of the old beer columns
-const QString checkSelect = QStringLiteral(
-    "SELECT g.id, g.session_id, g.guest_id, g.type, e.count, e.menu_item_id, e.category, e.name, e.price, e.volume_ml, "
-    "e.alcohol, g.avg_beer_minutes, g.avg_edited_at, g.primary_entry_id "
-    "FROM guest_check g LEFT JOIN check_entry e ON e.id = g.primary_entry_id");
-
-GuestCheck readGuestCheck(const QSqlQuery &query)
-{
-    GuestCheck check;
-    check.id = query.value(0).toLongLong();
-    check.sessionId = query.value(1).toLongLong();
-    check.guestId = query.value(2).toLongLong();
-    check.type = GuestCheck::typeFromInt(query.value(3).toInt());
-    check.beerCount = query.value(4).toInt();
-    check.primaryEntryId = query.value(13).isNull() ? -1 : query.value(13).toLongLong();
-    if (!query.value(7).isNull()) { // the name: the primary entry exists
-        MenuItemData beer = readItem(query, 6);
-        beer.id = query.value(5).isNull() ? -1 : query.value(5).toLongLong();
-        check.beer = beer;
-    }
-    if (!query.value(11).isNull())
-        check.avgBeerMinutes = query.value(11).toDouble();
-    check.avgEditedAt = query.value(12).isNull() ? std::nullopt : std::optional<qint64>(query.value(12).toLongLong());
-    return check;
-}
-
-// Binds avg_beer_minutes, avg_edited_at of a check
-void bindCheckAverage(QSqlQuery &query, const GuestCheck &check)
-{
-    query.addBindValue(check.avgBeerMinutes);
-    query.addBindValue(toSql(check.avgEditedAt));
-}
-
 // A beer check accepts only these categories (SPEC.MD 3.8)
 bool isBeerCheckCategory(ItemCategory::Value category)
 {
@@ -435,7 +302,7 @@ void Database::rollbackTransaction()
 std::optional<QString> Database::setting(const QString &key) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT value FROM setting WHERE key = ?"));
+    query.prepare(DatabaseMapping::settingSelect());
     query.addBindValue(key);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -449,12 +316,56 @@ std::optional<QString> Database::setting(const QString &key) const
 bool Database::setSetting(const QString &key, const QString &value)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("INSERT OR REPLACE INTO setting (key, value) VALUES (?, ?)"));
+    query.prepare(DatabaseMapping::settingWrite());
     query.addBindValue(key);
     query.addBindValue(value);
     if (!query.exec())
         return fail(query.lastError().text());
     return true;
+}
+
+Options Database::options() const
+{
+    QHash<QString, QString> rows;
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(DatabaseMapping::optionsSelect())) {
+        fail(query.lastError().text());
+        return DatabaseMapping::optionsFromRows(rows);
+    }
+    while (query.next())
+        rows.insert(query.value(0).toString(), query.value(1).toString());
+    return DatabaseMapping::optionsFromRows(rows);
+}
+
+bool Database::setOptions(const Options &options)
+{
+    const bool ownTransaction = !m_inTransaction;
+    if (ownTransaction && !beginTransaction())
+        return false;
+    const bool ok = [&] {
+        const QHash<QString, std::optional<QString>> rows = DatabaseMapping::optionsToRows(options);
+        for (auto it = rows.cbegin(); it != rows.cend(); ++it) {
+            QSqlQuery query(connection(m_connectionName));
+            if (it.value()) {
+                query.prepare(DatabaseMapping::settingWrite());
+                query.addBindValue(it.key());
+                query.addBindValue(*it.value());
+            } else {
+                query.prepare(DatabaseMapping::settingRemove());
+                query.addBindValue(it.key());
+            }
+            if (!query.exec())
+                return fail(query.lastError().text());
+        }
+        return true;
+    }();
+    if (!ownTransaction)
+        return ok;
+    if (!ok) {
+        rollbackTransaction();
+        return false;
+    }
+    return commitTransaction();
 }
 
 bool Database::execute(const QString &sql) const
@@ -482,26 +393,23 @@ int Database::count(const QString &sql) const
     return query.value(0).toInt();
 }
 
-QList<MenuItemData> Database::menuItems() const
+QList<Item> Database::menuItems() const
 {
-    QList<MenuItemData> items;
+    QList<Item> items;
     QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(QStringLiteral("SELECT id, category, name, price, volume_ml, alcohol FROM menu_item ORDER BY id"))) {
+    if (!query.exec(DatabaseMapping::itemSelect() + QStringLiteral(" ORDER BY id"))) {
         fail(query.lastError().text());
         return items;
     }
-    while (query.next()) {
-        MenuItemData item = readItem(query, 1);
-        item.id = query.value(0).toLongLong();
-        items.append(item);
-    }
+    while (query.next())
+        items.append(DatabaseMapping::readItem(query));
     return items;
 }
 
-std::optional<MenuItemData> Database::menuItem(qint64 id) const
+std::optional<Item> Database::menuItem(qint64 id) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT id, category, name, price, volume_ml, alcohol FROM menu_item WHERE id = ?"));
+    query.prepare(DatabaseMapping::itemSelect() + QStringLiteral(" WHERE id = ?"));
     query.addBindValue(id);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -509,21 +417,14 @@ std::optional<MenuItemData> Database::menuItem(qint64 id) const
     }
     if (!query.next())
         return std::nullopt;
-    MenuItemData item = readItem(query, 1);
-    item.id = query.value(0).toLongLong();
-    return item;
+    return DatabaseMapping::readItem(query);
 }
 
-qint64 Database::insertMenuItem(const MenuItemData &item)
+qint64 Database::insertMenuItem(const Item &item)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "INSERT INTO menu_item (category, name, price, volume_ml, alcohol) VALUES (?, ?, ?, ?, ?)"));
-    query.addBindValue(static_cast<int>(item.category));
-    query.addBindValue(item.name);
-    query.addBindValue(toSql(item.price));
-    query.addBindValue(toSql(item.volumeMl));
-    query.addBindValue(toSql(item.alcohol));
+    query.prepare(DatabaseMapping::itemInsert());
+    DatabaseMapping::bindItem(query, item);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -531,16 +432,11 @@ qint64 Database::insertMenuItem(const MenuItemData &item)
     return query.lastInsertId().toLongLong();
 }
 
-bool Database::updateMenuItem(const MenuItemData &item)
+bool Database::updateMenuItem(const Item &item)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "UPDATE menu_item SET category = ?, name = ?, price = ?, volume_ml = ?, alcohol = ? WHERE id = ?"));
-    query.addBindValue(static_cast<int>(item.category));
-    query.addBindValue(item.name);
-    query.addBindValue(toSql(item.price));
-    query.addBindValue(toSql(item.volumeMl));
-    query.addBindValue(toSql(item.alcohol));
+    query.prepare(DatabaseMapping::itemUpdate());
+    DatabaseMapping::bindItem(query, item);
     query.addBindValue(item.id);
     if (!query.exec())
         return fail(query.lastError().text());
@@ -561,25 +457,34 @@ bool Database::removeMenuItem(qint64 id)
     return true;
 }
 
-QList<CheckEntryData> Database::checkEntries(qint64 checkId) const
+QList<Entry> Database::checkEntries(qint64 checkId) const
 {
-    QList<CheckEntryData> entries;
+    QList<Entry> entries;
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "SELECT id, count, menu_item_id, category, name, price, volume_ml, alcohol "
-        "FROM check_entry WHERE check_id = ? ORDER BY position"));
+    query.prepare(DatabaseMapping::entrySelect() + QStringLiteral(" WHERE check_id = ? ORDER BY position"));
     query.addBindValue(checkId);
     if (!query.exec()) {
         fail(query.lastError().text());
         return entries;
     }
-    while (query.next()) {
-        CheckEntryData entry;
-        entry.id = query.value(0).toLongLong();
-        entry.count = query.value(1).toInt();
-        entry.item = readItem(query, 3);
-        entry.item.id = query.value(2).isNull() ? -1 : query.value(2).toLongLong();
-        entries.append(entry);
+    while (query.next())
+        entries.append(DatabaseMapping::readEntry(query));
+
+    // The addition times of all the entries in one query (the entry that has none, as migrated data, keeps an empty list)
+    QSqlQuery times(connection(m_connectionName));
+    times.prepare(DatabaseMapping::entryTimesSelect());
+    times.addBindValue(checkId);
+    if (!times.exec()) {
+        fail(times.lastError().text());
+        return entries;
+    }
+    QHash<qint64, int> rowOfEntry;
+    for (int row = 0; row < entries.size(); ++row)
+        rowOfEntry.insert(entries.at(row).id, row);
+    while (times.next()) {
+        const auto row = rowOfEntry.constFind(times.value(0).toLongLong());
+        if (row != rowOfEntry.cend())
+            entries[*row].additionTimes.append(times.value(1).toLongLong());
     }
     return entries;
 }
@@ -594,21 +499,13 @@ int Database::checkCounterTotal(qint64 checkId) const
     return count(QStringLiteral("SELECT COALESCE(SUM(count), 0) FROM check_entry WHERE check_id = %1").arg(checkId));
 }
 
-qint64 Database::insertEntryRow(qint64 checkId, const CheckEntryData &entry)
+qint64 Database::insertEntryRow(qint64 checkId, const Entry &entry)
 {
+    Entry stored = entry;
+    stored.checkId = checkId;
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "INSERT INTO check_entry (check_id, menu_item_id, category, name, price, volume_ml, alcohol, count, position) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM check_entry WHERE check_id = ?))"));
-    query.addBindValue(checkId);
-    query.addBindValue(idToSql(entry.item.id));
-    query.addBindValue(static_cast<int>(entry.item.category));
-    query.addBindValue(entry.item.name);
-    query.addBindValue(toSql(entry.item.price));
-    query.addBindValue(toSql(entry.item.volumeMl));
-    query.addBindValue(toSql(entry.item.alcohol));
-    query.addBindValue(entry.count);
-    query.addBindValue(checkId);
+    query.prepare(DatabaseMapping::entryInsert());
+    DatabaseMapping::bindEntry(query, stored);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -616,9 +513,9 @@ qint64 Database::insertEntryRow(qint64 checkId, const CheckEntryData &entry)
     return query.lastInsertId().toLongLong();
 }
 
-qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
+qint64 Database::insertCheckEntry(qint64 checkId, const Entry &entry)
 {
-    const std::optional<GuestCheck> check = guestCheck(checkId);
+    const std::optional<Check> check = guestCheck(checkId);
     const bool beerCheck = check && check->type == CheckType::Beer;
     if (beerCheck) {
         if (!isBeerCheckCategory(entry.item.category)) {
@@ -626,9 +523,9 @@ qint64 Database::insertCheckEntry(qint64 checkId, const CheckEntryData &entry)
             return -1;
         }
         // An item that was deleted has no id any more and cannot be compared
-        if (entry.item.id >= 0
+        if (entry.itemId >= 0
             && count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1 AND menu_item_id = %2")
-                         .arg(checkId).arg(entry.item.id)) != 0) {
+                         .arg(checkId).arg(entry.itemId)) != 0) {
             fail(QStringLiteral("The item is on the beer check already"));
             return -1;
         }
@@ -684,7 +581,7 @@ bool Database::removeCheckEntry(qint64 id)
         return fail(QStringLiteral("Check entry %1 does not exist").arg(id));
     const qint64 checkId = query.value(0).isNull() ? -1 : query.value(0).toLongLong();
 
-    const std::optional<GuestCheck> check = checkId >= 0 ? guestCheck(checkId) : std::nullopt;
+    const std::optional<Check> check = checkId >= 0 ? guestCheck(checkId) : std::nullopt;
     const bool beerCheck = check && check->type == CheckType::Beer;
     if (beerCheck && checkEntryCount(checkId) <= 1)
         return fail(QStringLiteral("The last entry of a beer check cannot be removed"));
@@ -754,7 +651,7 @@ bool Database::forgetEntryItem(qint64 entryId)
 qint64 Database::insertEntryRecord(qint64 entryId, qint64 addedAt)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("INSERT INTO entry_record (entry_id, added_at) VALUES (?, ?)"));
+    query.prepare(DatabaseMapping::entryTimeInsert());
     query.addBindValue(entryId);
     query.addBindValue(addedAt);
     if (!query.exec()) {
@@ -768,7 +665,7 @@ QList<qint64> Database::entryRecordTimes(qint64 entryId) const
 {
     QList<qint64> times;
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT added_at FROM entry_record WHERE entry_id = ? ORDER BY id"));
+    query.prepare(DatabaseMapping::entryTimesOfEntrySelect());
     query.addBindValue(entryId);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -782,8 +679,7 @@ QList<qint64> Database::entryRecordTimes(qint64 entryId) const
 bool Database::removeLastEntryRecord(qint64 entryId)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "DELETE FROM entry_record WHERE id = (SELECT MAX(id) FROM entry_record WHERE entry_id = ?)"));
+    query.prepare(DatabaseMapping::entryLastTimeDelete());
     query.addBindValue(entryId);
     if (!query.exec())
         return fail(query.lastError().text());
@@ -793,11 +689,8 @@ bool Database::removeLastEntryRecord(qint64 entryId)
 qint64 Database::insertGuest(const Guest &guest)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "INSERT INTO guest (name, age, gender, weight_kg, height_cm, beer_grace_minutes, avg_beer_minutes, "
-        "avg_edited_at, sobriety_threshold) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"));
-    bindGuest(query, guest);
+    query.prepare(DatabaseMapping::guestInsert());
+    DatabaseMapping::bindGuest(query, guest);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -808,7 +701,7 @@ qint64 Database::insertGuest(const Guest &guest)
 std::optional<Guest> Database::guest(qint64 id) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT %1 FROM guest WHERE id = ?").arg(guestColumns));
+    query.prepare(DatabaseMapping::guestSelect() + QStringLiteral(" WHERE id = ?"));
     query.addBindValue(id);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -816,19 +709,19 @@ std::optional<Guest> Database::guest(qint64 id) const
     }
     if (!query.next())
         return std::nullopt;
-    return readGuest(query);
+    return DatabaseMapping::readGuest(query);
 }
 
 std::optional<Guest> Database::firstGuest() const
 {
     QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(QStringLiteral("SELECT %1 FROM guest ORDER BY id LIMIT 1").arg(guestColumns))) {
+    if (!query.exec(DatabaseMapping::guestSelect() + QStringLiteral(" ORDER BY id LIMIT 1"))) {
         fail(query.lastError().text());
         return std::nullopt;
     }
     if (!query.next())
         return std::nullopt;
-    return readGuest(query);
+    return DatabaseMapping::readGuest(query);
 }
 
 QString Database::defaultGuestName() const
@@ -841,10 +734,8 @@ QString Database::defaultGuestName() const
 bool Database::updateGuest(const Guest &guest)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "UPDATE guest SET name = ?, age = ?, gender = ?, weight_kg = ?, height_cm = ?, beer_grace_minutes = ?, "
-        "avg_beer_minutes = ?, avg_edited_at = ?, sobriety_threshold = ? WHERE id = ?"));
-    bindGuest(query, guest);
+    query.prepare(DatabaseMapping::guestUpdate());
+    DatabaseMapping::bindGuest(query, guest);
     query.addBindValue(guest.id);
     if (!query.exec())
         return fail(query.lastError().text());
@@ -856,16 +747,8 @@ bool Database::updateGuest(const Guest &guest)
 qint64 Database::insertSession(const Session &session)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "INSERT INTO session (name, date, address, state, guest_id, started_at, closed_at) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?)"));
-    query.addBindValue(toSql(session.name));
-    query.addBindValue(toSql(session.date));
-    query.addBindValue(toSql(session.address));
-    query.addBindValue(static_cast<int>(session.state));
-    query.addBindValue(session.guestId);
-    query.addBindValue(toSql(session.startedAt));
-    query.addBindValue(toSql(session.closedAt));
+    query.prepare(DatabaseMapping::sessionInsert());
+    DatabaseMapping::bindSession(query, session);
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -876,7 +759,7 @@ qint64 Database::insertSession(const Session &session)
 std::optional<Session> Database::session(qint64 id) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT %1 FROM session WHERE id = ?").arg(sessionColumns));
+    query.prepare(DatabaseMapping::sessionSelect() + QStringLiteral(" WHERE id = ?"));
     query.addBindValue(id);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -884,19 +767,19 @@ std::optional<Session> Database::session(qint64 id) const
     }
     if (!query.next())
         return std::nullopt;
-    return readSession(query);
+    return DatabaseMapping::readSession(query);
 }
 
 QList<Session> Database::sessions() const
 {
     QList<Session> result;
     QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(QStringLiteral("SELECT %1 FROM session ORDER BY id").arg(sessionColumns))) {
+    if (!query.exec(DatabaseMapping::sessionSelect() + QStringLiteral(" ORDER BY id"))) {
         fail(query.lastError().text());
         return result;
     }
     while (query.next())
-        result.append(readSession(query));
+        result.append(DatabaseMapping::readSession(query));
     return result;
 }
 
@@ -904,31 +787,22 @@ QList<Session> Database::closedSessions() const
 {
     QList<Session> result;
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT %1 FROM session WHERE state = ? ORDER BY date DESC, id DESC")
-                      .arg(sessionColumns));
+    query.prepare(DatabaseMapping::sessionSelect() + QStringLiteral(" WHERE state = ? ORDER BY date DESC, id DESC"));
     query.addBindValue(static_cast<int>(SessionState::Closed));
     if (!query.exec()) {
         fail(query.lastError().text());
         return result;
     }
     while (query.next())
-        result.append(readSession(query));
+        result.append(DatabaseMapping::readSession(query));
     return result;
 }
 
 bool Database::updateSession(const Session &session)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "UPDATE session SET name = ?, date = ?, address = ?, state = ?, guest_id = ?, started_at = ?, closed_at = ? "
-        "WHERE id = ?"));
-    query.addBindValue(toSql(session.name));
-    query.addBindValue(toSql(session.date));
-    query.addBindValue(toSql(session.address));
-    query.addBindValue(static_cast<int>(session.state));
-    query.addBindValue(session.guestId);
-    query.addBindValue(toSql(session.startedAt));
-    query.addBindValue(toSql(session.closedAt));
+    query.prepare(DatabaseMapping::sessionUpdate());
+    DatabaseMapping::bindSession(query, session);
     query.addBindValue(session.id);
     if (!query.exec())
         return fail(query.lastError().text());
@@ -952,7 +826,7 @@ bool Database::removeSession(qint64 id)
 std::optional<Session> Database::currentSession() const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT %1 FROM session WHERE state <> ? ORDER BY id DESC LIMIT 1").arg(sessionColumns));
+    query.prepare(DatabaseMapping::sessionSelect() + QStringLiteral(" WHERE state <> ? ORDER BY id DESC LIMIT 1"));
     query.addBindValue(static_cast<int>(SessionState::Closed));
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -960,7 +834,7 @@ std::optional<Session> Database::currentSession() const
     }
     if (!query.next())
         return std::nullopt;
-    return readSession(query);
+    return DatabaseMapping::readSession(query);
 }
 
 bool Database::ensureCurrentSession()
@@ -995,7 +869,7 @@ bool Database::ensureCurrentSession()
 
         Session session;
         session.guestId = guestId;
-        GuestCheck check;
+        Check check;
         check.guestId = guestId;
         if (oldEntries > 0) {
             session.start(CheckType::Standard, QDateTime::currentDateTime());
@@ -1027,41 +901,22 @@ bool Database::ensureCurrentSession()
     return commitTransaction();
 }
 
-qint64 Database::insertGuestCheck(const GuestCheck &check)
+qint64 Database::insertGuestCheck(const Check &check)
 {
-    const bool ownTransaction = !m_inTransaction;
-    if (ownTransaction && !beginTransaction())
-        return -1;
-    qint64 id = -1;
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "INSERT INTO guest_check (session_id, guest_id, type, avg_beer_minutes, avg_edited_at) VALUES (?, ?, ?, ?, ?)"));
-    query.addBindValue(check.sessionId);
-    query.addBindValue(check.guestId);
-    query.addBindValue(static_cast<int>(check.type));
-    bindCheckAverage(query, check);
+    query.prepare(DatabaseMapping::checkInsert());
+    DatabaseMapping::bindCheck(query, check);
     if (!query.exec()) {
         fail(query.lastError().text());
-    } else {
-        id = query.lastInsertId().toLongLong();
-        GuestCheck stored = check;
-        stored.id = id;
-        if (!writePrimaryEntry(stored))
-            id = -1;
+        return -1;
     }
-    if (ownTransaction) {
-        if (id < 0)
-            rollbackTransaction();
-        else if (!commitTransaction())
-            return -1;
-    }
-    return id;
+    return query.lastInsertId().toLongLong();
 }
 
-std::optional<GuestCheck> Database::guestCheck(qint64 id) const
+std::optional<Check> Database::guestCheck(qint64 id) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(checkSelect + QStringLiteral(" WHERE g.id = ?"));
+    query.prepare(DatabaseMapping::checkSelect() + QStringLiteral(" WHERE id = ?"));
     query.addBindValue(id);
     if (!query.exec()) {
         fail(query.lastError().text());
@@ -1069,13 +924,13 @@ std::optional<GuestCheck> Database::guestCheck(qint64 id) const
     }
     if (!query.next())
         return std::nullopt;
-    return readGuestCheck(query);
+    return DatabaseMapping::readCheck(query);
 }
 
-std::optional<GuestCheck> Database::guestCheckOf(qint64 sessionId, qint64 guestId) const
+std::optional<Check> Database::guestCheckOf(qint64 sessionId, qint64 guestId) const
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(checkSelect + QStringLiteral(" WHERE g.session_id = ? AND g.guest_id = ? ORDER BY g.id LIMIT 1"));
+    query.prepare(DatabaseMapping::checkSelect() + QStringLiteral(" WHERE session_id = ? AND guest_id = ? ORDER BY id LIMIT 1"));
     query.addBindValue(sessionId);
     query.addBindValue(guestId);
     if (!query.exec()) {
@@ -1084,88 +939,31 @@ std::optional<GuestCheck> Database::guestCheckOf(qint64 sessionId, qint64 guestI
     }
     if (!query.next())
         return std::nullopt;
-    return readGuestCheck(query);
+    return DatabaseMapping::readCheck(query);
 }
 
-std::optional<GuestCheck> Database::currentCheck() const
+std::optional<Check> Database::currentCheck() const
 {
     const std::optional<Session> current = currentSession();
     return current ? guestCheckOf(current->id, current->guestId) : std::nullopt;
 }
 
-bool Database::updateGuestCheck(const GuestCheck &check)
+bool Database::updateGuestCheck(const Check &check)
 {
-    const bool ownTransaction = !m_inTransaction;
-    if (ownTransaction && !beginTransaction())
-        return false;
-    const bool ok = [&] {
-        QSqlQuery query(connection(m_connectionName));
-        query.prepare(QStringLiteral("UPDATE guest_check SET type = ?, avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?"));
-        query.addBindValue(static_cast<int>(check.type));
-        bindCheckAverage(query, check);
-        query.addBindValue(check.id);
-        if (!query.exec())
-            return fail(query.lastError().text());
-        if (query.numRowsAffected() != 1)
-            return fail(QStringLiteral("Check %1 does not exist").arg(check.id));
-        return writePrimaryEntry(check);
-    }();
-    if (ownTransaction) {
-        if (!ok) {
-            rollbackTransaction();
-            return false;
-        }
-        return commitTransaction();
-    }
-    return ok;
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(DatabaseMapping::checkUpdate());
+    DatabaseMapping::bindCheckUpdate(query, check);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Check %1 does not exist").arg(check.id));
+    return true;
 }
 
 qint64 Database::primaryEntryId(qint64 checkId) const
 {
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("SELECT primary_entry_id FROM guest_check WHERE id = ?"));
-    query.addBindValue(checkId);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return -1;
-    }
-    return query.next() && !query.value(0).isNull() ? query.value(0).toLongLong() : -1;
-}
-
-bool Database::writePrimaryEntry(const GuestCheck &check)
-{
-    if (check.type != CheckType::Beer || !check.beer)
-        return true;
-
-    const qint64 primaryId = primaryEntryId(check.id);
-    if (primaryId < 0) {
-        CheckEntryData entry;
-        entry.item = *check.beer;
-        entry.count = check.beerCount;
-        const qint64 id = insertEntryRow(check.id, entry);
-        if (id < 0)
-            return false;
-        QSqlQuery query(connection(m_connectionName));
-        query.prepare(QStringLiteral("UPDATE guest_check SET primary_entry_id = ? WHERE id = ?"));
-        query.addBindValue(id);
-        query.addBindValue(check.id);
-        return query.exec() || fail(query.lastError().text());
-    }
-
-    const MenuItemData &beer = *check.beer;
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral(
-        "UPDATE check_entry SET menu_item_id = ?, category = ?, name = ?, price = ?, volume_ml = ?, alcohol = ?, count = ? "
-        "WHERE id = ?"));
-    query.addBindValue(idToSql(beer.id));
-    query.addBindValue(static_cast<int>(beer.category));
-    query.addBindValue(beer.name);
-    query.addBindValue(toSql(beer.price));
-    query.addBindValue(toSql(beer.volumeMl));
-    query.addBindValue(toSql(beer.alcohol));
-    query.addBindValue(check.beerCount);
-    query.addBindValue(primaryId);
-    return query.exec() || fail(query.lastError().text());
+    const std::optional<Check> check = guestCheck(checkId);
+    return check ? check->primaryEntryId : -1;
 }
 
 bool Database::setCheckAverage(qint64 checkId, double minutes, qint64 editedAt)
@@ -1224,24 +1022,20 @@ QList<Location> Database::locations() const
 {
     QList<Location> result;
     QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(QStringLiteral("SELECT id, name FROM location ORDER BY id"))) {
+    if (!query.exec(DatabaseMapping::locationSelect() + QStringLiteral(" ORDER BY id"))) {
         fail(query.lastError().text());
         return result;
     }
-    while (query.next()) {
-        Location location;
-        location.id = query.value(0).toLongLong();
-        location.name = query.value(1).toString();
-        result.append(location);
-    }
+    while (query.next())
+        result.append(DatabaseMapping::readLocation(query));
     return result;
 }
 
 qint64 Database::insertLocation(const QString &name)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("INSERT INTO location (name) VALUES (?)"));
-    query.addBindValue(name);
+    query.prepare(DatabaseMapping::locationInsert());
+    DatabaseMapping::bindLocation(query, Location{-1, name});
     if (!query.exec()) {
         fail(query.lastError().text());
         return -1;
@@ -1252,8 +1046,8 @@ qint64 Database::insertLocation(const QString &name)
 bool Database::updateLocation(const Location &location)
 {
     QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("UPDATE location SET name = ? WHERE id = ?"));
-    query.addBindValue(location.name);
+    query.prepare(DatabaseMapping::locationUpdate());
+    DatabaseMapping::bindLocation(query, location);
     query.addBindValue(location.id);
     if (!query.exec())
         return fail(query.lastError().text());
@@ -1274,7 +1068,7 @@ bool Database::removeLocation(qint64 id)
     return true;
 }
 
-std::optional<MenuItemData> Database::lastBeer(qint64 guestId) const
+std::optional<Item> Database::lastBeer(qint64 guestId) const
 {
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(

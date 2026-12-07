@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "item.h"
+#include "entry.h"
 
 #include <QAbstractListModel>
 #include <QList>
@@ -90,10 +90,10 @@ private:
     Database *m_database;
     SessionController *m_controller;
     // The draft: entries of the check (id >= 0) and the added ones (id -1), in the order of the check
-    QList<CheckEntryData> m_entries;
+    QList<Entry> m_entries;
     int m_primaryRow = 0;
     // The check as the draft started
-    QList<CheckEntryData> m_original;
+    QList<Entry> m_original;
     qint64 m_originalPrimaryId = -1;
     int m_originalAverage = 0;
     QString m_averageText;

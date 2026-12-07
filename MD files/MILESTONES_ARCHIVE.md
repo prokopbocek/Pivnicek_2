@@ -1481,3 +1481,25 @@ Source: `Docs/4.1_pivnicek_phase_4_UI_reduction.txt`; the interpretations are Q4
 - **`CMakeLists.txt`:** the source list names the new paths; the new variable `PIVNICEK_INCLUDE_DIRS` (`src` and the four folders) is used by the application and, in `tests/CMakeLists.txt`, by every test, so `#include "item.h"` is unchanged everywhere; the generated QML type registration finds the `QML_ELEMENT` headers through it (no folder prefix needed). No new `QML_ELEMENT` types, no change of code apart from the CMake lines.
 - **Verified:** desktop build, 22 of 22 desktop tests pass, `qmllint` reports only warnings of the known kinds (30 lines in `Main.qml`, `CheckScreen.qml`, `MenuConfigurationScreen.qml`, `Style.qml`; no QML file changed); the Android Debug packages (x86_64 and arm64-v8a) build.
 
+
+## Milestone 35p – Phase 4.2 refactoring: entity classes *(done)*
+
+- **One class in one file** in `src/Entities/` for each entity of the basic set: `Options`, `Guest`, `Session`, `Check` (renamed from `GuestCheck`), `Entry` (from `CheckEntryData`), `Category`, `Item` (from `MenuItemData`), plus `Location` (Q53). Every entity has an `id`
+  (`Options` has the constant id 1, Q51); a `Category` has the id of its stored value 0–3 and a display rank (Q52); the entities refer to each other **only by id** (`Entry::checkId` / `itemId`, `Check::sessionId` / `guestId` /
+  `primaryEntryId`, `Session::guestId`); simple texts (`Session::address`, names) have no class.
+- The entities are plain, copyable value classes (copy constructor and assignment defaulted and checked by a `static_assert` / test: a modified copy is how an entity is changed, 35q); **no SQL, no `QSqlQuery`, no Qt Quick / QML types, no
+  `QVariantMap`** in them (Q55): the `QML_ELEMENT` / `Q_NAMESPACE` of `ItemCategory`, `toVariantMap()` and the `QVariant` conversions (`ItemData::toOptionalDouble` …) move to `src/Models/` (the QML name `ItemCategory` stays).
+- `Entry` keeps the id of its item (`itemId`, -1 = none), its counter, its position, its addition times (`additionTimes`, oldest first; Q54, there is no record entity) and — for now — always the stored values of the item (`ItemValues`: category, name, price, volume,
+  alcohol), so the behaviour stays the snapshot of today; `Check` loses `beer` / `beerCount` (the primary entry is read through `primaryEntryId`; the places that used the two fields read the `Entry`).
+- **The mapping database ↔ entity is one separate file** (`src/databasemapping.{h,cpp}`): the column lists, reading an entity from a `QSqlQuery` and binding an entity to a prepared statement, one function pair per entity; `Database` (still the access
+  layer in this milestone) uses it and keeps no column names of its own. The schema is unchanged (version 9, no migration).
+
+**Acceptance:** the entity headers include no Qt SQL / Qt Quick header (a test greps `src/Entities/` for them, like `tst_licensing` does for the modules); all unit tests pass with the same behaviour; both ABIs build; the data of an existing database
+(an upgrade over the 35b / 35n package) loads unchanged.
+
+
+*Implementation Notes:*
+- **Files:** new `src/Entities/` `category`, `entry`, `options` and `check` (renamed from `guestcheck` with `git mv`), `item` rewritten (`ItemValues`, `Item`); new `src/databasemapping.{h,cpp}` (columns, statements, `readX` / `bindX` per entity; `Database` uses it for every entity statement; the partial writes — counter, primary entry, rule queries, the plain `DELETE`s — keep their own SQL until 35r / 35s); `src/Models/variantconversion.{h,cpp}` (the `QVariant` conversions and `toVariantMap`) and `src/Models/itemcategoryqml.h`; the consumers (`SessionController`, models, `MenuSeeder`, `AppSettings` keys) use `Item` / `Entry` / `Check`; `Check` has no `beer` / `beerCount` (`SessionController` reads the primary `Entry`); `Database::options()` / `setOptions()` read and write the `Options` entity (used from 35q on); `Database::checkEntries` fills `Entry::additionTimes` with one extra query. `Session::defaultName` still formats the date with `NumberFormat` (a plain static function; the entity includes no Qt Quick header).
+- **`CMakeLists.txt`:** the new sources are in `PIVNICEK_CORE_SOURCES`; `tests/CMakeLists.txt` adds `tst_entities` (the entity headers include no SQL / QML header, plain copyable value classes, the mapping of every entity and of `Options` through a database file); `tests/testhelpers.h` replaces the old "write the beer with the check" call of the tests.
+- **New `QML_ELEMENT` types:** none new; `ItemCategory` for QML is now `ItemCategoryQml` (`QML_NAMED_ELEMENT(ItemCategory)`, `Q_NAMESPACE` in `src/Models/itemcategoryqml.h`, values checked by a `static_assert`); the plain `ItemCategory::Value` is in `Entities/category.h`.
+- **Verified:** 23 of 23 desktop tests pass; the x86_64 and arm64-v8a Debug builds compile; `qmllint` reports only the known warnings; on the x86_64 emulator the 35o package was replaced by this one with `adb install -r`: the database dump is identical before and after, the running beer check (wine primary entry, tally, total, history, alcohol) is shown as before.

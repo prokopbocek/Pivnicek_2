@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "item.h"
+#include "variantconversion.h"
 
 #include <QtTest>
 
@@ -54,7 +55,7 @@ private slots:
         QFETCH(double, value);
 
         bool parsedOk = false;
-        const std::optional<double> result = ItemData::toOptionalDouble(input, &parsedOk);
+        const std::optional<double> result = VariantConversion::toOptionalDouble(input, &parsedOk);
         QCOMPARE(parsedOk, ok);
         QCOMPARE(result.has_value(), hasValue);
         if (hasValue)
@@ -64,26 +65,26 @@ private slots:
     void integerParsing()
     {
         bool ok = false;
-        QCOMPARE(*ItemData::toOptionalInt(QStringLiteral("500"), &ok), 500);
+        QCOMPARE(*VariantConversion::toOptionalInt(QStringLiteral("500"), &ok), 500);
         QVERIFY(ok);
-        QCOMPARE(*ItemData::toOptionalInt(330, &ok), 330);
+        QCOMPARE(*VariantConversion::toOptionalInt(330, &ok), 330);
         QVERIFY(ok);
-        QCOMPARE(*ItemData::toOptionalInt(QStringLiteral("500,0"), &ok), 500); // whole number written with decimals
+        QCOMPARE(*VariantConversion::toOptionalInt(QStringLiteral("500,0"), &ok), 500); // whole number written with decimals
         QVERIFY(ok);
 
-        QVERIFY(!ItemData::toOptionalInt(QString(), &ok));
+        QVERIFY(!VariantConversion::toOptionalInt(QString(), &ok));
         QVERIFY(ok);
-        QVERIFY(!ItemData::toOptionalInt(QStringLiteral("0,5"), &ok));
+        QVERIFY(!VariantConversion::toOptionalInt(QStringLiteral("0,5"), &ok));
         QVERIFY(!ok);
-        QVERIFY(!ItemData::toOptionalInt(QStringLiteral("abc"), &ok));
+        QVERIFY(!VariantConversion::toOptionalInt(QStringLiteral("abc"), &ok));
         QVERIFY(!ok);
-        QVERIFY(!ItemData::toOptionalInt(1e12, &ok)); // does not fit into int
+        QVERIFY(!VariantConversion::toOptionalInt(1e12, &ok)); // does not fit into int
         QVERIFY(!ok);
     }
 
     void defaultItem()
     {
-        const MenuItemData item = MenuItemData::defaults();
+        const Item item = Item::defaults();
         QCOMPARE(item.category, ItemCategory::Beer);
         QCOMPARE(item.name, QStringLiteral("Pilsner Urquell"));
         QCOMPARE(*item.alcohol, 4.7);
@@ -94,29 +95,29 @@ private slots:
 
     void validity()
     {
-        MenuItemData item = MenuItemData::defaults();
+        Item item = Item::defaults();
         item.name = QString();
         QVERIFY(!item.isValid());
-        item = MenuItemData::defaults();
+        item = Item::defaults();
         item.price = -1;
         QVERIFY(!item.isValid());
-        item = MenuItemData::defaults();
+        item = Item::defaults();
         item.volumeMl.reset(); // beer needs a volume
         QVERIFY(!item.isValid());
-        item = MenuItemData::defaults();
+        item = Item::defaults();
         item.alcohol = 100.1;
         QVERIFY(!item.isValid());
     }
 
     void wineIsAnItemWithVolumeAndAlcohol()
     {
-        const MenuItemData item = MenuItemData::forNewItem(ItemCategory::Wine);
+        const Item item = Item::forNewItem(ItemCategory::Wine);
         QCOMPARE(item.category, ItemCategory::Wine);
         QCOMPARE(item.volumeMl, std::optional<int>(100));
         QCOMPARE(item.alcohol, std::optional<double>(12.0));
         QVERIFY(!item.price);
 
-        MenuItemData wine = item;
+        Item wine = item;
         wine.name = QStringLiteral("Rizink");
         wine.normalize();
         QVERIFY(wine.isValid());
@@ -127,22 +128,22 @@ private slots:
     void categoryRankIsBeerDrinkWineFood()
     {
         namespace C = ItemCategory;
-        QVERIFY(ItemData::categoryRank(C::Beer) < ItemData::categoryRank(C::Drink));
-        QVERIFY(ItemData::categoryRank(C::Drink) < ItemData::categoryRank(C::Wine));
-        QVERIFY(ItemData::categoryRank(C::Wine) < ItemData::categoryRank(C::Food));
+        QVERIFY(Category::rankOf(C::Beer) < Category::rankOf(C::Drink));
+        QVERIFY(Category::rankOf(C::Drink) < Category::rankOf(C::Wine));
+        QVERIFY(Category::rankOf(C::Wine) < Category::rankOf(C::Food));
         // the stored values are not renumbered
         QCOMPARE(int(C::Beer), 0);
         QCOMPARE(int(C::Drink), 1);
         QCOMPARE(int(C::Food), 2);
         QCOMPARE(int(C::Wine), 3);
-        QVERIFY(ItemData::isValidCategory(C::Wine));
-        QVERIFY(!ItemData::isValidCategory(4));
-        QVERIFY(!ItemData::isValidCategory(-1));
+        QVERIFY(Category::isValidId(C::Wine));
+        QVERIFY(!Category::isValidId(4));
+        QVERIFY(!Category::isValidId(-1));
     }
 
     void foodNormalization()
     {
-        MenuItemData item = MenuItemData::defaults();
+        Item item = Item::defaults();
         item.category = ItemCategory::Food;
         item.name = QStringLiteral("  Guláš ");
         item.normalize();

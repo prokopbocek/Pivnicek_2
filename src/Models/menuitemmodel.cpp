@@ -4,6 +4,7 @@
 #include "menuitemmodel.h"
 
 #include "database.h"
+#include "variantconversion.h"
 
 #include <algorithm>
 
@@ -24,7 +25,7 @@ QVariant MenuItemModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_items.size())
         return {};
-    const MenuItemData &item = m_items.at(index.row());
+    const Item &item = m_items.at(index.row());
     switch (role) {
     case IdRole:
         return item.id;
@@ -33,11 +34,11 @@ QVariant MenuItemModel::data(const QModelIndex &index, int role) const
     case NameRole:
         return item.name;
     case PriceRole:
-        return ItemData::toVariant(item.price);
+        return VariantConversion::toVariant(item.price);
     case VolumeMlRole:
-        return ItemData::toVariant(item.volumeMl);
+        return VariantConversion::toVariant(item.volumeMl);
     case AlcoholRole:
-        return ItemData::toVariant(item.alcohol);
+        return VariantConversion::toVariant(item.alcohol);
     default:
         return {};
     }
@@ -58,7 +59,7 @@ QHash<int, QByteArray> MenuItemModel::roleNames() const
 qint64 MenuItemModel::addItem(int category, const QString &name, const QVariant &price,
                               const QVariant &volumeMl, const QVariant &alcohol)
 {
-    MenuItemData item;
+    Item item;
     if (!makeItem(item, category, name, price, volumeMl, alcohol))
         return -1;
 
@@ -82,7 +83,7 @@ bool MenuItemModel::updateItem(qint64 id, int category, const QString &name, con
     if (row < 0)
         return false;
 
-    MenuItemData item;
+    Item item;
     if (!makeItem(item, category, name, price, volumeMl, alcohol))
         return false;
     item.id = id;
@@ -120,12 +121,12 @@ QVariantMap MenuItemModel::get(int row) const
 {
     if (row < 0 || row >= m_items.size())
         return {};
-    return m_items.at(row).toVariantMap();
+    return VariantConversion::toVariantMap(m_items.at(row));
 }
 
 QVariantMap MenuItemModel::itemDefaults(int category) const
 {
-    return MenuItemData::forNewItem(ItemCategory::Value(category)).toVariantMap();
+    return VariantConversion::toVariantMap(Item::forNewItem(ItemCategory::Value(category)));
 }
 
 int MenuItemModel::indexOfId(qint64 id) const
@@ -142,15 +143,15 @@ void MenuItemModel::reload()
     beginResetModel();
     m_items = m_database->menuItems();
     std::sort(m_items.begin(), m_items.end(),
-              [this](const MenuItemData &a, const MenuItemData &b) { return lessThan(a, b); });
+              [this](const Item &a, const Item &b) { return lessThan(a, b); });
     endResetModel();
     emit countChanged();
 }
 
-bool MenuItemModel::lessThan(const MenuItemData &a, const MenuItemData &b) const
+bool MenuItemModel::lessThan(const Item &a, const Item &b) const
 {
     if (a.category != b.category)
-        return ItemData::categoryRank(a.category) < ItemData::categoryRank(b.category);
+        return Category::rankOf(a.category) < Category::rankOf(b.category);
     // The same name in two sizes: the large variant comes first (Q20)
     const ItemData::SizedName sizedA = ItemData::splitSizeWord(a.name);
     const ItemData::SizedName sizedB = ItemData::splitSizeWord(b.name);
@@ -165,7 +166,7 @@ bool MenuItemModel::lessThan(const MenuItemData &a, const MenuItemData &b) const
     return a.id < b.id;
 }
 
-int MenuItemModel::sortedRow(const MenuItemData &item, int ignoredRow) const
+int MenuItemModel::sortedRow(const Item &item, int ignoredRow) const
 {
     int row = 0;
     for (int i = 0; i < m_items.size(); ++i) {
@@ -175,10 +176,10 @@ int MenuItemModel::sortedRow(const MenuItemData &item, int ignoredRow) const
     return row;
 }
 
-bool MenuItemModel::makeItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
+bool MenuItemModel::makeItem(Item &item, int category, const QString &name, const QVariant &price,
                              const QVariant &volumeMl, const QVariant &alcohol) const
 {
-    MenuItemData parsed;
+    Item parsed;
     if (parseItem(parsed, category, name, price, volumeMl, alcohol) != 0)
         return false;
     parsed.normalize();
@@ -191,16 +192,16 @@ bool MenuItemModel::makeItem(MenuItemData &item, int category, const QString &na
 int MenuItemModel::validate(int category, const QString &name, const QVariant &price,
                             const QVariant &volumeMl, const QVariant &alcohol) const
 {
-    MenuItemData item;
+    Item item;
     return parseItem(item, category, name, price, volumeMl, alcohol);
 }
 
-int MenuItemModel::parseItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
+int MenuItemModel::parseItem(Item &item, int category, const QString &name, const QVariant &price,
                              const QVariant &volumeMl, const QVariant &alcohol)
 {
     int invalid = 0;
 
-    const bool categoryOk = ItemData::isValidCategory(category);
+    const bool categoryOk = Category::isValidId(category);
     if (categoryOk)
         item.category = static_cast<ItemCategory::Value>(category);
     else
@@ -211,17 +212,17 @@ int MenuItemModel::parseItem(MenuItemData &item, int category, const QString &na
         invalid |= NameInvalid;
 
     bool ok = false;
-    item.price = ItemData::toOptionalDouble(price, &ok);
+    item.price = VariantConversion::toOptionalDouble(price, &ok);
     if (!ok || (item.price && *item.price < 0))
         invalid |= PriceInvalid;
 
     // Volume and alcohol are not used for food, so whatever is passed for them is ignored
     if (categoryOk && item.category != ItemCategory::Food) {
-        item.volumeMl = ItemData::toOptionalInt(volumeMl, &ok);
+        item.volumeMl = VariantConversion::toOptionalInt(volumeMl, &ok);
         if (!ok || !item.volumeMl || *item.volumeMl <= 0)
             invalid |= VolumeInvalid;
 
-        item.alcohol = ItemData::toOptionalDouble(alcohol, &ok);
+        item.alcohol = VariantConversion::toOptionalDouble(alcohol, &ok);
         if (!ok || !item.alcohol || *item.alcohol < 0 || *item.alcohol > 100)
             invalid |= AlcoholInvalid;
     }

@@ -4,10 +4,12 @@
 #pragma once
 
 #include "alcoholcalculator.h"
+#include "check.h"
+#include "entry.h"
 #include "guest.h"
-#include "guestcheck.h"
 #include "session.h"
 #include "standardentrymodel.h"
+#include "variantconversion.h"
 
 #include <QObject>
 #include <QString>
@@ -30,7 +32,7 @@ struct CheckEdit
     // The ids of the entries that are removed
     QList<qint64> removedEntryIds;
     // The items that are added as new entries with counter 1 (in this order, after the existing entries)
-    QList<MenuItemData> addedItems;
+    QList<Item> addedItems;
     // The primary entry after the change: an existing entry that stays (primaryEntryId), or the added item with the index
     // primaryAddedIndex when that is not negative
     qint64 primaryEntryId = -1;
@@ -98,11 +100,11 @@ public:
     // The id of the primary entry of the current check, -1 when there is none
     qint64 primaryEntryId() const { return m_check ? m_check->primaryEntryId : -1; }
     bool isBeerCheck() const { return isStarted() && m_check && m_check->type == CheckType::Beer; }
-    QString beerName() const { return m_check && m_check->beer ? m_check->beer->name : QString(); }
-    QVariant beerVolumeMl() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->volumeMl) : QVariant(); }
-    QVariant beerAlcohol() const { return m_check && m_check->beer ? ItemData::toVariant(m_check->beer->alcohol) : QVariant(); }
-    int beerCategory() const { return m_check && m_check->beer ? int(m_check->beer->category) : int(ItemCategory::Beer); }
-    int beerCount() const { return m_check ? m_check->beerCount : 0; }
+    QString beerName() const { return m_primary ? m_primary->item.name : QString(); }
+    QVariant beerVolumeMl() const { return m_primary ? VariantConversion::toVariant(m_primary->item.volumeMl) : QVariant(); }
+    QVariant beerAlcohol() const { return m_primary ? VariantConversion::toVariant(m_primary->item.alcohol) : QVariant(); }
+    int beerCategory() const { return m_primary ? int(m_primary->item.category) : int(ItemCategory::Beer); }
+    int beerCount() const { return m_primary ? m_primary->count : 0; }
     bool hasBeerTotal() const { return isBeerCheck() && m_beerTotal > 0; }
     double beerTotal() const { return hasBeerTotal() ? m_beerTotal : 0.0; }
     QList<int> tallyMarks() const { return m_tallyMarks; }
@@ -165,7 +167,7 @@ signals:
 
 private:
     // New -> Active with the check type (and the beer of a beer check) and the location
-    bool start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId);
+    bool start(CheckType type, const std::optional<Item> &beer, qint64 locationId);
     // The number of entries of the current check (rows of a standard check, the sum of the counters of a beer check); -1 on failure
     int entryCount() const;
     // Reads the entries of the beer check again: the total and the standard entries of the alcohol estimate (3.15, 3.17)
@@ -189,7 +191,9 @@ private:
     CheckModel *m_checkModel;
     AppSettings *m_settings = nullptr;
     std::optional<Session> m_session;
-    std::optional<GuestCheck> m_check;
+    std::optional<Check> m_check;
+    // The primary entry of the beer check (its item and its counter); empty for any other check (read by updateEntries())
+    std::optional<Entry> m_primary;
     BeerHistoryModel *m_beerHistory;
     StandardEntryModel *m_standardEntryModel;
     double m_averageBeerMinutes = Guest::defaultAvgBeerMinutes;

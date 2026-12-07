@@ -1,9 +1,9 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
-#include "guestcheck.h"
+#include "check.h"
 
-CheckType GuestCheck::typeFromInt(int value)
+CheckType Check::typeFromInt(int value)
 {
     switch (static_cast<CheckType>(value)) {
     case CheckType::Standard:

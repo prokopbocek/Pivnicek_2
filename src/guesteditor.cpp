@@ -4,6 +4,7 @@
 #include "guesteditor.h"
 
 #include "database.h"
+#include "variantconversion.h"
 #include "item.h"
 
 namespace {
@@ -12,7 +13,7 @@ namespace {
 bool parseInt(const QVariant &text, int min, int max, int &value)
 {
     bool ok = false;
-    const std::optional<int> number = ItemData::toOptionalInt(text, &ok);
+    const std::optional<int> number = VariantConversion::toOptionalInt(text, &ok);
     if (!ok || !number || *number < min || *number > max)
         return false;
     value = *number;
@@ -22,7 +23,7 @@ bool parseInt(const QVariant &text, int min, int max, int &value)
 bool parseDouble(const QVariant &text, double min, double max, double &value)
 {
     bool ok = false;
-    const std::optional<double> number = ItemData::toOptionalDouble(text, &ok);
+    const std::optional<double> number = VariantConversion::toOptionalDouble(text, &ok);
     if (!ok || !number || *number < min || *number > max)
         return false;
     value = *number;

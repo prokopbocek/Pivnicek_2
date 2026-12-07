@@ -5,6 +5,7 @@
 
 #include "beerrecord.h"
 #include "database.h"
+#include "variantconversion.h"
 #include "sessioncontroller.h"
 
 #include <algorithm>
@@ -26,16 +27,16 @@ QVariant CheckEditor::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_entries.size())
         return {};
-    const CheckEntryData &entry = m_entries.at(index.row());
+    const Entry &entry = m_entries.at(index.row());
     switch (role) {
     case CategoryRole:
         return static_cast<int>(entry.item.category);
     case NameRole:
         return entry.item.name;
     case VolumeMlRole:
-        return ItemData::toVariant(entry.item.volumeMl);
+        return VariantConversion::toVariant(entry.item.volumeMl);
     case AlcoholRole:
-        return ItemData::toVariant(entry.item.alcohol);
+        return VariantConversion::toVariant(entry.item.alcohol);
     case CountRole:
         return entry.count;
     case PrimaryRole:
@@ -69,7 +70,7 @@ void CheckEditor::setAverageText(const QString &text)
 int CheckEditor::parsedAverage() const
 {
     bool ok = false;
-    const std::optional<int> minutes = ItemData::toOptionalInt(m_averageText, &ok);
+    const std::optional<int> minutes = VariantConversion::toOptionalInt(m_averageText, &ok);
     if (!ok || !minutes || *minutes < BeerRecords::minAverageMinutes || *minutes > BeerRecords::maxAverageMinutes)
         return -1;
     return *minutes;
@@ -95,15 +96,15 @@ bool CheckEditor::hasChanges() const
     // The entries: added, removed (an original entry that is not on the draft) or another primary entry
     if (m_entries.size() != m_original.size() || m_entries.at(m_primaryRow).id != m_originalPrimaryId)
         return true;
-    return std::any_of(m_entries.cbegin(), m_entries.cend(), [](const CheckEntryData &entry) { return entry.id < 0; });
+    return std::any_of(m_entries.cbegin(), m_entries.cend(), [](const Entry &entry) { return entry.id < 0; });
 }
 
 QList<int> CheckEditor::itemIds() const
 {
     QList<int> ids;
-    for (const CheckEntryData &entry : m_entries) {
-        if (entry.item.id >= 0)
-            ids.append(static_cast<int>(entry.item.id));
+    for (const Entry &entry : m_entries) {
+        if (entry.itemId >= 0)
+            ids.append(static_cast<int>(entry.itemId));
     }
     return ids;
 }
@@ -112,7 +113,7 @@ bool CheckEditor::containsItem(qint64 menuItemId) const
 {
     return menuItemId >= 0
         && std::any_of(m_entries.cbegin(), m_entries.cend(),
-                       [menuItemId](const CheckEntryData &entry) { return entry.item.id == menuItemId; });
+                       [menuItemId](const Entry &entry) { return entry.itemId == menuItemId; });
 }
 
 bool CheckEditor::begin()
@@ -158,14 +159,13 @@ bool CheckEditor::setPrimary(int row)
 
 bool CheckEditor::addItem(qint64 menuItemId)
 {
-    const std::optional<MenuItemData> item = m_database->menuItem(menuItemId);
+    const std::optional<Item> item = m_database->menuItem(menuItemId);
     // The rules of the beer check (SPEC.MD 3.8): no food, one entry per item
     if (!item || item->category == ItemCategory::Food || containsItem(menuItemId))
         return false;
 
-    CheckEntryData entry;
-    entry.item = *item;
-    entry.count = 1;
+    Entry entry = Entry::fromItem(*item);
+    entry.checkId = m_controller->checkId();
     const int row = static_cast<int>(m_entries.size());
     beginInsertRows({}, row, row);
     m_entries.append(entry);
@@ -199,13 +199,13 @@ QStringList CheckEditor::changeSummary() const
     QStringList lines;
     if (averageChanged())
         lines.append(tr("New average consumption time: %1 min").arg(parsedAverage()));
-    for (const CheckEntryData &entry : m_entries) {
+    for (const Entry &entry : m_entries) {
         if (entry.id < 0)
             lines.append(tr("Add: %1").arg(entry.item.name));
     }
-    for (const CheckEntryData &original : m_original) {
+    for (const Entry &original : m_original) {
         const bool kept = std::any_of(m_entries.cbegin(), m_entries.cend(),
-                                      [&original](const CheckEntryData &entry) { return entry.id == original.id; });
+                                      [&original](const Entry &entry) { return entry.id == original.id; });
         if (!kept)
             lines.append(tr("Remove: %1").arg(original.item.name));
     }
@@ -222,16 +222,16 @@ bool CheckEditor::apply()
     CheckEdit edit;
     if (averageChanged())
         edit.averageMinutes = parsedAverage();
-    for (const CheckEntryData &original : m_original) {
+    for (const Entry &original : m_original) {
         const bool kept = std::any_of(m_entries.cbegin(), m_entries.cend(),
-                                      [&original](const CheckEntryData &entry) { return entry.id == original.id; });
+                                      [&original](const Entry &entry) { return entry.id == original.id; });
         if (!kept)
             edit.removedEntryIds.append(original.id);
     }
     for (int row = 0; row < m_entries.size(); ++row) {
-        const CheckEntryData &entry = m_entries.at(row);
+        const Entry &entry = m_entries.at(row);
         if (entry.id < 0) {
-            edit.addedItems.append(entry.item);
+            edit.addedItems.append(entry.asItem());
             if (row == m_primaryRow)
                 edit.primaryAddedIndex = static_cast<int>(edit.addedItems.size()) - 1;
         } else if (row == m_primaryRow) {

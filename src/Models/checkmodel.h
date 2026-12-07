@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "item.h"
+#include "entry.h"
 
 #include <QAbstractListModel>
 #include <QList>
@@ -66,5 +66,5 @@ private:
 
     Database *m_database;
     qint64 m_checkId = -1;
-    QList<CheckEntryData> m_entries;
+    QList<Entry> m_entries;
 };

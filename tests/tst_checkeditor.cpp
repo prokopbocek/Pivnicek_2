@@ -6,6 +6,7 @@
 #include "checkeditor.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "testhelpers.h"
 #include "menucategorymodel.h"
 #include "menuitemmodel.h"
 #include "notifier.h"
@@ -20,9 +21,9 @@
 
 namespace {
 
-MenuItemData item(const QString &name, ItemCategory::Value category = ItemCategory::Beer, double price = 0)
+Item item(const QString &name, ItemCategory::Value category = ItemCategory::Beer, double price = 0)
 {
-    MenuItemData data = MenuItemData::defaults();
+    Item data = Item::defaults();
     data.category = category;
     data.name = name;
     if (category == ItemCategory::Wine) {
@@ -216,7 +217,7 @@ private slots:
         QVERIFY(f.editor.apply());
         const qint64 after = QDateTime::currentMSecsSinceEpoch();
 
-        const QList<CheckEntryData> entries = f.db.checkEntries(f.controller.checkId());
+        const QList<Entry> entries = f.db.checkEntries(f.controller.checkId());
         QCOMPARE(entries.size(), 2);
         QCOMPARE(entries.at(1).item.name, QStringLiteral("Pilsner"));
         QCOMPARE(entries.at(1).count, 1);
@@ -259,7 +260,7 @@ private slots:
         QCOMPARE(f.editor.changeSummary(), QStringList({QStringLiteral("Remove: Red wine"), QStringLiteral("Remove: Pilsner")}));
         QVERIFY(f.editor.apply());
 
-        const QList<CheckEntryData> entries = f.db.checkEntries(f.controller.checkId());
+        const QList<Entry> entries = f.db.checkEntries(f.controller.checkId());
         QCOMPARE(entries.size(), 1);
         QCOMPARE(entries.first().id, f.kozelEntry);
         QCOMPARE(f.db.currentCheck()->primaryEntryId, f.kozelEntry);
@@ -292,7 +293,7 @@ private slots:
         QCOMPARE(f.editor.rowCount(), 1);
         QVERIFY(f.editor.apply());
 
-        const QList<CheckEntryData> entries = f.db.checkEntries(f.controller.checkId());
+        const QList<Entry> entries = f.db.checkEntries(f.controller.checkId());
         QCOMPARE(entries.size(), 1);
         QCOMPARE(entries.first().item.name, QStringLiteral("Kozel"));
         QCOMPARE(entries.first().count, 1); // not the old counter
@@ -318,7 +319,7 @@ private slots:
         const qint64 after = QDateTime::currentMSecsSinceEpoch();
 
         // The new value is the starting value, and only the records after the edit count: none yet
-        const std::optional<GuestCheck> check = f.db.currentCheck();
+        const std::optional<Check> check = f.db.currentCheck();
         QCOMPARE(check->avgBeerMinutes, 45.0);
         QVERIFY(check->avgEditedAt);
         QVERIFY(*check->avgEditedAt >= before && *check->avgEditedAt <= after);
@@ -498,8 +499,8 @@ private:
         // Adds an entry with a counter and records directly to the database and makes the controller read it
         qint64 addEntry(qint64 itemId, int count, const QList<qint64> &records)
         {
-            CheckEntryData entry;
-            entry.item = db.menuItem(itemId).value();
+            Entry entry;
+            TestHelpers::setItem(entry, db.menuItem(itemId).value());
             entry.count = count;
             const qint64 id = db.insertCheckEntry(controller.checkId(), entry);
             QTest::qVerify(id >= 0, "id >= 0", "the entry was not stored", __FILE__, __LINE__);

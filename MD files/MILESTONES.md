@@ -74,7 +74,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35m | Phase 4 UI reduction | [x] done |
 | 35n | Phase 4 polish and verification | [x] done |
 | 35o | Phase 4.2 refactoring: folder structure | [x] done |
-| 35p | Phase 4.2 refactoring: entity classes | [ ] open |
+| 35p | Phase 4.2 refactoring: entity classes | [x] done |
 | 35q | Phase 4.2 refactoring: repositories of the configuration entities | [ ] open |
 | 35r | Phase 4.2 refactoring: repositories of the runtime entities | [ ] open |
 | 35s | Phase 4.2 refactoring: services | [ ] open |
@@ -102,7 +102,7 @@ done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes 
 Source: `Docs/4.2_pivnicek_phase_4_refactoring.txt`. It restructures the code (folders, entities, repositories, services) and adds one UI component (`EntryDisplay`). It changes **one behaviour**: open checks follow the
 configuration (35t), which replaces key decision 1 of `DECISIONS_RESOLVED.md` ("entries store a snapshot of the item"). Everything else keeps the behaviour of `SPEC.MD` exactly.
 
-**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o (done) and 35p–35s are pure refactoring steps (no change of behaviour, no schema
+**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o and 35p (done) and 35q–35s are pure refactoring steps (no change of behaviour, no schema
 change, the schema stays at version 9); every step ends in a building, working application with all unit tests passing. 35t is the only change of behaviour. 35u builds the new UI component on the final models, 35v verifies
 everything again. One milestone per session; the confirmed interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS_RESOLVED.md`.
 
@@ -114,21 +114,6 @@ everything again. One milestone per session; the confirmed interpretations behin
 - The classes are not renamed gratuitously: the new names of the author's document are used (`Check`, `Item`, `Entry`, `Options`, `CheckCalculationService`, `AlcoholCalculationService`, `IRepository`, `EntryDisplay`); the QML-visible names
   (`ItemCategory`, `CheckModel`, …) stay unless the milestone says otherwise.
 - Each milestone updates `SPEC.MD` (section 4 *Architecture* and whatever else it changes), `MD files/DATABASE.md` (only the notes about the access layer) and replaces the milestone number in the *Section* column of its questions (Q48–Q61) in `DECISIONS_RESOLVED.md` by the `SPEC.MD` section.
-
-#### Milestone 35p – Entity classes
-
-- **One class in one file** in `src/Entities/` for each entity of the basic set: `Options`, `Guest`, `Session`, `Check` (renamed from `GuestCheck`), `Entry` (from `CheckEntryData`), `Category`, `Item` (from `MenuItemData`), plus `Location` (Q53). Every entity has an `id`
-  (`Options` has the constant id 1, Q51); a `Category` has the id of its stored value 0–3 and a display rank (Q52); the entities refer to each other **only by id** (`Entry::checkId` / `itemId`, `Check::sessionId` / `guestId` /
-  `primaryEntryId`, `Session::guestId`); simple texts (`Session::address`, names) have no class.
-- The entities are plain, copyable value classes (copy constructor and assignment defaulted and checked by a `static_assert` / test: a modified copy is how an entity is changed, 35q); **no SQL, no `QSqlQuery`, no Qt Quick / QML types, no
-  `QVariantMap`** in them (Q55): the `QML_ELEMENT` / `Q_NAMESPACE` of `ItemCategory`, `toVariantMap()` and the `QVariant` conversions (`ItemData::toOptionalDouble` …) move to `src/Models/` (the QML name `ItemCategory` stays).
-- `Entry` keeps the id of its item (`itemId`, -1 = none), its counter, its position, its addition times (`additionTimes`, oldest first; Q54, there is no record entity) and — for now — always the stored values of the item (`ItemValues`: category, name, price, volume,
-  alcohol), so the behaviour stays the snapshot of today; `Check` loses `beer` / `beerCount` (the primary entry is read through `primaryEntryId`; the places that used the two fields read the `Entry`).
-- **The mapping database ↔ entity is one separate file** (`src/databasemapping.{h,cpp}`): the column lists, reading an entity from a `QSqlQuery` and binding an entity to a prepared statement, one function pair per entity; `Database` (still the access
-  layer in this milestone) uses it and keeps no column names of its own. The schema is unchanged (version 9, no migration).
-
-**Acceptance:** the entity headers include no Qt SQL / Qt Quick header (a test greps `src/Entities/` for them, like `tst_licensing` does for the modules); all unit tests pass with the same behaviour; both ABIs build; the data of an existing database
-(an upgrade over the 35b / 35n package) loads unchanged.
 
 #### Milestone 35q – Repositories of the configuration entities
 

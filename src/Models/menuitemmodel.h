@@ -76,16 +76,16 @@ signals:
     void itemRemoved(qint64 id);
 
 private:
-    bool lessThan(const MenuItemData &a, const MenuItemData &b) const;
+    bool lessThan(const Item &a, const Item &b) const;
     // Row where the item belongs in the sorted list, not counting the row "ignoredRow"
-    int sortedRow(const MenuItemData &item, int ignoredRow = -1) const;
-    bool makeItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
+    int sortedRow(const Item &item, int ignoredRow = -1) const;
+    bool makeItem(Item &item, int category, const QString &name, const QVariant &price,
                   const QVariant &volumeMl, const QVariant &alcohol) const;
     // Parses the form values into the item and returns the InvalidField flags
-    static int parseItem(MenuItemData &item, int category, const QString &name, const QVariant &price,
+    static int parseItem(Item &item, int category, const QString &name, const QVariant &price,
                          const QVariant &volumeMl, const QVariant &alcohol);
 
     Database *m_database;
     QCollator m_collator;
-    QList<MenuItemData> m_items;
+    QList<Item> m_items;
 };

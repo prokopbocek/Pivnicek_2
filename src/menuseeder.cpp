@@ -9,9 +9,9 @@ namespace MenuSeeder {
 
 namespace {
 
-MenuItemData drinkItem(ItemCategory::Value category, const QString &name, int volumeMl, double alcohol)
+Item drinkItem(ItemCategory::Value category, const QString &name, int volumeMl, double alcohol)
 {
-    MenuItemData item;
+    Item item;
     item.category = category;
     item.name = name;
     item.volumeMl = volumeMl;
@@ -19,9 +19,9 @@ MenuItemData drinkItem(ItemCategory::Value category, const QString &name, int vo
     return item;
 }
 
-MenuItemData foodItem(const QString &name)
+Item foodItem(const QString &name)
 {
-    MenuItemData item;
+    Item item;
     item.category = ItemCategory::Food;
     item.name = name;
     return item;
@@ -35,7 +35,7 @@ QString localName(const QString &language, const char *cs, const char *en)
 
 } // namespace
 
-QList<MenuItemData> wineItems(const QString &language)
+QList<Item> wineItems(const QString &language)
 {
     return {
         drinkItem(ItemCategory::Wine, localName(language, "Červené víno", "Red wine"), 100, 13.0),
@@ -43,10 +43,10 @@ QList<MenuItemData> wineItems(const QString &language)
     };
 }
 
-QList<MenuItemData> items(const QString &language)
+QList<Item> items(const QString &language)
 {
     auto name = [&language](const char *cs, const char *en) { return localName(language, cs, en); };
-    QList<MenuItemData> result = {
+    QList<Item> result = {
         drinkItem(ItemCategory::Beer, name("Pilsner Urquell Velký", "Pilsner Urquell Large"), 500, 4.7),
         drinkItem(ItemCategory::Beer, name("Pilsner Urquell Malý", "Pilsner Urquell Small"), 300, 4.7),
         drinkItem(ItemCategory::Drink, name("Zelená Velká", "Zelená Large"), 40, 19.0),
@@ -55,7 +55,7 @@ QList<MenuItemData> items(const QString &language)
         drinkItem(ItemCategory::Drink, name("Rum Malý", "Rum Small"), 20, 37.5),
     };
     result += wineItems(language);
-    result += QList<MenuItemData>{
+    result += QList<Item>{
         foodItem(name("Guláš", "Goulash")),
         foodItem(name("Smažák", "Fried cheese (Smažák)")),
         foodItem(QStringLiteral("Steak")),
@@ -76,12 +76,12 @@ bool seed(Database &database, const QString &language)
     if (!database.beginTransaction())
         return false;
     bool ok = true;
-    QList<MenuItemData> toInsert;
+    QList<Item> toInsert;
     if (!seeded && database.menuItems().isEmpty())
         toInsert = items(language); // includes the wine items
     else if (!wineSeeded && seeded)
         toInsert = wineItems(language);
-    for (const MenuItemData &item : toInsert) {
+    for (const Item &item : toInsert) {
         ok = database.insertMenuItem(item) > 0;
         if (!ok)
             break;

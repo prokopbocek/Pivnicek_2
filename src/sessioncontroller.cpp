@@ -11,6 +11,7 @@
 #include "beerrecord.h"
 #include "checkmodel.h"
 #include "database.h"
+#include "databasemapping.h"
 #include "notifier.h"
 #include "reminderschedule.h"
 #include "standardentrymodel.h"
@@ -64,7 +65,7 @@ bool SessionController::startStandardCheck(qint64 locationId)
 
 bool SessionController::startBeerCheck(qint64 menuItemId, qint64 locationId)
 {
-    std::optional<MenuItemData> beer = m_database->menuItem(menuItemId);
+    const std::optional<Item> beer = m_database->menuItem(menuItemId);
     // A beer check accepts beer, wine and drink (SPEC.MD 3.8); the item becomes its primary entry
     if (!beer || beer->category == ItemCategory::Food)
         return false;
@@ -92,7 +93,7 @@ bool SessionController::renameSession(const QString &name)
 
 bool SessionController::addBeer()
 {
-    if (!isBeerCheck() || m_check->beerCount == std::numeric_limits<int>::max())
+    if (!isBeerCheck() || !m_primary || m_primary->count == std::numeric_limits<int>::max())
         return false;
 
     // The record and the counter are written together
@@ -102,7 +103,7 @@ bool SessionController::addBeer()
     record.addedAt = now;
     if (!m_database->beginTransaction())
         return false;
-    if (m_database->insertBeerRecord(record) < 0 || !m_database->setBeerCount(m_check->id, m_check->beerCount + 1)) {
+    if (m_database->insertBeerRecord(record) < 0 || !m_database->setBeerCount(m_check->id, m_primary->count + 1)) {
         m_database->rollbackTransaction();
         qWarning("Cannot store the beer: %s", qPrintable(m_database->lastError()));
         return false;
@@ -110,7 +111,6 @@ bool SessionController::addBeer()
     if (!m_database->commitTransaction())
         return false;
 
-    m_check->beerCount++;
     m_beerHistory->addNewest(now);
     updateEntries();
     m_averageBeerMinutes = calculateAverage();
@@ -142,9 +142,7 @@ bool SessionController::applyCheckEdit(const CheckEdit &edit)
         }
         qint64 primary = edit.primaryEntryId;
         for (int i = 0; i < edit.addedItems.size(); ++i) {
-            CheckEntryData entry;
-            entry.item = edit.addedItems.at(i);
-            entry.count = 1;
+            Entry entry = Entry::fromItem(edit.addedItems.at(i));
             const qint64 id = m_database->insertCheckEntry(m_check->id, entry);
             if (id < 0 || m_database->insertEntryRecord(id, now) < 0)
                 return false;
@@ -179,13 +177,13 @@ bool SessionController::applyCheckEdit(const CheckEdit &edit)
 
 bool SessionController::removeLastBeer()
 {
-    if (!isBeerCheck() || m_check->beerCount <= 0)
+    if (!isBeerCheck() || !m_primary || m_primary->count <= 0)
         return false;
 
     // A check of Phase 2 has beers without records: the counter is decreased anyway
     if (!m_database->beginTransaction())
         return false;
-    if (!m_database->removeLastBeerRecord(m_check->id) || !m_database->setBeerCount(m_check->id, m_check->beerCount - 1)) {
+    if (!m_database->removeLastBeerRecord(m_check->id) || !m_database->setBeerCount(m_check->id, m_primary->count - 1)) {
         m_database->rollbackTransaction();
         qWarning("Cannot take the beer back: %s", qPrintable(m_database->lastError()));
         return false;
@@ -193,7 +191,6 @@ bool SessionController::removeLastBeer()
     if (!m_database->commitTransaction())
         return false;
 
-    m_check->beerCount--;
     // A beer of a Phase 2 check has no record: then the history stays as it is
     m_beerHistory->removeNewest();
     updateEntries();
@@ -264,8 +261,8 @@ void SessionController::refreshAlcohol()
     if (isBeerCheck() && hasRecords) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         const Guest guest = currentGuest().value_or(Guest());
-        const double volumeMl = m_check->beer && m_check->beer->volumeMl ? *m_check->beer->volumeMl : 0.0;
-        const double alcoholPercent = m_check->beer && m_check->beer->alcohol ? *m_check->beer->alcohol : 0.0;
+        const double volumeMl = m_primary && m_primary->item.volumeMl ? *m_primary->item.volumeMl : 0.0;
+        const double alcoholPercent = m_primary && m_primary->item.alcohol ? *m_primary->item.alcohol : 0.0;
         const AlcoholCalculator::Result result = AlcoholCalculator::estimate(guest, volumeMl, alcoholPercent, times,
                                                                               m_averageBeerMinutes, now, metering(),
                                                                               m_standardEntries);
@@ -302,23 +299,25 @@ void SessionController::updateEntries()
     QList<qint64> markSeeds;
     QList<int> markCounts;
     QList<QList<qint64>> markTimes;
+    m_primary.reset();
     if (isBeerCheck()) {
-        for (const CheckEntryData &entry : m_database->checkEntries(m_check->id)) {
+        for (const Entry &entry : m_database->checkEntries(m_check->id)) {
             markCategories.append(int(entry.item.category));
             markSeeds.append(entry.id);
             markCounts.append(entry.count);
-            const QList<qint64> recordTimes = m_database->entryRecordTimes(entry.id);
-            markTimes.append(recordTimes);
+            markTimes.append(entry.additionTimes);
             if (entry.item.price && *entry.item.price > 0)
                 total += *entry.item.price * entry.count;
             // The primary entry is the beer of the estimate; the others count in full
-            if (entry.id == m_check->primaryEntryId)
+            if (entry.id == m_check->primaryEntryId) {
+                m_primary = entry;
                 continue;
+            }
             AlcoholCalculator::StandardEntry standard;
             standard.volumeMl = entry.item.volumeMl.value_or(0);
             standard.alcoholPercent = entry.item.alcohol.value_or(0.0);
             standard.count = entry.count;
-            standard.recordTimes = recordTimes;
+            standard.recordTimes = entry.additionTimes;
             standardEntries.append(standard);
         }
     }
@@ -344,13 +343,13 @@ double SessionController::calculateAverage() const
     return BeerRecords::averageConsumptionMinutes(startValue, editedAt, m_beerHistory->timesOldestFirst());
 }
 
-bool SessionController::start(CheckType type, const std::optional<MenuItemData> &beer, qint64 locationId)
+bool SessionController::start(CheckType type, const std::optional<Item> &beer, qint64 locationId)
 {
     if (!m_session || !m_check)
         return false;
 
     Session session = *m_session;
-    GuestCheck check = *m_check;
+    Check check = *m_check;
     if (locationId >= 0) {
         // The session keeps the name of the location as text, so the location can change or vanish later
         const QList<Location> locations = m_database->locations();
@@ -363,8 +362,6 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
     if (!session.start(type, QDateTime::currentDateTime()))
         return false;
     check.type = type;
-    check.beer = beer;
-    check.beerCount = 0;
     if (type == CheckType::Beer) {
         // The beer check gets its own copy of the guest's configured value; later edits of the guest never change it
         const Guest guest = currentGuest().value_or(Guest());
@@ -376,9 +373,11 @@ bool SessionController::start(CheckType type, const std::optional<MenuItemData> 
         return false;
     // Only a chosen location is remembered; skipping it leaves the last one as it was. The beer is remembered for the
     // next beer check even when this session is deleted for having no beer.
+    // The first entry of a beer check is its primary entry: the chosen item with the counter 0 and no addition record
     if (!m_database->updateSession(session) || !m_database->updateGuestCheck(check)
-        || (locationId >= 0 && !m_database->setSetting(lastLocationKey(), QString::number(locationId)))
-        || (beer && !m_database->setSetting(lastBeerKey(), QString::number(beer->id)))) {
+        || (beer && m_database->insertCheckEntry(check.id, Entry::fromItem(*beer, 0)) < 0)
+        || (locationId >= 0 && !m_database->setSetting(DatabaseMapping::lastLocationKey(), QString::number(locationId)))
+        || (beer && !m_database->setSetting(DatabaseMapping::lastBeerKey(), QString::number(beer->id)))) {
         m_database->rollbackTransaction();
         qWarning("Cannot start the session: %s", qPrintable(m_database->lastError()));
         return false;

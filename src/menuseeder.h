@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "databasemapping.h"
 #include "item.h"
 
 #include <QList>
@@ -16,16 +17,16 @@ class Database;
 namespace MenuSeeder {
 
 // Setting key of the "the menu was pre-configured" flag
-inline const QString seededSetting() { return QStringLiteral("menu_seeded"); }
+inline const QString seededSetting() { return DatabaseMapping::menuSeededKey(); }
 
 // Setting key of the "the wine items were created" flag
-inline const QString wineSeededSetting() { return QStringLiteral("wine_seeded"); }
+inline const QString wineSeededSetting() { return DatabaseMapping::wineSeededKey(); }
 
 // All the items for the language ("cs" or "en"; anything else gives English), without a price
-QList<MenuItemData> items(const QString &language);
+QList<Item> items(const QString &language);
 
 // The two wine items (red and white wine) for the language, without a price
-QList<MenuItemData> wineItems(const QString &language);
+QList<Item> wineItems(const QString &language);
 
 // Inserts the items when the flag is not set, then sets the flag, all in one transaction. A menu that already has
 // items (an upgraded Phase 1 installation) is left as it is and only gets the flags, and so does a menu in which the

@@ -4,6 +4,7 @@
 #include "sessionmodel.h"
 
 #include "database.h"
+#include "variantconversion.h"
 
 #include <QDate>
 
@@ -42,9 +43,9 @@ QVariant SessionModel::data(const QModelIndex &index, int role) const
     case BeerNameRole:
         return row.beer ? row.beer->name : QString();
     case BeerVolumeMlRole:
-        return row.beer ? ItemData::toVariant(row.beer->volumeMl) : QVariant();
+        return row.beer ? VariantConversion::toVariant(row.beer->volumeMl) : QVariant();
     case BeerAlcoholRole:
-        return row.beer ? ItemData::toVariant(row.beer->alcohol) : QVariant();
+        return row.beer ? VariantConversion::toVariant(row.beer->alcohol) : QVariant();
     case BeerCategoryRole:
         return row.beer ? static_cast<int>(row.beer->category) : static_cast<int>(ItemCategory::Beer);
     case MoreEntriesRole:
@@ -197,10 +198,10 @@ QVariantList SessionModel::entries(qint64 id) const
     const int row = indexOfId(id);
     if (row < 0)
         return result;
-    for (const CheckEntryData &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
+    for (const Entry &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
         if (entry.count <= 0)
             continue;
-        QVariantMap map = entry.item.toVariantMap();
+        QVariantMap map = VariantConversion::toVariantMap(entry.item, entry.itemId);
         map.insert(QStringLiteral("count"), entry.count);
         result.append(map);
     }
@@ -213,7 +214,7 @@ double SessionModel::total(qint64 id) const
     const int row = indexOfId(id);
     if (row < 0)
         return total;
-    for (const CheckEntryData &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
+    for (const Entry &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
         if (entry.count > 0 && entry.item.price && *entry.item.price > 0)
             total += *entry.item.price * entry.count;
     }
@@ -226,13 +227,19 @@ void SessionModel::reload()
     for (const Session &session : m_database->closedSessions()) {
         Row row;
         row.session = session;
-        if (const std::optional<GuestCheck> check = m_database->guestCheckOf(session.id, session.guestId)) {
+        if (const std::optional<Check> check = m_database->guestCheckOf(session.id, session.guestId)) {
             row.checkId = check->id;
             row.beerCheck = check->type == CheckType::Beer;
-            row.beer = check->beer;
-            const int entries = qMax(0, m_database->checkEntryCount(check->id));
-            row.count = row.beerCheck ? check->beerCount : entries;
-            row.moreEntries = row.beerCheck ? qMax(0, entries - 1) : 0;
+            const QList<Entry> entries = m_database->checkEntries(check->id);
+            int primaryCount = 0;
+            for (const Entry &entry : entries) {
+                if (row.beerCheck && entry.id == check->primaryEntryId) {
+                    row.beer = entry.item;
+                    primaryCount = entry.count;
+                }
+            }
+            row.count = row.beerCheck ? primaryCount : static_cast<int>(entries.size());
+            row.moreEntries = row.beerCheck ? qMax(0, static_cast<int>(entries.size()) - 1) : 0;
         }
         rows.append(row);
     }

@@ -3,6 +3,7 @@
 
 #include "checkmodel.h"
 #include "database.h"
+#include "testhelpers.h"
 #include "sessioncontroller.h"
 #include "sessionmodel.h"
 
@@ -15,9 +16,9 @@ namespace {
 
 const QDateTime evening(QDate(2026, 11, 15), QTime(20, 30));
 
-MenuItemData beerItem(const QString &name)
+Item beerItem(const QString &name)
 {
-    MenuItemData item = MenuItemData::defaults();
+    Item item = Item::defaults();
     item.name = name;
     return item;
 }
@@ -36,7 +37,7 @@ qint64 addClosedSession(Database &db, const QString &name, const QDate &date, Ch
     session.date = date;
     session.id = db.insertSession(session);
 
-    GuestCheck check;
+    Check check;
     check.sessionId = session.id;
     check.guestId = session.guestId;
     check.type = type;
@@ -45,10 +46,10 @@ qint64 addClosedSession(Database &db, const QString &name, const QDate &date, Ch
     return session.id;
 }
 
-CheckEntryData entry(const QString &name, int count)
+Entry entry(const QString &name, int count)
 {
-    CheckEntryData data;
-    data.item = beerItem(name);
+    Entry data;
+    TestHelpers::setItem(data, beerItem(name));
     data.count = count;
     return data;
 }
@@ -117,12 +118,11 @@ private slots:
         Database db(m_path);
         QVERIFY(db.open());
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        GuestCheck check = *db.guestCheckOf(id, db.firstGuest()->id);
-        check.beer = beerItem(QStringLiteral("Pilsner Urquell Velký"));
-        check.beer->volumeMl = 500;
-        check.beer->alcohol = 4.7;
-        check.beerCount = 12;
-        QVERIFY(db.updateGuestCheck(check));
+        Check check = *db.guestCheckOf(id, db.firstGuest()->id);
+        Item pilsner = beerItem(QStringLiteral("Pilsner Urquell Velký"));
+        pilsner.volumeMl = 500;
+        pilsner.alcohol = 4.7;
+        QVERIFY(TestHelpers::storeBeerCheck(db, check, pilsner, 12));
 
         SessionModel model(&db);
         QCOMPARE(model.rowCount(), 1);
@@ -144,20 +144,19 @@ private slots:
         Database db(m_path);
         QVERIFY(db.open());
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        GuestCheck check = *db.guestCheckOf(id, db.firstGuest()->id);
-        check.beer = beerItem(QStringLiteral("Pilsner Urquell Velký"));
-        check.beer->category = ItemCategory::Wine;
-        check.beerCount = 2;
-        QVERIFY(db.updateGuestCheck(check));
+        Check check = *db.guestCheckOf(id, db.firstGuest()->id);
+        Item pilsner = beerItem(QStringLiteral("Pilsner Urquell Velký"));
+        pilsner.category = ItemCategory::Wine;
+        QVERIFY(TestHelpers::storeBeerCheck(db, check, pilsner, 2));
 
         SessionModel model(&db);
         QCOMPARE(model.data(model.index(0), SessionModel::MoreEntriesRole).toInt(), 0); // the primary entry only
         QCOMPARE(model.data(model.index(0), SessionModel::BeerCategoryRole).toInt(), int(ItemCategory::Wine));
 
-        CheckEntryData more;
-        more.item = beerItem(QStringLiteral("Kozel"));
+        Entry more;
+        TestHelpers::setItem(more, beerItem(QStringLiteral("Kozel")));
         QVERIFY(db.insertCheckEntry(check.id, more) > 0);
-        more.item = beerItem(QStringLiteral("Budvar"));
+        TestHelpers::setItem(more, beerItem(QStringLiteral("Budvar")));
         QVERIFY(db.insertCheckEntry(check.id, more) > 0);
         model.reload();
         QCOMPARE(model.data(model.index(0), SessionModel::MoreEntriesRole).toInt(), 2);
@@ -184,10 +183,8 @@ private slots:
         QVERIFY(db.open());
         const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        GuestCheck check = *db.guestCheckOf(id, db.firstGuest()->id);
-        check.beer = *db.menuItem(itemId);
-        check.beerCount = 3;
-        QVERIFY(db.updateGuestCheck(check));
+        Check check = *db.guestCheckOf(id, db.firstGuest()->id);
+        QVERIFY(TestHelpers::storeBeerCheck(db, check, *db.menuItem(itemId), 3));
         QVERIFY(db.removeMenuItem(itemId));
 
         SessionModel model(&db);
@@ -231,11 +228,11 @@ private slots:
         QVERIFY(db.open());
         const qint64 id = addClosedSession(db, QStringLiteral("Priced"), QDate(2026, 5, 2), CheckType::Standard);
         const qint64 checkId = db.guestCheckOf(id, db.firstGuest()->id)->id;
-        CheckEntryData kozel = entry(QStringLiteral("Kozel"), 3);
+        Entry kozel = entry(QStringLiteral("Kozel"), 3);
         kozel.item.price = 45;
-        CheckEntryData budvar = entry(QStringLiteral("Budvar"), 0); // not counted
+        Entry budvar = entry(QStringLiteral("Budvar"), 0); // not counted
         budvar.item.price = 50;
-        const CheckEntryData free = entry(QStringLiteral("Free"), 2); // no price
+        const Entry free = entry(QStringLiteral("Free"), 2); // no price
         QVERIFY(db.insertCheckEntry(checkId, kozel) > 0);
         QVERIFY(db.insertCheckEntry(checkId, budvar) > 0);
         QVERIFY(db.insertCheckEntry(checkId, free) > 0);

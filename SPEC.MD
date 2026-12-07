@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the refactoring milestones 35p–35v, the optional release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the refactoring milestones 35q–35v, the optional release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q61 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions (none at the moment; the next free number is Q62). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35n: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35p: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -828,7 +828,8 @@ Pivnicek_2/
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting; switches it at run time
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ haptics.{h,cpp}        # haptic feedback (QML singleton Haptics, Android only)
-│  ├─ database.{h,cpp}       # connection, schema, migrations (version 9), guests, sessions, checks, entries and their addition records
+│  ├─ database.{h,cpp}       # connection, schema, migrations (version 9), transactions, the statements on the entities
+│  ├─ databasemapping.{h,cpp}# the mapping entity <-> table: column lists, statements, readX / bindX (the only place with the column names)
 │  ├─ menuseeder.{h,cpp}     # the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # theme, language, alcohol metering and notifications settings, persisted
 │  ├─ aboutinfo.{h,cpp}      # versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
@@ -838,14 +839,19 @@ Pivnicek_2/
 │  ├─ beermarks.{h,cpp}      # the three sets of marks, which of the 5 shapes a mark has (deterministic, per entry), size of a mark
 │  ├─ beerfill.{h,cpp}       # the state 0..19 of the glass from the elapsed time (pure logic)
 │  ├─ notifier.{h,cpp}       # scheduling of the alarms through JNI and the notification permission (QML singleton Notifier)
-│  ├─ Entities/              # the data classes
-│  │  ├─ item.{h,cpp}        # ItemCategory, item / entry data, validation
-│  │  ├─ guest.{h,cpp}       # guest (configuration entity)
-│  │  ├─ guestcheck.{h,cpp}  # check of a guest: type, entries, beer data
-│  │  ├─ session.{h,cpp}     # session, its state machine
-│  │  └─ location.h          # location
+│  ├─ Entities/              # the entity classes: plain, copyable value classes without SQL, QML or QVariant; they refer to each other by id only
+│  │  ├─ options.h           # Options: the settings and the remembered ids (one instance, id 1)
+│  │  ├─ category.{h,cpp}    # Category (id = the stored value, display rank), the plain enum ItemCategory::Value
+│  │  ├─ item.{h,cpp}        # ItemValues (the five values of an item, validation), Item (id + values), the size-word sort helper
+│  │  ├─ guest.{h,cpp}       # Guest
+│  │  ├─ session.{h,cpp}     # Session and its state machine
+│  │  ├─ check.{h,cpp}       # Check (type, primary entry id, average beer consumption time), CheckType
+│  │  ├─ entry.{h,cpp}       # Entry: item id, counter, position, addition times, stored item values
+│  │  └─ location.h          # Location
 │  ├─ Repositories/          # (empty until the refactoring milestone 35q)
 │  ├─ Models/                # every QAbstractListModel and its bases, the draft of the check editing dialog
+│  │  ├─ itemcategoryqml.h      # ItemCategory for QML (Q_NAMESPACE, the values of Category)
+│  │  ├─ variantconversion.{h,cpp}  # QVariant <-> optional numbers, item values as a QVariantMap (kept out of the entities)
 │  │  ├─ menuitemmodel.{h,cpp}  # items of the menu
 │  │  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)
 │  │  ├─ checkmodel.{h,cpp}     # entries of the current check
@@ -890,7 +896,7 @@ Pivnicek_2/
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, numberformat, database,
                              # menuitemmodel, checkmodel, translations, licensing, menuseeder, settings, aboutinfo, session,
-                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders, checkeditor, standardentrymodel
+                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders, checkeditor, standardentrymodel, entities
 ```
 
 ## 5. Out of scope (for now)

@@ -4,7 +4,6 @@
 #pragma once
 
 #include "guest.h"
-#include "item.h"
 
 #include <optional>
 
@@ -15,10 +14,9 @@ enum class CheckType {
     Beer = 2,     // a list of entries of the categories beer, wine and drink, one of them primary (3.8)
 };
 
-// The check of a guest in a session. Both types have entries (CheckEntryData, which refer to the check by id); a beer check
-// has exactly one primary entry (SPEC.MD 2.4), which `beer` and `beerCount` describe: the snapshot of its item and its
-// counter. The database reads them from the primary entry and writes them back to it (Database::updateGuestCheck).
-struct GuestCheck
+// The check of a guest in a session (an entity, SPEC.MD 2.4). It refers to its session and guest by id; its entries (Entry)
+// refer to it by id. A beer check has exactly one primary entry, which `primaryEntryId` names.
+struct Check
 {
     qint64 id = -1; // -1 = not stored yet
     qint64 sessionId = -1;
@@ -26,8 +24,6 @@ struct GuestCheck
     CheckType type = CheckType::Unknown;
     // The primary entry of a beer check: -1 = none (a check of another type, or a beer check that has no entry yet)
     qint64 primaryEntryId = -1;
-    std::optional<MenuItemData> beer; // the primary item; id = originating menu item, -1 when it was deleted
-    int beerCount = 0;                // the primary counter
     // The average beer consumption time of a beer check: the starting value of the calculation from the beer records
     // (SPEC.MD 3.14). It is copied from the guest when the beer check is started and never follows the guest later.
     double avgBeerMinutes = Guest::defaultAvgBeerMinutes;

@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "database.h"
+#include "testhelpers.h"
 #include "guesteditor.h"
 #include "legacyschema.h"
 
@@ -368,10 +369,9 @@ private slots:
         QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
         QVERIFY(database.updateSession(*session));
         // The records belong to the primary entry: the check has one
-        GuestCheck beerCheck = *database.currentCheck();
+        Check beerCheck = *database.currentCheck();
         beerCheck.type = CheckType::Beer;
-        beerCheck.beer = MenuItemData::defaults();
-        QVERIFY(database.updateGuestCheck(beerCheck));
+        QVERIFY(TestHelpers::storeBeerCheck(database, beerCheck, Item::defaults(), 0));
         const qint64 checkId = beerCheck.id;
         for (const qint64 minutes : {0, 10, 30}) {
             BeerRecord record;
@@ -384,7 +384,7 @@ private slots:
         QCOMPARE(editor.guest().value(QStringLiteral("avgBeerMinutes")).toInt(), 30);
 
         // Saving does not touch the check
-        const std::optional<GuestCheck> before = database.currentCheck();
+        const std::optional<Check> before = database.currentCheck();
         Values values;
         values.average = QStringLiteral("50");
         QCOMPARE(values.save(editor), 0);
