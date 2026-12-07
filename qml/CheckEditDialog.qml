@@ -68,7 +68,7 @@ Page {
         TextField {
             id: averageField
 
-            placeholderText: qsTr("Average consumption time (minutes)")
+            placeholderText: qsTr("Average consumption time")
             inputMethodHints: Qt.ImhDigitsOnly
             Layout.fillWidth: true
             Layout.topMargin: 16

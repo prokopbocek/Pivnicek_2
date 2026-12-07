@@ -1,4 +1,4 @@
-# Pivníček 2.0 – acceptance checklists (SPEC.MD section 3: milestone 19; sections 3.11–3.16: milestone 30; section 3.17: milestones 32 and 35, below)
+# Pivníček 2.0 – acceptance checklists (SPEC.MD section 3: milestone 19; sections 3.11–3.16: milestone 30; section 3.17: milestones 32 and 35; Phase 4: milestone 35n, at the end)
 
 Run on the Android emulator (Medium_Phone_API_37.0, x86_64, 1080×2400 at 420 dpi) with the Debug build of milestone 19,
 on 2026-11-16. Legend: **PASS** = tried in this run; **earlier** = verified in the milestone named, not repeated;
@@ -268,3 +268,55 @@ them. The Phase 3 build was installed over it (`adb install -r`).
   case on all the screens since Phase 1 and is left as it is.
 - The unfolded history covers the sheet of the marks and with it the total (it unfolds over the whole sheet up to the middle of the screen).
 - `qmllint` reports nothing new for the files of milestones 21–30 (the warnings are those of the older files listed above).
+
+---
+
+# Phase 4 – acceptance checklist of `Docs/4.0_pivnicek_phase_4_drinks.txt` and `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` (milestone 35n)
+
+Run on the Android emulator (Medium_Phone_API_37.0, x86_64, 1080×2400 at 420 dpi) with the Debug build of milestone 35n, on 2026-12-07. Same legend as above
+(PASS / earlier / not tried). Every point of the two documents was also compared with the code (`SPEC.MD` 3.1, 3.8, 3.9, 3.14, 3.18–3.20): no point is missing. Desktop tests 22/22, both
+ABIs build (x86_64 and arm64-v8a Debug), `qmllint` reports the 29 known warnings of the older files and nothing new.
+
+## 4.0 Drinks, wine and the multi-entry beer check
+
+| Check | Result |
+|-------|--------|
+| Wine between Drinks and Food in the category toolbars (item picker of the check editing dialog: Beer, Drinks, Wine; no Food); the two wine items exist once (100 ml 13 % / 100 ml 11 %) | PASS (en/cs, L/D, P) |
+| Check editing dialog opens by a touch on the glass; the average consumption time, the list of entries (the primary one highlighted), the big "+" with the item picker that hides the items already in the draft | PASS (en/cs, L/D, P) |
+| Adding an item and touching its row makes it the primary entry: the glass becomes a wine glass (smiling sun), the history shows the record of the new entry, the old primary entry stays on the check as a standard entry, the total is unchanged without prices | PASS (cs, D, P) |
+| The list of the standard entries under the primary entry: rows with "+" / "−", the touch on the counter folds it, the tally shows the bars of the standard entry and the V of the wine in the order of the addition (the V last) | PASS (en/cs, L/D, P) |
+| Confirmations: OK / Cancel (Czech OK / Storno), larger text (the discard dialog, the removal of the last beer) | PASS (en/cs, L/D, P) |
+| The sun is not drawn at counter 0 and the average is a property of the check; the session name is edited by a touch on the title | earlier (35d, 35f); unit tests |
+| The drink glass, the little men of the drinks, the long press removal in the editing dialog | earlier (35i, 35j, 35k) |
+
+## 4.1 UI reduction
+
+| Check | Result |
+|-------|--------|
+| Check editing dialog without explanatory texts; the label is **"Average consumption time"** (Czech "Průměrná doba vypití"); the change list says "New average consumption time: 40 min" | PASS (en/cs, L/D, P; fixed in this milestone: the label had the suffix "(minutes)") |
+| *OK* applies at once; *Back* (arrow, Android button) with a change asks "Discard these changes?" with the list; *Storno* stays, *OK* leaves; killing the process with the dialog open and a draft pending loses nothing and applies nothing | PASS (cs, D, P) |
+| The glass row above the primary entry row, no chevron; touching the row unfolds the list, touching anything outside it folds it | PASS (en/cs, L/D, P) |
+| Session dialog: no heading *Check*, the date is a line edit in the date format of the language, Save / Delete at the bottom, the summary in a separate card without the entries with counter 0 | PASS (en, L, P) |
+| Item configuration dialog shows the category of an existing item read-only | not tried on the emulator (code and Q46) |
+
+## Upgrade test (milestone 35b package → milestone 35n build, `adb install -r`)
+
+The 35b package (commit `d522177`, database version 7) was installed on a clean emulator; the menu came from the first start, the other data was written into its database with `sqlite3`
+(the old screens cannot make a Phase 3 beer check with records): the guest *Anna* (female, 28, 61.5 kg, average 20 min edited, grace 5), a closed beer check with 3 beers and
+records at the location "U Fleků", a closed standard check (Pilsner × 2, Rum × 0), an active beer check with a price of 45.5, 2 beers and 2 records.
+
+| Check | Result |
+|-------|--------|
+| The database 7 → 9, `integrity_check` ok, the three sessions, the guest, the location and the settings unchanged | PASS |
+| Each beer check became one primary entry (`primary_entry_id`) with its counter and its records (3 and 2 `entry_record` rows); the average and the time of its edit were copied to the check | PASS |
+| The menu has 14 items, the wine items exist once and `wine_seeded` is set | PASS |
+| The active check shows 2 beers, its history, the total *91* and the concentration; the closed sessions open in the session dialog (the Rum × 0 is not listed) | PASS (en, L, P) |
+| The check editing dialog shows the average calculated from the check's own value and records (23 min) | PASS |
+| The reminders: after the start the alarms of the series are pending (`dumpsys alarm`: `.ReminderReceiver` at last beer + average + grace and +5 min) | PASS |
+| Language cs and theme dark set on the settings screen are kept after killing the process | PASS |
+
+**Not tried (milestone 36, a real phone):** the haptic click, the feel of the gesture, the animation of the glasses at the real frame rate, the delivery of the reminder with the phone
+asleep (on the emulator the notification permission of the clean install was not granted, so only the scheduling was checked), TalkBack.
+
+**Left as it is (reviewed, not a defect):** the discard dialog repeats "Discard" in its title and its message (the wording of Q43); the texts "Add a beer", "Remove last beer" and the
+reminder text say *beer* also for a wine or a drink as the primary entry (a wording question for the author, not part of the Phase 4 documents).

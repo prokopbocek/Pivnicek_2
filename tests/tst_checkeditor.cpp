@@ -312,7 +312,7 @@ private slots:
         QVERIFY(f.editor.begin());
         QCOMPARE(f.editor.averageText(), QStringLiteral("10"));
         f.editor.setAverageText(QStringLiteral("45"));
-        QCOMPARE(f.editor.changeSummary(), QStringList({QStringLiteral("New average beer consumption time: 45 min")}));
+        QCOMPARE(f.editor.changeSummary(), QStringList({QStringLiteral("New average consumption time: 45 min")}));
         const qint64 before = QDateTime::currentMSecsSinceEpoch();
         QVERIFY(f.editor.apply());
         const qint64 after = QDateTime::currentMSecsSinceEpoch();

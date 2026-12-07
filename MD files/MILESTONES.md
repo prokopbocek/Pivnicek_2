@@ -72,7 +72,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35k | Tally marks of wine and drinks; the tally of all entries | [x] done |
 | 35l | Unfoldable list of entries under the primary entry | [x] done |
 | 35m | Phase 4 UI reduction | [x] done |
-| 35n | Phase 4 polish and verification | [ ] open |
+| 35n | Phase 4 polish and verification | [x] done |
 | 35o | Phase 4.2 refactoring: folder structure | [ ] open |
 | 35p | Phase 4.2 refactoring: entity classes | [ ] open |
 | 35q | Phase 4.2 refactoring: repositories of the configuration entities | [ ] open |
@@ -87,9 +87,9 @@ The release (milestone 36) is **optional**: for now the application is only rele
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35n; 35c–35m are done) and the refactoring (35o–35v)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35n, all done) and the refactoring (35o–35v)
 
-Sources: `Docs/4.0_pivnicek_phase_4_drinks.txt` (35c–35l, 35n), `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` (35m) and `Docs/4.2_pivnicek_phase_4_refactoring.txt` (35o–35v, described in the
+Sources: `Docs/4.0_pivnicek_phase_4_drinks.txt` (35c–35l), `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` (35m) and `Docs/4.2_pivnicek_phase_4_refactoring.txt` (35o–35v, described in the
 section *Phase 4.2: refactoring* below). The questions that interpret the first one, **Q36–Q42** in
 `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the milestones below implement them as written (a later change of a decision changes the milestone).
 The interpretations made in 35m (**Q43–Q47**) and those of the refactoring document (**Q48–Q61**) were **confirmed by the author** and are in `MD files/DECISIONS_RESOLVED.md`. The milestones are numbered 35c–35v so that the (optional) release
@@ -97,23 +97,12 @@ stays milestone 36. Implement them **in this order** (each one builds on the pre
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
 
-#### Milestone 35n – Phase 4 polish and verification
-
-- Check every point of `Docs/4.0_pivnicek_phase_4_drinks.txt` and `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` on the emulator (both ABIs build; all unit tests pass; `qmllint` clean) and fix what does not match.
-- **Upgrade test:** install the milestone 35b package, create data (a beer check with beers, records and a price; a standard check; the guest with a changed average), install this build over it: nothing is
-  lost; the check has its own average; the two wine items exist once; the beer check is one primary entry with its history; reminders still work.
-- Life cycle: kill the process in every state (the check editing dialog open, the entry list unfolded, reminders pending); the change of the language and the theme at run time on every new or changed screen.
-- Review of all translations of Phase 4 (Czech proof-reading), the update of `Docs/ACCEPTANCE.MD` for 35c–35m, the final rewrite of `SPEC.MD` (no leftover of the old text: "one beer only", the `beer_record` table, the guest-level average), and the
-  and the check that the "Section" column of Q36–Q42 in `DECISIONS_RESOLVED.md` points to the new `SPEC.MD` sections instead of the milestone numbers.
-
-**Acceptance:** all points of the author's Phase 4 documents are verified; `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe exactly the behaviour of the code.
-
 ### Phase 4.2: refactoring (milestones 35o–35v)
 
 Source: `Docs/4.2_pivnicek_phase_4_refactoring.txt`. It restructures the code (folders, entities, repositories, services) and adds one UI component (`EntryDisplay`). It changes **one behaviour**: open checks follow the
 configuration (35t), which replaces key decision 1 of `DECISIONS_RESOLVED.md` ("entries store a snapshot of the item"). Everything else keeps the behaviour of `SPEC.MD` exactly.
 
-**Order.** 35n (the verification of 4.0 / 4.1) comes first: it fixes a verified baseline and the upgrade test that the refactoring is then measured against. 35o–35s are pure refactoring steps (no change of behaviour, no schema
+**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o–35s are pure refactoring steps (no change of behaviour, no schema
 change, the schema stays at version 9); every step ends in a building, working application with all unit tests passing. 35t is the only change of behaviour. 35u builds the new UI component on the final models, 35v verifies
 everything again. One milestone per session; the confirmed interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS_RESOLVED.md`.
 

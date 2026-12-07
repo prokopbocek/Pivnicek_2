@@ -1447,3 +1447,18 @@ Source: `Docs/4.1_pivnicek_phase_4_UI_reduction.txt`; the interpretations are Q4
 - **Files (QML):** `qml/CheckEditDialog.qml` (`handleBack()`, the discard confirmation), `qml/Main.qml` (`goBack()` asks the page first), `qml/BeerEntryArea.qml` (row order, no chevron, `isOnEntryToggle()`), `qml/BeerCheckView.qml` (the fold on a touch outside), `qml/GuestDialog.qml`, `qml/ItemConfigurationDialog.qml`, `qml/SessionDialog.qml` (reworked).
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types. Translations: the Czech and English `.ts` files (7 new texts, 9 obsolete ones removed).
 - **Tests / verified:** 22 of 22 desktop tests pass; `qmllint` adds two warnings of the accepted `Main.qml` kind (a property of the page in `StackView.currentItem`); checked on the x86_64 emulator.
+
+## Milestone 35n – Phase 4 polish and verification *(done)*
+
+- Every point of `Docs/4.0_pivnicek_phase_4_drinks.txt` and `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` was compared with the code and checked on the emulator (both ABIs build; all unit tests pass; `qmllint` clean of new warnings) and what did not match was fixed.
+- **Upgrade test:** the milestone 35b package installed, data created, this build installed over it: nothing lost; the check has its own average; the two wine items exist once; the beer check is one primary entry with its history; the reminders are scheduled.
+- Life cycle: the process killed with the check editing dialog open and a draft pending; the language and the theme changed at run time on the new screens.
+- Review of the translations of Phase 4, the update of `Docs/ACCEPTANCE.MD` for 35c–35m, the rewrite of the leftovers in `DECISIONS_RESOLVED.md` (the *Section* column of Q37 and Q39–Q42 now points to `SPEC.MD` sections, Q40 no longer says that OK asks a question).
+
+**Acceptance:** all points of the author's Phase 4 documents are verified; `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe the behaviour of the code.
+
+*Implementation Notes:*
+- **Files:** `qml/CheckEditDialog.qml` (the label is "Average consumption time" without the suffix "(minutes)", as `Docs/4.1` says), `src/checkeditor.cpp` ("New average consumption time: %1 min"), `qml/Main.qml` (a stale comment), `tests/tst_checkeditor.cpp`, `translations/pivnicek_{cs,en}.ts` (2 texts changed), `SPEC.MD` 3.14, `Docs/ACCEPTANCE.MD` (the Phase 4 section), `MD files/DECISIONS_RESOLVED.md`.
+- **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
+- **Verified:** 22 of 22 desktop tests pass; x86_64 and arm64-v8a Debug packages build; `qmllint` reports the 29 known warnings of the older files (`Main.qml`, `CheckScreen.qml`, `MenuConfigurationScreen.qml`, `Style.qml`) and nothing new; upgrade test 35b (database 7) → 35n (database 9) on the x86_64 emulator, see `Docs/ACCEPTANCE.MD`.
+- **Left for the author:** the Release arm64 build tree `tmp/Release-android_arm64_v8a` is configured with `--sign` and fails without a keystore (milestone 36); wording questions that are not part of the Phase 4 documents (*beer* in "Add a beer" / "Remove last beer" / the reminder text for a wine or a drink primary entry; the repeated "Discard" of the discard dialog, Q43) are listed in `Docs/ACCEPTANCE.MD`.

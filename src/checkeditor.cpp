@@ -198,7 +198,7 @@ QStringList CheckEditor::changeSummary() const
 {
     QStringList lines;
     if (averageChanged())
-        lines.append(tr("New average beer consumption time: %1 min").arg(parsedAverage()));
+        lines.append(tr("New average consumption time: %1 min").arg(parsedAverage()));
     for (const CheckEntryData &entry : m_entries) {
         if (entry.id < 0)
             lines.append(tr("Add: %1").arg(entry.item.name));

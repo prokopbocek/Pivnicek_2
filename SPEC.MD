@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestone 35n, the refactoring milestones 35o–35v, the optional release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the refactoring milestones 35o–35v, the optional release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q61 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions (none at the moment; the next free number is Q62). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35m: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35n: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -559,7 +559,7 @@ starts the gesture of 3.8). It works on a **draft**: nothing changes until the u
 *Cancel* and Back (the arrow, the Android button) discard the draft: when the draft has changes they first ask "Discard these changes?" with the list of the changes ("New average beer consumption time:
 20 min", "Add: …", "Remove: …", "New primary entry: …"; the confirmation dialog of 3.20), and leave only when confirmed (Q43); without changes they leave at once. The dialog contains no explanatory texts, only:
 
-- the **average consumption time** of the check (the field is labelled "Average consumption time (minutes)"): the current calculated value in whole minutes (1 – 1000, comma and point accepted); an invalid value blocks OK with a message (the replace-by-default rule of 3.13 is not used here).
+- the **average consumption time** of the check (the field is labelled "Average consumption time"): the current calculated value in whole minutes (1 – 1000, comma and point accepted); an invalid value blocks OK with a message (the replace-by-default rule of 3.13 is not used here).
   A value that differs from the shown one is the **override** (below): it becomes the starting value *A₀* of the check and `guest_check.avg_edited_at` is the moment of the confirmation;
 - the **list of entries** (rows like the standard check, without the "+" / "−" buttons, with the counters): the **primary entry is highlighted** (a highlighted row with an accent bar), a **touch on an entry makes it the primary entry**, a
   **long press removes it** after a confirmation; removing the primary entry selects the first entry of the draft, and **the last entry cannot be removed**;

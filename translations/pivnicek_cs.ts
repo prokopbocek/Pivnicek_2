@@ -289,8 +289,8 @@
     </message>
     <message>
         <location filename="../qml/CheckEditDialog.qml" line="71"/>
-        <source>Average consumption time (minutes)</source>
-        <translation>Průměrná doba vypití (minuty)</translation>
+        <source>Average consumption time</source>
+        <translation>Průměrná doba vypití</translation>
     </message>
     <message>
         <location filename="../qml/CheckEditDialog.qml" line="84"/>
@@ -327,8 +327,8 @@
     <name>CheckEditor</name>
     <message>
         <location filename="../src/checkeditor.cpp" line="201"/>
-        <source>New average beer consumption time: %1 min</source>
-        <translation>Nová průměrná doba vypití piva: %1 min</translation>
+        <source>New average consumption time: %1 min</source>
+        <translation>Nová průměrná doba vypití: %1 min</translation>
     </message>
     <message>
         <location filename="../src/checkeditor.cpp" line="204"/>

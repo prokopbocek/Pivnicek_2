@@ -368,7 +368,7 @@ ApplicationWindow {
         }
     }
 
-    // OK (after the confirmation) and Cancel return to the check screen
+    // OK (it applies the draft at once) and Cancel (after a confirmation when the draft has changes) return to the check screen
     Component {
         id: checkEditDialog
 

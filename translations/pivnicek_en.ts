@@ -287,8 +287,8 @@
     </message>
     <message>
         <location filename="../qml/CheckEditDialog.qml" line="71"/>
-        <source>Average consumption time (minutes)</source>
-        <translation>Average consumption time (minutes)</translation>
+        <source>Average consumption time</source>
+        <translation>Average consumption time</translation>
     </message>
     <message>
         <location filename="../qml/CheckEditDialog.qml" line="84"/>
@@ -325,8 +325,8 @@
     <name>CheckEditor</name>
     <message>
         <location filename="../src/checkeditor.cpp" line="201"/>
-        <source>New average beer consumption time: %1 min</source>
-        <translation>New average beer consumption time: %1 min</translation>
+        <source>New average consumption time: %1 min</source>
+        <translation>New average consumption time: %1 min</translation>
     </message>
     <message>
         <location filename="../src/checkeditor.cpp" line="204"/>
