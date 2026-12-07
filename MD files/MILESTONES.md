@@ -92,7 +92,7 @@ The release (milestone 36) is **optional**: for now the application is only rele
 Sources: `Docs/4.0_pivnicek_phase_4_drinks.txt` (35c–35l, 35n), `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` (35m) and `Docs/4.2_pivnicek_phase_4_refactoring.txt` (35o–35v, described in the
 section *Phase 4.2: refactoring* below). The questions that interpret the first one, **Q36–Q42** in
 `MD files/DECISIONS_RESOLVED.md`, were **confirmed by the author**; the milestones below implement them as written (a later change of a decision changes the milestone).
-The interpretations made in 35m (**Q43–Q47**) and the interpretations and gaps found in the refactoring document (**Q48–Q61**) wait for the author's answer in `MD files/DECISIONS.md`. The milestones are numbered 35c–35v so that the (optional) release
+The interpretations made in 35m (**Q43–Q47**) and those of the refactoring document (**Q48–Q61**) were **confirmed by the author** and are in `MD files/DECISIONS_RESOLVED.md`. The milestones are numbered 35c–35v so that the (optional) release
 stays milestone 36. Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
 `DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
@@ -115,7 +115,7 @@ configuration (35t), which replaces key decision 1 of `DECISIONS_RESOLVED.md` ("
 
 **Order.** 35n (the verification of 4.0 / 4.1) comes first: it fixes a verified baseline and the upgrade test that the refactoring is then measured against. 35o–35s are pure refactoring steps (no change of behaviour, no schema
 change, the schema stays at version 9); every step ends in a building, working application with all unit tests passing. 35t is the only change of behaviour. 35u builds the new UI component on the final models, 35v verifies
-everything again. One milestone per session; the interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS.md`.
+everything again. One milestone per session; the confirmed interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS_RESOLVED.md`.
 
 **Rules for all of 35o–35v:**
 
@@ -124,7 +124,7 @@ everything again. One milestone per session; the interpretations behind the mile
   milestone that touches QML is checked on the emulator and with `qmllint`.
 - The classes are not renamed gratuitously: the new names of the author's document are used (`Check`, `Item`, `Entry`, `Options`, `CheckCalculationService`, `AlcoholCalculationService`, `IRepository`, `EntryDisplay`); the QML-visible names
   (`ItemCategory`, `CheckModel`, …) stay unless the milestone says otherwise.
-- Each milestone updates `SPEC.MD` (section 4 *Architecture* and whatever else it changes), `MD files/DATABASE.md` (only the notes about the access layer) and moves the answered questions to `DECISIONS_RESOLVED.md` once the author confirms them.
+- Each milestone updates `SPEC.MD` (section 4 *Architecture* and whatever else it changes), `MD files/DATABASE.md` (only the notes about the access layer) and replaces the milestone number in the *Section* column of its questions (Q48–Q61) in `DECISIONS_RESOLVED.md` by the `SPEC.MD` section.
 
 #### Milestone 35o – Folder structure
 
@@ -211,7 +211,7 @@ The one change of behaviour of Phase 4.2 (Q48–Q50). It replaces key decision 1
   an earlier version, a migrated entry) keeps its stored values; the data of an existing database needs no migration (the snapshot columns exist since version 1).
 - Unchanged on purpose (Q50): the average beer consumption time of the check (Q37, copied from the guest when the beer check starts), the category of an existing item (it cannot be changed, Q46, so the glass and the marks never change under an open check), the addition
   records and the tally; the rule "one entry per item" works on `itemId`. An edit of the volume or the alcohol of an item changes the alcohol calculation of the open check retroactively (all its counted beers); an edit of the price changes its total.
-- `SPEC.MD`, `DECISIONS_RESOLVED.md` (key decision 1 replaced), `DATABASE.md` and the confirmation text of deleting an item (if it promises that checks keep the item) are updated.
+- `SPEC.MD`, `DECISIONS_RESOLVED.md` (key decision 1 rewritten: the snapshot note added with the confirmation of Q48 is replaced by the final text), `DATABASE.md` and the confirmation text of deleting an item (if it promises that checks keep the item) are updated.
 
 **Acceptance:** unit tests: editing an item changes the entry, the total and the alcohol estimate of an open check; closing freezes the five values and a later edit / delete does not change the closed session; deleting an item used by an open check keeps the entry; an upgrade
 from an existing database (open check with entries whose item was edited after they were added: they now show the current item; closed sessions unchanged). On the emulator: edit the price of an item on a running standard check and a running beer check, close the session, edit the item again, open the
@@ -250,7 +250,7 @@ choose the primary entry, the long press to remove, the big "+"; the session sum
 - All unit tests pass, both ABIs build, `qmllint` is clean; the repositories, the services and the entities have no leftover of the old access layer (`Database` has no entity-specific method; no model reads the database directly; no business rule outside `Services/`).
 - **Regression pass** of everything that 35n verified (the baseline) on the emulator, and the **upgrade test** again: install the 35n package, create data (beer check with entries and records, standard check, closed sessions, changed settings), install this build over it: nothing is lost,
   the open check follows the menu, the closed sessions are unchanged, the reminders still work, killing the process in every state loses nothing.
-- Final rewrite of `SPEC.MD` (section 2.4 terminology: *Menu* is the content of the item repository, *open / closed check*, *Options*; section 4 architecture and the test list; no leftover of the "snapshot" text), `DATABASE.md`, `DECISIONS_RESOLVED.md` (Q48–Q61 moved there once confirmed), update of `Docs/ACCEPTANCE.MD` for 35o–35u, a
+- Final rewrite of `SPEC.MD` (section 2.4 terminology: *Menu* is the content of the item repository, *open / closed check*, *Options*; section 4 architecture and the test list; no leftover of the "snapshot" text), `DATABASE.md`, `DECISIONS_RESOLVED.md` (the *Section* column of Q36–Q42 and Q48–Q61 points to `SPEC.MD` sections instead of milestone numbers; key decision 1 is rewritten), update of `Docs/ACCEPTANCE.MD` for 35o–35u, a
   review of the comments in the code that still name the old classes (`GuestCheck`, `MenuItemData`, `AlcoholCalculator`, `Database::…`).
 
 **Acceptance:** the application behaves as `SPEC.MD` says (including 35t), `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe exactly the code, and the folder structure, entities, repositories, services and `EntryDisplay` are the ones of `Docs/4.2_pivnicek_phase_4_refactoring.txt`.

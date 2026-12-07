@@ -35,8 +35,8 @@ The documentation is split so that everyday work reads only what it needs:
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
 | `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the Phase 4 milestone 35n, the refactoring milestones 35o–35v, the optional release 36) and of future tasks. | when working on a milestone |
-| `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q42 that still hold (the Q-numbers used in this file). | when a decision is in question |
-| `MD files/DECISIONS.md` | The open questions Q43–Q47 (the interpretations of the Phase 4 UI reduction, implemented) and Q48–Q61 (the interpretations of the Phase 4.2 refactoring, proposed, not implemented yet), waiting for the author's confirmation. | when a requirement is unclear |
+| `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q61 that still hold (the Q-numbers used in this file). | when a decision is in question |
+| `MD files/DECISIONS.md` | The open questions (none at the moment; the next free number is Q62). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
