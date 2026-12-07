@@ -34,7 +34,7 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the refactoring milestones 35o–35v, the optional release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the refactoring milestones 35p–35v, the optional release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q61 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions (none at the moment; the next free number is Q62). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
@@ -829,32 +829,37 @@ Pivnicek_2/
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ haptics.{h,cpp}        # haptic feedback (QML singleton Haptics, Android only)
 │  ├─ database.{h,cpp}       # connection, schema, migrations (version 9), guests, sessions, checks, entries and their addition records
-│  ├─ item.{h,cpp}           # ItemCategory, item / entry data, validation
-│  ├─ menuitemmodel.{h,cpp}  # items of the menu (QAbstractListModel)
-│  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)
-│  ├─ checkmodel.{h,cpp}     # entries of the current check (QAbstractListModel)
-│  ├─ checkeditor.{h,cpp}    # the draft of the check editing dialog (3.14): entries, primary entry, average; apply
-│  ├─ standardentrymodel.{h,cpp}  # the entries of the check except the primary one, with "+" / "-" that never remove (3.14)
 │  ├─ menuseeder.{h,cpp}     # the pre-configured menu, created once
 │  ├─ appsettings.{h,cpp}    # theme, language, alcohol metering and notifications settings, persisted
 │  ├─ aboutinfo.{h,cpp}      # versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
-│  ├─ guest.{h,cpp}          # guest (configuration entity)
 │  ├─ guesteditor.{h,cpp}    # reads, validates and saves the guest for the guest dialog
-│  ├─ session.{h,cpp}        # session, its state machine
 │  ├─ sessioncontroller.{h,cpp}  # the current session and its check for QML (state, beer data, total, reminders)
-│  ├─ guestcheck.{h,cpp}     # check of a guest: type, entries, beer data
-│  ├─ sessionmodel.{h,cpp}   # closed sessions
 │  ├─ swiperecogniser.{h,cpp}# recogniser of the swipe down (pure logic, unit-tested)
-│  ├─ primaryitemmodel.{h,cpp}  # the items a beer check offers as its primary item (beer, drink, wine; filter of MenuItemModel), the default one
-│  ├─ beerhistorymodel.{h,cpp}   # the addition records of the primary entry of the current check (3.14)
 │  ├─ beermarks.{h,cpp}      # the three sets of marks, which of the 5 shapes a mark has (deterministic, per entry), size of a mark
-│  ├─ location.h, locationmodel.{h,cpp}  # locations (QAbstractListModel), last used location
-│  ├─ selectablelistmodel.{h,cpp}  # base of the list models that have the selection mode (3.11)
-│  ├─ beerrecord.{h,cpp}     # addition record, the calculation of the average beer consumption time (pure logic)
 │  ├─ beerfill.{h,cpp}       # the state 0..19 of the glass from the elapsed time (pure logic)
-│  ├─ alcoholcalculator.{h,cpp}  # the formula of 3.15 (pure logic)
-│  ├─ reminderschedule.{h,cpp}   # due times of the missed-beer reminders (pure logic)
-│  └─ notifier.{h,cpp}       # scheduling of the alarms through JNI and the notification permission (QML singleton Notifier)
+│  ├─ notifier.{h,cpp}       # scheduling of the alarms through JNI and the notification permission (QML singleton Notifier)
+│  ├─ Entities/              # the data classes
+│  │  ├─ item.{h,cpp}        # ItemCategory, item / entry data, validation
+│  │  ├─ guest.{h,cpp}       # guest (configuration entity)
+│  │  ├─ guestcheck.{h,cpp}  # check of a guest: type, entries, beer data
+│  │  ├─ session.{h,cpp}     # session, its state machine
+│  │  └─ location.h          # location
+│  ├─ Repositories/          # (empty until the refactoring milestone 35q)
+│  ├─ Models/                # every QAbstractListModel and its bases, the draft of the check editing dialog
+│  │  ├─ menuitemmodel.{h,cpp}  # items of the menu
+│  │  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)
+│  │  ├─ checkmodel.{h,cpp}     # entries of the current check
+│  │  ├─ checkeditor.{h,cpp}    # the draft of the check editing dialog (3.14): entries, primary entry, average; apply
+│  │  ├─ standardentrymodel.{h,cpp}  # the entries of the check except the primary one, with "+" / "-" that never remove (3.14)
+│  │  ├─ sessionmodel.{h,cpp}   # closed sessions
+│  │  ├─ locationmodel.{h,cpp}  # locations, last used location
+│  │  ├─ selectablelistmodel.{h,cpp}  # base of the list models that have the selection mode (3.11)
+│  │  ├─ primaryitemmodel.{h,cpp}  # the items a beer check offers as its primary item (beer, drink, wine; filter of MenuItemModel), the default one
+│  │  └─ beerhistorymodel.{h,cpp}   # the addition records of the primary entry of the current check (3.14)
+│  └─ Services/              # the stateless logic (pure, unit-tested)
+│     ├─ beerrecord.{h,cpp}     # addition record, the calculation of the average beer consumption time
+│     ├─ alcoholcalculator.{h,cpp}  # the formula of 3.15
+│     └─ reminderschedule.{h,cpp}   # due times of the missed-beer reminders
 ├─ qml/
 │  ├─ Main.qml               # window, application bar, main menu, navigation
 │  ├─ CheckScreen.qml        # new session view / standard check / beer check

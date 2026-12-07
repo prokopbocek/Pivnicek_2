@@ -1462,3 +1462,22 @@ Source: `Docs/4.1_pivnicek_phase_4_UI_reduction.txt`; the interpretations are Q4
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
 - **Verified:** 22 of 22 desktop tests pass; x86_64 and arm64-v8a Debug packages build; `qmllint` reports the 29 known warnings of the older files (`Main.qml`, `CheckScreen.qml`, `MenuConfigurationScreen.qml`, `Style.qml`) and nothing new; upgrade test 35b (database 7) → 35n (database 9) on the x86_64 emulator, see `Docs/ACCEPTANCE.MD`.
 - **Left for the author:** the Release arm64 build tree `tmp/Release-android_arm64_v8a` is configured with `--sign` and fails without a keystore (milestone 36); wording questions that are not part of the Phase 4 documents (*beer* in "Add a beer" / "Remove last beer" / the reminder text for a wine or a drink primary entry; the repeated "Discard" of the discard dialog, Q43) are listed in `Docs/ACCEPTANCE.MD`.
+
+## Milestone 35o – Phase 4.2 refactoring: folder structure *(done)*
+
+- Create `src/Entities/`, `src/Repositories/`, `src/Models/` and `src/Services/` and move the existing files with `git mv` (history stays): `Models/` = every `QAbstractListModel` and its bases (`menuitemmodel`, `menucategorymodel`, `checkmodel`,
+  `checkeditor`, `standardentrymodel`, `sessionmodel`, `locationmodel`, `primaryitemmodel`, `beerhistorymodel`, `selectablelistmodel`); `Services/` = the stateless logic (`alcoholcalculator`, `beerrecord`, `reminderschedule`);
+  `Entities/` = the data classes (`item`, `guest`, `guestcheck`, `session`, `location`); `Repositories/` stays empty until 35q. Everything else (`main`, `database`, `sessioncontroller`, `guesteditor`, `appsettings`, `menuseeder`, `beerfill`,
+  `beermarks`, `swiperecogniser`, `notifier`, `localization`, `numberformat`, `haptics`, `aboutinfo`) stays in `src/` (Q58).
+- `CMakeLists.txt` and `tests/CMakeLists.txt`: the source lists name the new paths; the four folders are added to `target_include_directories` of the application and of the tests, so `#include "item.h"` keeps working in the code and in the
+  tests. **Verify that the generated QML type registration still finds the `QML_ELEMENT` headers** (the comment at the include directories of `CMakeLists.txt` says it includes the headers by name); if not, include the headers with the folder
+  prefix instead.
+- No code change apart from `#include` and `CMake` lines; the architecture tree of `SPEC.MD` section 4 is rewritten with the folders.
+
+**Acceptance:** both ABIs build, all unit tests pass, `qmllint` is clean, the application behaves exactly as before (a short pass over the check screen, the beer check and the menu on the emulator); `git log --follow` still shows the history of a moved file.
+
+*Implementation Notes:*
+- **Files:** 35 files moved with `git mv` (history kept): `src/Entities/` (`item`, `guest`, `guestcheck`, `session`, `location.h`), `src/Models/` (the ten list models and bases, `checkeditor`), `src/Services/` (`alcoholcalculator`, `beerrecord`, `reminderschedule`), `src/Repositories/` (empty, `.gitkeep`); `tests/tst_translations.cpp` now scans `src/` recursively for the `tr()` texts of the C++ classes (otherwise it would have skipped the moved models).
+- **`CMakeLists.txt`:** the source list names the new paths; the new variable `PIVNICEK_INCLUDE_DIRS` (`src` and the four folders) is used by the application and, in `tests/CMakeLists.txt`, by every test, so `#include "item.h"` is unchanged everywhere; the generated QML type registration finds the `QML_ELEMENT` headers through it (no folder prefix needed). No new `QML_ELEMENT` types, no change of code apart from the CMake lines.
+- **Verified:** desktop build, 22 of 22 desktop tests pass, `qmllint` reports only warnings of the known kinds (30 lines in `Main.qml`, `CheckScreen.qml`, `MenuConfigurationScreen.qml`, `Style.qml`; no QML file changed); the Android Debug packages (x86_64 and arm64-v8a) build.
+

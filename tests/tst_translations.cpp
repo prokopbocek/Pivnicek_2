@@ -142,8 +142,10 @@ QSet<QString> textsInSources()
     static const QRegularExpression cppTr(QStringLiteral(R"re(\btr\("((?:[^"\\]|\\.)*)"(?:\s*,[^)]*)?\))re"));
     static const QRegularExpression qobjectClass(
         QStringLiteral(R"(class\s+(\w+)\s*:\s*public\s+\w+\s*\{\s*Q_OBJECT)"));
-    for (const QFileInfo &header : QDir(root.filePath(QStringLiteral("src")))
-                                       .entryInfoList({QStringLiteral("*.h")}, QDir::Files)) {
+    QDirIterator headers(root.filePath(QStringLiteral("src")), {QStringLiteral("*.h")}, QDir::Files,
+                         QDirIterator::Subdirectories);
+    while (headers.hasNext()) {
+        const QFileInfo header(headers.next());
         const QRegularExpressionMatch cls = qobjectClass.match(readFile(header.absoluteFilePath()));
         if (!cls.hasMatch())
             continue;

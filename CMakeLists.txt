@@ -22,37 +22,37 @@ qt_standard_project_setup(
 
 # Data layer (database and models). These files are compiled into the application and into the unit tests.
 set(PIVNICEK_CORE_SOURCES
-    src/item.h
-    src/item.cpp
+    src/Entities/item.h
+    src/Entities/item.cpp
     src/database.h
     src/database.cpp
-    src/menuitemmodel.h
-    src/menuitemmodel.cpp
-    src/menucategorymodel.h
-    src/menucategorymodel.cpp
-    src/checkmodel.h
-    src/checkmodel.cpp
-    src/standardentrymodel.h
-    src/standardentrymodel.cpp
-    src/checkeditor.h
-    src/checkeditor.cpp
-    src/guest.h
-    src/guest.cpp
+    src/Models/menuitemmodel.h
+    src/Models/menuitemmodel.cpp
+    src/Models/menucategorymodel.h
+    src/Models/menucategorymodel.cpp
+    src/Models/checkmodel.h
+    src/Models/checkmodel.cpp
+    src/Models/standardentrymodel.h
+    src/Models/standardentrymodel.cpp
+    src/Models/checkeditor.h
+    src/Models/checkeditor.cpp
+    src/Entities/guest.h
+    src/Entities/guest.cpp
     src/guesteditor.h
     src/guesteditor.cpp
-    src/guestcheck.h
-    src/guestcheck.cpp
-    src/session.h
-    src/session.cpp
+    src/Entities/guestcheck.h
+    src/Entities/guestcheck.cpp
+    src/Entities/session.h
+    src/Entities/session.cpp
     src/sessioncontroller.h
     src/sessioncontroller.cpp
-    src/sessionmodel.h
-    src/selectablelistmodel.h
-    src/selectablelistmodel.cpp
-    src/sessionmodel.cpp
-    src/locationmodel.h
-    src/locationmodel.cpp
-    src/location.h
+    src/Models/sessionmodel.h
+    src/Models/selectablelistmodel.h
+    src/Models/selectablelistmodel.cpp
+    src/Models/sessionmodel.cpp
+    src/Models/locationmodel.h
+    src/Models/locationmodel.cpp
+    src/Entities/location.h
     src/menuseeder.h
     src/menuseeder.cpp
     src/appsettings.h
@@ -63,20 +63,20 @@ set(PIVNICEK_CORE_SOURCES
     src/haptics.cpp
     src/aboutinfo.h
     src/aboutinfo.cpp
-    src/primaryitemmodel.h
-    src/primaryitemmodel.cpp
+    src/Models/primaryitemmodel.h
+    src/Models/primaryitemmodel.cpp
     src/beermarks.h
     src/beermarks.cpp
-    src/beerrecord.h
-    src/beerrecord.cpp
-    src/beerhistorymodel.h
-    src/beerhistorymodel.cpp
+    src/Services/beerrecord.h
+    src/Services/beerrecord.cpp
+    src/Models/beerhistorymodel.h
+    src/Models/beerhistorymodel.cpp
     src/beerfill.h
     src/beerfill.cpp
-    src/alcoholcalculator.h
-    src/alcoholcalculator.cpp
-    src/reminderschedule.h
-    src/reminderschedule.cpp
+    src/Services/alcoholcalculator.h
+    src/Services/alcoholcalculator.cpp
+    src/Services/reminderschedule.h
+    src/Services/reminderschedule.cpp
     src/notifier.h
     src/notifier.cpp
     src/swiperecogniser.h
@@ -195,7 +195,10 @@ qt_add_translations(pivnicek
     LUPDATE_OPTIONS -no-obsolete
 )
 
-target_include_directories(pivnicek PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src) # the generated QML type registration includes headers by name
+# The generated QML type registration includes the headers by name; the headers of the sub-folders are found through these directories
+set(PIVNICEK_INCLUDE_DIRS ${CMAKE_CURRENT_SOURCE_DIR}/src ${CMAKE_CURRENT_SOURCE_DIR}/src/Entities ${CMAKE_CURRENT_SOURCE_DIR}/src/Repositories
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/Models ${CMAKE_CURRENT_SOURCE_DIR}/src/Services)
+target_include_directories(pivnicek PRIVATE ${PIVNICEK_INCLUDE_DIRS})
 target_link_libraries(pivnicek PRIVATE Qt6::Quick Qt6::QuickControls2 Qt6::Sql)
 
 if(ANDROID)

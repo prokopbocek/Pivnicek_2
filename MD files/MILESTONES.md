@@ -73,7 +73,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35l | Unfoldable list of entries under the primary entry | [x] done |
 | 35m | Phase 4 UI reduction | [x] done |
 | 35n | Phase 4 polish and verification | [x] done |
-| 35o | Phase 4.2 refactoring: folder structure | [ ] open |
+| 35o | Phase 4.2 refactoring: folder structure | [x] done |
 | 35p | Phase 4.2 refactoring: entity classes | [ ] open |
 | 35q | Phase 4.2 refactoring: repositories of the configuration entities | [ ] open |
 | 35r | Phase 4.2 refactoring: repositories of the runtime entities | [ ] open |
@@ -102,7 +102,7 @@ done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes 
 Source: `Docs/4.2_pivnicek_phase_4_refactoring.txt`. It restructures the code (folders, entities, repositories, services) and adds one UI component (`EntryDisplay`). It changes **one behaviour**: open checks follow the
 configuration (35t), which replaces key decision 1 of `DECISIONS_RESOLVED.md` ("entries store a snapshot of the item"). Everything else keeps the behaviour of `SPEC.MD` exactly.
 
-**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o–35s are pure refactoring steps (no change of behaviour, no schema
+**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o (done) and 35p–35s are pure refactoring steps (no change of behaviour, no schema
 change, the schema stays at version 9); every step ends in a building, working application with all unit tests passing. 35t is the only change of behaviour. 35u builds the new UI component on the final models, 35v verifies
 everything again. One milestone per session; the confirmed interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS_RESOLVED.md`.
 
@@ -114,19 +114,6 @@ everything again. One milestone per session; the confirmed interpretations behin
 - The classes are not renamed gratuitously: the new names of the author's document are used (`Check`, `Item`, `Entry`, `Options`, `CheckCalculationService`, `AlcoholCalculationService`, `IRepository`, `EntryDisplay`); the QML-visible names
   (`ItemCategory`, `CheckModel`, …) stay unless the milestone says otherwise.
 - Each milestone updates `SPEC.MD` (section 4 *Architecture* and whatever else it changes), `MD files/DATABASE.md` (only the notes about the access layer) and replaces the milestone number in the *Section* column of its questions (Q48–Q61) in `DECISIONS_RESOLVED.md` by the `SPEC.MD` section.
-
-#### Milestone 35o – Folder structure
-
-- Create `src/Entities/`, `src/Repositories/`, `src/Models/` and `src/Services/` and move the existing files with `git mv` (history stays): `Models/` = every `QAbstractListModel` and its bases (`menuitemmodel`, `menucategorymodel`, `checkmodel`,
-  `checkeditor`, `standardentrymodel`, `sessionmodel`, `locationmodel`, `primaryitemmodel`, `beerhistorymodel`, `selectablelistmodel`); `Services/` = the stateless logic (`alcoholcalculator`, `beerrecord`, `reminderschedule`);
-  `Entities/` = the data classes (`item`, `guest`, `guestcheck`, `session`, `location`); `Repositories/` stays empty until 35q. Everything else (`main`, `database`, `sessioncontroller`, `guesteditor`, `appsettings`, `menuseeder`, `beerfill`,
-  `beermarks`, `swiperecogniser`, `notifier`, `localization`, `numberformat`, `haptics`, `aboutinfo`) stays in `src/` (Q58).
-- `CMakeLists.txt` and `tests/CMakeLists.txt`: the source lists name the new paths; the four folders are added to `target_include_directories` of the application and of the tests, so `#include "item.h"` keeps working in the code and in the
-  tests. **Verify that the generated QML type registration still finds the `QML_ELEMENT` headers** (the comment at the include directories of `CMakeLists.txt` says it includes the headers by name); if not, include the headers with the folder
-  prefix instead.
-- No code change apart from `#include` and `CMake` lines; the architecture tree of `SPEC.MD` section 4 is rewritten with the folders.
-
-**Acceptance:** both ABIs build, all unit tests pass, `qmllint` is clean, the application behaves exactly as before (a short pass over the check screen, the beer check and the menu on the emulator); `git log --follow` still shows the history of a moved file.
 
 #### Milestone 35p – Entity classes
 
