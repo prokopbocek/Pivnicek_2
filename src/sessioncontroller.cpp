@@ -406,7 +406,9 @@ bool SessionController::newSession()
     Repositories::Transaction transaction = repositories.transaction();
     if (!transaction.isActive())
         return false;
-    const bool stored = empty ? repositories.sessions().remove(session.id) : repositories.sessions().update(session);
+    // The entries store the values they show now before the session is closed (Q48): a closed session never follows the menu
+    const bool stored = empty ? repositories.sessions().remove(session.id)
+                              : repositories.entries().freezeOfCheck(m_check->id) && repositories.sessions().update(session);
     if (!stored || !repositories.ensureCurrentSession()) {
         qWarning("Cannot close the session"); // the transaction is rolled back
         return false;

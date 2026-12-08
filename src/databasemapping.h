@@ -38,6 +38,7 @@ QString wineSeededKey();
 QString itemSelect(); // all items, to be followed by WHERE / ORDER BY
 QString itemInsert();
 QString itemUpdate(); // WHERE id = ?
+QString itemFreezeEntries(); // ? = item id, ? = the number of the closed session state
 QString itemDelete(); // ? = id
 Item readItem(const QSqlQuery &query);
 void bindItem(QSqlQuery &query, const Item &item);

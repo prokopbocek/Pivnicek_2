@@ -5,6 +5,8 @@
 
 #include "database.h"
 #include "databasemapping.h"
+#include "databasewritescope.h"
+#include "session.h"
 
 void ItemRepository::load(Database &database)
 {
@@ -40,10 +42,21 @@ bool ItemRepository::storeUpdate(const Item &entity)
 
 bool ItemRepository::storeRemove(qint64 id)
 {
-    // The entries made from the item keep their stored values and lose the reference to it (the foreign key)
+    // The entries made from the item lose the reference to it (the foreign key) and keep their stored values; the entries of an
+    // open check show the current values of the item, so they store them first (Q49)
     if (!m_database)
+        return false;
+    DatabaseWriteScope scope(*m_database);
+    if (!scope.isValid())
+        return false;
+    QSqlQuery freeze = m_database->prepare(DatabaseMapping::itemFreezeEntries());
+    freeze.addBindValue(id);
+    freeze.addBindValue(static_cast<int>(SessionState::Closed));
+    if (!m_database->run(freeze))
         return false;
     QSqlQuery query = m_database->prepare(DatabaseMapping::itemDelete());
     query.addBindValue(id);
-    return m_database->runChange(query, QStringLiteral("Menu item %1").arg(id));
+    if (!m_database->runChange(query, QStringLiteral("Menu item %1").arg(id)))
+        return false;
+    return scope.commit();
 }

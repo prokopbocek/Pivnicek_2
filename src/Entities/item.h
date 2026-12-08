@@ -20,6 +20,13 @@ struct ItemValues
     std::optional<int> volumeMl;   // not used for food
     std::optional<double> alcohol; // percent, not used for food
 
+    bool operator==(const ItemValues &other) const
+    {
+        return category == other.category && name == other.name && price == other.price && volumeMl == other.volumeMl
+            && alcohol == other.alcohol;
+    }
+    bool operator!=(const ItemValues &other) const { return !(*this == other); }
+
     // Trims the name; food items do not have volume and alcohol.
     void normalize();
     // Expects normalized values.

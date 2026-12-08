@@ -120,6 +120,20 @@ QString itemUpdate()
     return QStringLiteral("UPDATE menu_item SET category = ?, name = ?, price = ?, volume_ml = ?, alcohol = ? WHERE id = ?");
 }
 
+QString itemFreezeEntries()
+{
+    // The entries of the open checks (sessions that are not closed) that were made from the item store its current values
+    return QStringLiteral(
+        "UPDATE check_entry SET "
+        "category = (SELECT category FROM menu_item WHERE menu_item.id = check_entry.menu_item_id), "
+        "name = (SELECT name FROM menu_item WHERE menu_item.id = check_entry.menu_item_id), "
+        "price = (SELECT price FROM menu_item WHERE menu_item.id = check_entry.menu_item_id), "
+        "volume_ml = (SELECT volume_ml FROM menu_item WHERE menu_item.id = check_entry.menu_item_id), "
+        "alcohol = (SELECT alcohol FROM menu_item WHERE menu_item.id = check_entry.menu_item_id) "
+        "WHERE menu_item_id = ? AND check_id IN ("
+        "SELECT guest_check.id FROM guest_check JOIN session ON session.id = guest_check.session_id WHERE session.state <> ?)");
+}
+
 QString itemDelete()
 {
     return QStringLiteral("DELETE FROM menu_item WHERE id = ?");

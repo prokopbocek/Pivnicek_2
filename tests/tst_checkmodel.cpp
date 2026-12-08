@@ -214,16 +214,37 @@ private slots:
         QCOMPARE(check.rowCount(), 2);
     }
 
-    void editingMenuItemDoesNotChangeTheCheck()
+    void editingMenuItemChangesTheOpenCheck()
     {
         CheckModel check;
         check.addMenuItem(m_kozel);
+        QSignalSpy changed(&check, &QAbstractItemModel::dataChanged);
         QVERIFY(m_menu->updateItem(m_kozel, ItemCategory::Beer, QStringLiteral("Kozel 11"), 99, 500, 4.0));
-        QCOMPARE(names(check), QStringList{QStringLiteral("Kozel")});
-        QCOMPARE(check.data(check.index(0, 0), CheckModel::PriceRole).toDouble(), 40.0);
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(changed.first().at(2).value<QList<int>>(), (QList<int>{CheckModel::NameRole, CheckModel::PriceRole}));
+        QCOMPARE(names(check), QStringList{QStringLiteral("Kozel 11")});
+        QCOMPARE(check.data(check.index(0, 0), CheckModel::PriceRole).toDouble(), 99.0);
+        QCOMPARE(counter(check, 0), 1);
         // an item added after the edit has the new values
         check.addMenuItem(m_kozel);
         QCOMPARE(names(check).last(), QStringLiteral("Kozel 11"));
+    }
+
+    void editingMenuItemDoesNotChangeTheClosedCheck()
+    {
+        CheckModel check;
+        QVERIFY(check.addMenuItem(m_kozel));
+        Repositories &repositories = m_repos->repositories();
+        const std::shared_ptr<const Session> open = repositories.currentSession();
+        QVERIFY(repositories.entries().freezeOfCheck(repositories.currentCheck()->id));
+        Session closed = *open;
+        QVERIFY(closed.start(CheckType::Standard, QDateTime(QDate(2026, 11, 15), QTime(20, 0))));
+        QVERIFY(closed.close(QDateTime(QDate(2026, 11, 15), QTime(23, 0))));
+        QVERIFY(repositories.sessions().update(closed));
+
+        QVERIFY(m_menu->updateItem(m_kozel, ItemCategory::Beer, QStringLiteral("Kozel 11"), 99, 500, 4.0));
+        QCOMPARE(names(check), QStringList{QStringLiteral("Kozel")});
+        QCOMPARE(check.data(check.index(0, 0), CheckModel::PriceRole).toDouble(), 40.0);
     }
 
     void deletingMenuItemKeepsTheRow()
@@ -373,10 +394,12 @@ private slots:
         // A change shows with the roles that differ
         Entry changedEntry = *entries.get(id);
         changedEntry.count = 7;
+        changedEntry.itemId = -1; // without an item the entry shows its stored values, so the name can be changed
         changedEntry.item.name = QStringLiteral("Kozel 12");
         QVERIFY(entries.update(changedEntry));
         QCOMPARE(changed.count(), 1);
-        QCOMPARE(changed.first().at(2).value<QList<int>>(), (QList<int>{CheckModel::NameRole, CheckModel::CountRole}));
+        QCOMPARE(changed.first().at(2).value<QList<int>>(),
+                 (QList<int>{CheckModel::MenuItemIdRole, CheckModel::NameRole, CheckModel::CountRole}));
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel 12")}));
         QCOMPARE(counter(check, 0), 7);
 

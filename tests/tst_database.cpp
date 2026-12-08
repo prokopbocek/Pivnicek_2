@@ -337,7 +337,7 @@ private slots:
         QCOMPARE(entries.first().count, 2);
     }
 
-    void editingMenuItemDoesNotChangeCheckSnapshot()
+    void editingMenuItemChangesTheEntryOfAnOpenCheck()
     {
         Database db(Database::memoryPath());
         QVERIFY(db.open());
@@ -350,7 +350,7 @@ private slots:
         Item edited = *TestHelpers::item(itemId);
         edited.name = QStringLiteral("Kozel");
         QVERIFY(TestHelpers::updateItem(edited));
-        QCOMPARE(TestHelpers::checkEntries(currentCheckId(db)).first().item.name, QStringLiteral("Pilsner Urquell"));
+        QCOMPARE(TestHelpers::checkEntries(currentCheckId(db)).first().item.name, QStringLiteral("Kozel"));
         QCOMPARE(TestHelpers::checkEntries(currentCheckId(db)).first().itemId, itemId);
     }
 
@@ -668,7 +668,9 @@ private slots:
             QVERIFY(db.open());
             TestHelpers::RepositoriesScope repos(db);
             QVERIFY(Database::latestSchemaVersion() >= 9);
-            kozelId = TestHelpers::addItem(beer(QStringLiteral("Kozel")));
+            Item kozelItem = beer(QStringLiteral("Kozel"));
+            kozelItem.price = 39.5;
+            kozelId = TestHelpers::addItem(kozelItem);
 
             // A closed standard check with two entries
             standardCheck = startStandardCheck(db);
@@ -683,8 +685,7 @@ private slots:
             QVERIFY(closeCurrentSession(db));
 
             // A closed beer check with 3 beers and their records
-            Item kozel = *TestHelpers::item(kozelId);
-            kozel.price = 39.5;
+            const Item kozel = *TestHelpers::item(kozelId);
             recordedCheck = startBeerCheck(db, kozel, 3);
             QVERIFY(recordedCheck > 0);
             times = {1763400000000, 1763400900000, 1763401800000};

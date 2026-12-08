@@ -429,10 +429,10 @@ private slots:
         Database db(m_path);
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
-        Item beer = *TestHelpers::item(itemId);
-        beer.price = 39.5;
-        startBeerCheck(db, beer, 12);
+        Item kozel = beerItem(QStringLiteral("Kozel"));
+        kozel.price = 39.5;
+        const qint64 itemId = TestHelpers::addItem(kozel);
+        startBeerCheck(db, *TestHelpers::item(itemId), 12);
         if (QTest::currentTestFailed())
             return;
 
@@ -2148,7 +2148,7 @@ private slots:
         QCOMPARE(controller.beerTotal(), 0.0);
     }
 
-    void aLaterEditOfThePriceDoesNotChangeTheTotal()
+    void aLaterEditOfThePriceChangesTheTotalOfTheOpenCheck()
     {
         Database db(Database::memoryPath());
         QVERIFY(db.open());
@@ -2161,13 +2161,89 @@ private slots:
         QVERIFY(controller.startBeerCheck(item.id));
         QVERIFY(controller.addBeer());
 
+        QCOMPARE(controller.beerTotal(), 40.0);
+        QSignalSpy changed(&controller, &SessionController::changed);
         item.price = 99;
-        QVERIFY(TestHelpers::updateItem(item)); // the check keeps the snapshot
+        QVERIFY(TestHelpers::updateItem(item)); // the open check follows the item
+        QVERIFY(changed.count() >= 1);
+        QCOMPARE(controller.beerTotal(), 99.0);
         QVERIFY(controller.addBeer());
-        QCOMPARE(controller.beerTotal(), 80.0);
-        QVERIFY(TestHelpers::removeItem(item.id));
+        QCOMPARE(controller.beerTotal(), 198.0);
+        QVERIFY(TestHelpers::removeItem(item.id)); // the entry keeps the values the item had
         QVERIFY(controller.addBeer());
-        QCOMPARE(controller.beerTotal(), 120.0);
+        QCOMPARE(controller.beerTotal(), 297.0);
+    }
+
+    void anEditOfTheItemChangesTheAlcoholEstimateOfTheOpenCheck()
+    {
+        Database db(Database::memoryPath());
+        QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
+        Item item = beerItem(QStringLiteral("Kozel"));
+        item.id = TestHelpers::addItem(item);
+        CheckModel model;
+        AppSettings settings;
+        SessionController controller(&model);
+        controller.setSettings(&settings);
+        settings.setAlcoholMetering(AppSettings::immediateValue()); // the beer counts at once
+        QVERIFY(controller.startBeerCheck(item.id));
+        QVERIFY(controller.addBeer());
+        const double before = controller.alcoholPromile();
+        QVERIFY(before > 0);
+
+        QSignalSpy alcohol(&controller, &SessionController::alcoholChanged);
+        item.volumeMl = 1000; // the volume of every counted beer, retroactively
+        item.name = QStringLiteral("Kozel big");
+        QVERIFY(TestHelpers::updateItem(item));
+        QVERIFY(alcohol.count() >= 1);
+        QVERIFY(controller.alcoholPromile() > before);
+        QCOMPARE(controller.beerName(), QStringLiteral("Kozel big"));
+        QCOMPARE(controller.beerVolumeMl().toInt(), 1000);
+    }
+
+    void closingTheSessionFreezesItsEntriesAndALaterEditDoesNotChangeThem()
+    {
+        Database db(Database::memoryPath());
+        QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
+        Item item = beerItem(QStringLiteral("Kozel"));
+        item.price = 40;
+        item.id = TestHelpers::addItem(item);
+        CheckModel model;
+        SessionController controller(&model);
+        QVERIFY(controller.startBeerCheck(item.id));
+        QVERIFY(controller.addBeer());
+        const qint64 closedCheckId = controller.checkId();
+        const qint64 closedSessionId = TestHelpers::currentSession()->id;
+
+        item.name = QStringLiteral("Kozel 11");
+        item.price = 45;
+        item.volumeMl = 300;
+        item.alcohol = 4.4;
+        QVERIFY(TestHelpers::updateItem(item));
+        QVERIFY(controller.newSession());
+        QCOMPARE(TestHelpers::session(closedSessionId)->state, SessionState::Closed);
+
+        item.name = QStringLiteral("Other");
+        item.price = 99;
+        QVERIFY(TestHelpers::updateItem(item));
+        const QList<Entry> frozen = TestHelpers::checkEntries(closedCheckId);
+        QCOMPARE(frozen.size(), 1);
+        QCOMPARE(frozen.first().item.name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*frozen.first().item.price, 45.0);
+        QCOMPARE(*frozen.first().item.volumeMl, 300);
+        QCOMPARE(*frozen.first().item.alcohol, 4.4);
+        QCOMPARE(frozen.first().item.category, ItemCategory::Beer);
+
+        // The same after a restart: the database holds the frozen values
+        Repositories reloaded;
+        reloaded.load(db);
+        QCOMPARE(reloaded.entries().ofCheck(closedCheckId).first()->item.name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*reloaded.entries().ofCheck(closedCheckId).first()->item.price, 45.0);
+
+        // The next session is open and follows the menu again
+        QVERIFY(controller.startBeerCheck(item.id));
+        QCOMPARE(controller.beerName(), QStringLiteral("Other"));
     }
 
     void theTotalSurvivesARestart()

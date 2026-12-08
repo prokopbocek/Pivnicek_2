@@ -880,7 +880,162 @@ private slots:
         QVERIFY(!m_repos->lastBeerItemId(guestId));
     }
 
+    // ---- the open checks reflect the configuration (milestone 35t, Q48-Q50) ----
+
+    void theEntryOfAnOpenCheckShowsTheCurrentItem()
+    {
+        Item item = itemOf(ItemCategory::Beer, QStringLiteral("Kozel"));
+        item.price = 40;
+        item.id = m_repos->items().add(item);
+        QVERIFY(standardCheck() > 0);
+        Entry entry = Entry::fromItem(item);
+        entry.checkId = m_check.id;
+        const qint64 entryId = m_repos->entries().add(entry);
+        QVERIFY(entryId > 0);
+
+        QSignalSpy changed(m_repos->entries().notifier(), &RepositoryNotifier::changed);
+        item.name = QStringLiteral("Kozel 11");
+        item.price = 45;
+        item.volumeMl = 300;
+        item.alcohol = 4.4;
+        QVERIFY(m_repos->items().update(item));
+        QCOMPARE(changed.count(), 1);
+        QCOMPARE(m_repos->entries().get(entryId)->item.name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*m_repos->entries().get(entryId)->item.price, 45.0);
+        QCOMPARE(*m_repos->entries().get(entryId)->item.volumeMl, 300);
+        QCOMPARE(*m_repos->entries().get(entryId)->item.alcohol, 4.4);
+        QCOMPARE(m_repos->entries().get(entryId)->itemId, item.id);
+
+        // An edit that changes nothing the entry shows does not notify
+        const Item sameValues = item;
+        QVERIFY(m_repos->items().update(sameValues));
+        QCOMPARE(changed.count(), 1);
+
+        // A copy of the entry that was read before the edit does not bring the old values back
+        Entry stale = entry;
+        stale.id = entryId;
+        stale.count = 3;
+        QVERIFY(m_repos->entries().update(stale));
+        QCOMPARE(m_repos->entries().get(entryId)->count, 3);
+        QCOMPARE(m_repos->entries().get(entryId)->item.name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*m_repos->entries().get(entryId)->item.price, 45.0);
+    }
+
+    void closingTheSessionFreezesTheEntries()
+    {
+        Item item = itemOf(ItemCategory::Beer, QStringLiteral("Kozel"));
+        item.price = 40;
+        item.id = m_repos->items().add(item);
+        QVERIFY(standardCheck() > 0);
+        Entry entry = Entry::fromItem(item);
+        entry.checkId = m_check.id;
+        const qint64 entryId = m_repos->entries().add(entry);
+        QVERIFY(entryId > 0);
+
+        item.name = QStringLiteral("Kozel 11");
+        item.price = 45;
+        item.volumeMl = 300;
+        item.alcohol = 4.4;
+        QVERIFY(m_repos->items().update(item));
+        closeSession();
+
+        // A later edit of the item never changes the closed session
+        Item later = item;
+        later.name = QStringLiteral("Other");
+        later.price = 99;
+        later.category = ItemCategory::Drink;
+        QVERIFY(m_repos->items().update(later));
+        const std::unique_ptr<Repositories> reloaded = stored();
+        for (Repositories *repositories : {m_repos.get(), reloaded.get()}) {
+            const Entry frozen = *repositories->entries().get(entryId);
+            QCOMPARE(frozen.item.name, QStringLiteral("Kozel 11"));
+            QCOMPARE(*frozen.item.price, 45.0);
+            QCOMPARE(*frozen.item.volumeMl, 300);
+            QCOMPARE(*frozen.item.alcohol, 4.4);
+            QCOMPARE(frozen.item.category, ItemCategory::Beer);
+        }
+
+        // ... nor does deleting it
+        QVERIFY(m_repos->items().remove(item.id));
+        const std::unique_ptr<Repositories> afterDelete = stored();
+        QCOMPARE(afterDelete->entries().get(entryId)->item.name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*afterDelete->entries().get(entryId)->item.price, 45.0);
+        QCOMPARE(afterDelete->entries().get(entryId)->itemId, -1);
+    }
+
+    void deletingAnItemOfAnOpenCheckKeepsTheCurrentValues()
+    {
+        Item item = itemOf(ItemCategory::Beer, QStringLiteral("Kozel"));
+        item.price = 40;
+        item.id = m_repos->items().add(item);
+        QVERIFY(standardCheck() > 0);
+        Entry entry = Entry::fromItem(item, 2);
+        entry.checkId = m_check.id;
+        const qint64 entryId = m_repos->entries().add(entry);
+        QVERIFY(entryId > 0);
+
+        item.name = QStringLiteral("Kozel 11");
+        item.price = 45;
+        QVERIFY(m_repos->items().update(item));
+        QVERIFY(m_repos->items().remove(item.id));
+
+        // The entry stays with the values the item had when it was deleted, in memory and in the database
+        const std::unique_ptr<Repositories> reloaded = stored();
+        for (Repositories *repositories : {m_repos.get(), reloaded.get()}) {
+            const std::shared_ptr<const Entry> kept = repositories->entries().get(entryId);
+            QVERIFY(kept);
+            QCOMPARE(kept->itemId, -1);
+            QCOMPARE(kept->count, 2);
+            QCOMPARE(kept->item.name, QStringLiteral("Kozel 11"));
+            QCOMPARE(*kept->item.price, 45.0);
+        }
+    }
+
+    void anExistingDatabaseShowsTheCurrentItemInItsOpenCheckOnly()
+    {
+        Item item = itemOf(ItemCategory::Beer, QStringLiteral("Kozel"));
+        item.price = 40;
+        item.id = m_repos->items().add(item);
+        QVERIFY(standardCheck() > 0);
+        Entry entry = Entry::fromItem(item);
+        entry.checkId = m_check.id;
+        const qint64 closedEntry = m_repos->entries().add(entry);
+        QVERIFY(closedEntry > 0);
+        closeSession();
+        entry.checkId = m_repos->currentCheck()->id;
+        const qint64 openEntry = m_repos->entries().add(entry);
+        QVERIFY(openEntry > 0);
+
+        // The menu was edited by the previous version: the entries only know the item they were made from
+        QSqlQuery edit = m_db->prepare(QStringLiteral("UPDATE menu_item SET name = 'Kozel 11', price = 45, volume_ml = 300 WHERE id = ?"));
+        edit.addBindValue(item.id);
+        QVERIFY(m_db->run(edit));
+
+        const std::unique_ptr<Repositories> upgraded = stored();
+        QCOMPARE(upgraded->entries().get(openEntry)->item.name, QStringLiteral("Kozel 11"));
+        QCOMPARE(*upgraded->entries().get(openEntry)->item.price, 45.0);
+        QCOMPARE(*upgraded->entries().get(openEntry)->item.volumeMl, 300);
+        QCOMPARE(upgraded->entries().get(closedEntry)->item.name, QStringLiteral("Kozel"));
+        QCOMPARE(*upgraded->entries().get(closedEntry)->item.price, 40.0);
+        QCOMPARE(*upgraded->entries().get(closedEntry)->item.volumeMl, 500);
+    }
+
 private:
+    // Closes the current session the way "New session" does: the entries of its check store what they show, then the session is
+    // closed and the next one created
+    void closeSession()
+    {
+        const std::shared_ptr<const Session> session = m_repos->currentSession();
+        QVERIFY(session);
+        QVERIFY(m_repos->entries().freezeOfCheck(m_repos->currentCheck()->id));
+        Session closed = *session;
+        if (closed.state == SessionState::New)
+            QVERIFY(closed.start(CheckType::Standard, QDateTime(QDate(2026, 5, 1), QTime(18, 0))));
+        QVERIFY(closed.close(QDateTime(QDate(2026, 5, 1), QTime(23, 0))));
+        QVERIFY(m_repos->sessions().update(closed));
+        QVERIFY(m_repos->ensureCurrentSession());
+    }
+
     // What the database holds now: the repositories loaded from it again
     std::unique_ptr<Repositories> stored() const
     {

@@ -33,6 +33,8 @@ void EntryRepository::load(Database &database)
             }
         }
     }
+    for (Entry &entry : entries)
+        showValues(entry);
     setContent(entries);
     emit notifier()->reset();
 }
@@ -46,6 +48,38 @@ QList<EntryRepository::Pointer> EntryRepository::ofCheck(qint64 checkId) const
     }
     std::stable_sort(entries.begin(), entries.end(), [](const Pointer &a, const Pointer &b) { return a->position < b->position; });
     return entries;
+}
+
+void EntryRepository::showValues(Entry &entry) const
+{
+    if (!m_valueSource)
+        return;
+    if (const std::optional<ItemValues> values = m_valueSource(entry))
+        entry.item = *values;
+}
+
+void EntryRepository::followItem(qint64 itemId)
+{
+    QList<Entry> changed;
+    for (const Pointer &entry : *this) {
+        if (entry->itemId != itemId)
+            continue;
+        Entry shown = *entry;
+        showValues(shown);
+        if (shown.item != entry->item)
+            changed.append(shown);
+    }
+    for (const Entry &entry : std::as_const(changed))
+        refresh(entry);
+}
+
+bool EntryRepository::freezeOfCheck(qint64 checkId)
+{
+    for (const Pointer &entry : ofCheck(checkId)) {
+        if (!storeUpdate(*entry))
+            return false;
+    }
+    return true;
 }
 
 void EntryRepository::discardOfCheck(qint64 checkId)
@@ -154,8 +188,15 @@ bool EntryRepository::storeRemove(qint64 id)
     return scope.commit();
 }
 
+void EntryRepository::prepareUpdated(Entry &entity)
+{
+    // A copy that was read before the item changed must not bring the old values back
+    showValues(entity);
+}
+
 void EntryRepository::prepareStored(Entry &entity)
 {
+    showValues(entity);
     // The database gives the entry the next position of its check
     QSqlQuery query = m_database->prepare(QStringLiteral("SELECT position FROM check_entry WHERE id = ?"));
     query.addBindValue(entity.id);

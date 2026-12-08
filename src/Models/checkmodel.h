@@ -40,7 +40,7 @@ public:
     QVariant data(const QModelIndex &index, int role) const override;
     QHash<int, QByteArray> roleNames() const override;
 
-    // Appends a new row (counter 1, with its first addition record) with a snapshot of the configured item. The same item can
+    // Appends a new row (counter 1, with its first addition record) from the configured item (it follows the item while the check is open). The same item can
     // be added many times to a standard check; a beer check refuses a duplicate and food (EntryRepository).
     Q_INVOKABLE bool addMenuItem(qint64 menuItemId);
     Q_INVOKABLE bool increment(int row);

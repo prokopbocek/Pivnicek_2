@@ -19,7 +19,8 @@ struct Entry
     // The times of the additions to the entry, oldest first (milliseconds since the epoch, UTC): the creation of the entry
     // with counter 1 and every "+" (SPEC.MD 3.14). There is no entity for one addition.
     QList<qint64> additionTimes;
-    // The stored values of the item: what the entry shows (Phase 4.2 changes this for open checks, milestone 35t)
+    // The values of the item the entry shows. In an open check they are the current values of the item (the repository keeps
+    // them in step); in a closed check, and without an item, they are the values stored with the entry.
     ItemValues item;
 
     // The item of the entry as an item: its stored values with the id of the item it was made from

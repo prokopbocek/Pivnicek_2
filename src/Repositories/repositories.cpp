@@ -41,6 +41,19 @@ Repositories::Repositories(RepositoryTransactionHook *hook)
                      [this](qint64 checkId) { m_entries.discardOfCheck(checkId); });
     QObject::connect(m_items.notifier(), &RepositoryNotifier::removed, m_entries.notifier(),
                      [this](qint64 itemId) { m_entries.forgetItem(itemId); });
+
+    // The entries of an open check show the current values of their item (Q48, Q50); those of a closed check keep their stored
+    // values, as do entries without an item
+    m_entries.setValueSource([this](const Entry &entry) -> std::optional<ItemValues> {
+        const std::shared_ptr<const Item> item = m_items.get(entry.itemId);
+        const std::shared_ptr<const Check> check = m_checks.get(entry.checkId);
+        const std::shared_ptr<const Session> session = check ? m_sessions.get(check->sessionId) : nullptr;
+        if (!item || !session || session->state == SessionState::Closed)
+            return std::nullopt;
+        return static_cast<const ItemValues &>(*item);
+    });
+    QObject::connect(m_items.notifier(), &RepositoryNotifier::changed, m_entries.notifier(),
+                     [this](qint64 itemId) { m_entries.followItem(itemId); });
 }
 
 Repositories::Transaction::Transaction(Transaction &&other) noexcept

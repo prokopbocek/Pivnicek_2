@@ -54,14 +54,14 @@ class SessionController : public QObject
     Q_PROPERTY(qint64 checkId READ checkId NOTIFY changed FINAL)
     // True while the active session has a beer check (3.8); false for a standard check and in the New state
     Q_PROPERTY(bool beerCheck READ isBeerCheck NOTIFY changed FINAL)
-    // The primary item of the beer check (a snapshot of the item) and its counter: the number of beers counted so far
+    // The primary item of the beer check (the current values of the item while the check is open) and its counter: the number of beers counted so far
     Q_PROPERTY(QString beerName READ beerName NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerVolumeMl READ beerVolumeMl NOTIFY changed FINAL)
     Q_PROPERTY(QVariant beerAlcohol READ beerAlcohol NOTIFY changed FINAL)
     Q_PROPERTY(int beerCount READ beerCount NOTIFY changed FINAL)
     // The category (ItemCategory) of the primary item: it decides the glass of the entry area (beer when there is none)
     Q_PROPERTY(int beerCategory READ beerCategory NOTIFY changed FINAL)
-    // The total of the beer check: the sum over all entries of the price from the snapshot times the counter, an entry
+    // The total of the beer check: the sum over all entries of the price of the item times the counter, an entry
     // without a price counting 0 (SPEC.MD 3.17 point 9); `hasBeerTotal` is false when the sum is not greater than 0
     Q_PROPERTY(bool hasBeerTotal READ hasBeerTotal NOTIFY changed FINAL)
     Q_PROPERTY(double beerTotal READ beerTotal NOTIFY changed FINAL)
@@ -118,8 +118,8 @@ public:
     // as the address and is named "<location> - <date>"; -1 = no location. Returns false (nothing changes) in any other
     // state, or when there is no such location.
     Q_INVOKABLE bool startStandardCheck(qint64 locationId = -1);
-    // New -> Active with a beer check whose primary entry is the item with the given id (a beer, wine or drink; a snapshot
-    // of the item is stored, the counter is 0), with the location as above. Returns false (nothing changes) in any other
+    // New -> Active with a beer check whose primary entry is the item with the given id (a beer, wine or drink; the entry
+    // follows the item while the check is open, the counter is 0), with the location as above. Returns false (nothing changes) in any other
     // state, or when there is no such item (or it is food) or location.
     Q_INVOKABLE bool startBeerCheck(qint64 menuItemId, qint64 locationId = -1);
     // Changes the name of the active session (the title of the check screen, SPEC.MD 3.7). The name is trimmed and must not

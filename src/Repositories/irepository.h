@@ -92,7 +92,9 @@ public:
     {
         if (!contains(entity.id) || !storeUpdate(entity))
             return false;
-        const Pointer changed = std::make_shared<const T>(entity);
+        T stored = entity;
+        prepareUpdated(stored);
+        const Pointer changed = std::make_shared<const T>(std::move(stored));
         m_entities[entity.id] = changed;
         afterChange(*changed);
         emit m_notifier.changed(entity.id);
@@ -123,6 +125,8 @@ protected:
     // Completes a new entity with what the storage assigned to it (its id is set already, e.g. the position of a row); called by
     // add() before the entity is kept
     virtual void prepareStored(T &) {}
+    // The same for a changed entity, called by update() after the write succeeded and before the entity is kept
+    virtual void prepareUpdated(T &) {}
     // Called by add(), update() and remove() after the content changed and before the notification (for remove() with the
     // entity that is gone): the place to keep another repository in step
     virtual void afterChange(const T &) {}
