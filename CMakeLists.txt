@@ -83,8 +83,10 @@ set(PIVNICEK_CORE_SOURCES
     src/Models/beerhistorymodel.cpp
     src/beerfill.h
     src/beerfill.cpp
-    src/Services/alcoholcalculator.h
-    src/Services/alcoholcalculator.cpp
+    src/Services/alcoholcalculationservice.h
+    src/Services/alcoholcalculationservice.cpp
+    src/Services/checkcalculationservice.h
+    src/Services/checkcalculationservice.cpp
     src/Services/reminderschedule.h
     src/Services/reminderschedule.cpp
     src/notifier.h

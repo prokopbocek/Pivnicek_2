@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
-#include "alcoholcalculator.h"
+#include "alcoholcalculationservice.h"
 
 #include <algorithm>
 #include <optional>
@@ -14,12 +14,12 @@ constexpr double ethanolDensity = 0.8; // g/ml
 
 }
 
-double AlcoholCalculator::alcoholGramsOf(double volumeMl, double alcoholPercent)
+double AlcoholCalculationService::alcoholGramsOf(double volumeMl, double alcoholPercent)
 {
     return volumeMl * (alcoholPercent / 100.0) * ethanolDensity;
 }
 
-AlcoholCalculator::Result AlcoholCalculator::calculate(Gender gender, int age, double weightKg, double heightCm,
+AlcoholCalculationService::Result AlcoholCalculationService::calculate(Gender gender, int age, double weightKg, double heightCm,
                                                        double volumeMl, double alcoholPercent, double hoursSinceStart,
                                                        double soberThreshold)
 {
@@ -27,7 +27,7 @@ AlcoholCalculator::Result AlcoholCalculator::calculate(Gender gender, int age, d
                               soberThreshold);
 }
 
-AlcoholCalculator::Result AlcoholCalculator::calculateFromGrams(Gender gender, int age, double weightKg, double heightCm,
+AlcoholCalculationService::Result AlcoholCalculationService::calculateFromGrams(Gender gender, int age, double weightKg, double heightCm,
                                                                 double alcoholGrams, double hoursSinceStart,
                                                                 double soberThreshold)
 {
@@ -54,7 +54,7 @@ AlcoholCalculator::Result AlcoholCalculator::calculateFromGrams(Gender gender, i
     return result;
 }
 
-double AlcoholCalculator::consumedFraction(qint64 addedAtMs, qint64 nowMs, double averageMinutes)
+double AlcoholCalculationService::consumedFraction(qint64 addedAtMs, qint64 nowMs, double averageMinutes)
 {
     const double averageMs = averageMinutes * millisecondsPerMinute;
     if (!(averageMs > 0))
@@ -62,7 +62,7 @@ double AlcoholCalculator::consumedFraction(qint64 addedAtMs, qint64 nowMs, doubl
     return std::clamp(static_cast<double>(nowMs - addedAtMs) / averageMs, 0.0, 1.0);
 }
 
-double AlcoholCalculator::consumedVolumeMl(const QList<qint64> &recordTimes, double beerVolumeMl,
+double AlcoholCalculationService::consumedVolumeMl(const QList<qint64> &recordTimes, double beerVolumeMl,
                                            double averageMinutes, qint64 nowMs)
 {
     if (recordTimes.isEmpty())
@@ -74,39 +74,44 @@ double AlcoholCalculator::consumedVolumeMl(const QList<qint64> &recordTimes, dou
     return olderBeers * beerVolumeMl + beerVolumeMl * consumedFraction(newest, nowMs, averageMinutes);
 }
 
-AlcoholCalculator::Result AlcoholCalculator::estimate(const Guest &guest, double beerVolumeMl,
-                                                      double beerAlcoholPercent, const QList<qint64> &recordTimes,
-                                                      double averageMinutes, qint64 nowMs, AlcoholMetering metering,
-                                                      const QList<StandardEntry> &standardEntries)
+AlcoholCalculationService::Result AlcoholCalculationService::estimate(const Guest &guest,
+                                                                      const std::optional<Entry> &primary,
+                                                                      const QList<Entry> &otherEntries,
+                                                                      double averageMinutes, qint64 nowMs,
+                                                                      AlcoholMetering metering)
 {
-    // The elimination starts at the first record of any entry
+    const QList<qint64> recordTimes = primary ? primary->additionTimes : QList<qint64>();
+    // The elimination starts at the first addition of any entry
     std::optional<qint64> first;
     if (!recordTimes.isEmpty())
         first = *std::min_element(recordTimes.cbegin(), recordTimes.cend());
-    for (const StandardEntry &entry : standardEntries) {
-        if (!entry.recordTimes.isEmpty()) {
-            const qint64 entryFirst = *std::min_element(entry.recordTimes.cbegin(), entry.recordTimes.cend());
+    for (const Entry &entry : otherEntries) {
+        if (!entry.additionTimes.isEmpty()) {
+            const qint64 entryFirst = *std::min_element(entry.additionTimes.cbegin(), entry.additionTimes.cend());
             first = first ? std::min(*first, entryFirst) : entryFirst;
         }
     }
     if (!first)
         return {};
 
+    const double beerVolumeMl = primary ? primary->item.volumeMl.value_or(0) : 0.0;
+    const double beerAlcoholPercent = primary ? primary->item.alcohol.value_or(0.0) : 0.0;
     const double hoursSinceStart = std::max(0.0, static_cast<double>(nowMs - *first) / millisecondsPerHour);
     // Immediate: every beer counts in full at once
     const double volume = metering == AlcoholMetering::Immediate
         ? static_cast<double>(recordTimes.size()) * beerVolumeMl
         : consumedVolumeMl(recordTimes, beerVolumeMl, averageMinutes, nowMs);
     double grams = alcoholGramsOf(volume, beerAlcoholPercent);
-    for (const StandardEntry &entry : standardEntries) {
+    for (const Entry &entry : otherEntries) {
         if (entry.count > 0)
-            grams += alcoholGramsOf(static_cast<double>(entry.count) * entry.volumeMl, entry.alcoholPercent);
+            grams += alcoholGramsOf(static_cast<double>(entry.count) * entry.item.volumeMl.value_or(0),
+                                    entry.item.alcohol.value_or(0.0));
     }
     return calculateFromGrams(fromGuestGender(guest.gender), guest.age, guest.weightKg, guest.heightCm, grams,
                               hoursSinceStart, guest.sobrietyThreshold);
 }
 
-AlcoholCalculator::Gender AlcoholCalculator::fromGuestGender(Guest::Gender gender)
+AlcoholCalculationService::Gender AlcoholCalculationService::fromGuestGender(Guest::Gender gender)
 {
     return gender == Guest::Gender::Female ? Gender::Female : Gender::Male;
 }

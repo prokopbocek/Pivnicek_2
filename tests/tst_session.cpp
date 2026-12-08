@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
-#include "alcoholcalculator.h"
+#include "alcoholcalculationservice.h"
 #include "appsettings.h"
 #include "beerhistorymodel.h"
 #include "beerrecord.h"
@@ -1697,8 +1697,12 @@ private slots:
         QCOMPARE(controller.beerHistory()->count(), 3);
 
         const Guest guest = *TestHelpers::firstGuest();
-        const AlcoholCalculator::Result expected = AlcoholCalculator::estimate(
-            guest, 500, 4.7, times, controller.averageBeerMinutes(), QDateTime::currentMSecsSinceEpoch());
+        Entry primary;
+        primary.item.volumeMl = 500;
+        primary.item.alcohol = 4.7;
+        primary.additionTimes = times;
+        const AlcoholCalculationService::Result expected = AlcoholCalculationService::estimate(
+            guest, primary, {}, controller.averageBeerMinutes(), QDateTime::currentMSecsSinceEpoch());
         QVERIFY(controller.alcoholPromile() > 0);
         QVERIFY2(std::abs(controller.alcoholPromile() - expected.concentration) < 1e-3,
                  qPrintable(QStringLiteral("%1 vs %2").arg(controller.alcoholPromile()).arg(expected.concentration)));

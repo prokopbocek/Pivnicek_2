@@ -3,15 +3,18 @@
 
 #pragma once
 
+#include "entry.h"
 #include "guest.h"
 
 #include <QList>
 #include <QtTypes>
 
+#include <optional>
+
 // The alcohol concentration and the sober time estimate (SPEC.MD 3.15). The arithmetic and the constants are those of
 // the formula of the author (Docs/3.0_Pivnicek_phase_3.txt): the Widmark equation with the Watson total body water.
-// A rough calculation, not a measurement.
-class AlcoholCalculator
+// A rough calculation, not a measurement. Stateless: everything is passed in.
+class AlcoholCalculationService
 {
 public:
     // How the volume of the drunk beer is metered (the setting `alcoholMetering`, SPEC.MD 3.17 point 1)
@@ -30,16 +33,6 @@ public:
         double alcoholGrams = 0;     // pure ethanol of the drunk volume
         double concentration = 0;    // per mille, never below 0
         double hoursToSober = 0;     // from now until the concentration falls to the sobriety threshold, else 0
-    };
-
-    // A standard entry of a beer check (SPEC.MD 3.15): fully consumed at once, with its own alcohol content. Its records only
-    // matter for the start of the elimination; they do not take part in the average consumption time.
-    struct StandardEntry
-    {
-        double volumeMl = 0;
-        double alcoholPercent = 0;
-        int count = 0;
-        QList<qint64> recordTimes; // the addition records, any order
     };
 
     // The formula of the document. `heightCm` <= 0 (or `weightKg` <= 0) selects the plain Widmark factor of the gender.
@@ -65,16 +58,15 @@ public:
     static double consumedVolumeMl(const QList<qint64> &recordTimes, double beerVolumeMl, double averageMinutes,
                                    qint64 nowMs);
 
-    // The estimate for a guest at `nowMs`: the consumed volume of the records (any order) of the primary entry, a beer
-    // with `beerVolumeMl` and `beerAlcoholPercent`, plus the standard entries, which count in full (`count * volumeMl`
-    // with their own alcohol). The grams of alcohol are summed over the entries before the formula; the elimination starts
-    // at the first record of any entry. Without any record everything is 0.
-    // With `Immediate` metering the volume of the primary entry is `records * beerVolumeMl`. The time to sober counts toward
+    // The estimate for a guest at `nowMs` from the entries of a beer check: the consumed volume of the additions (any order)
+    // of the `primary` entry (a beer with the volume and the alcohol of its item; none = no beer), plus the `otherEntries`
+    // (wine, drinks, other beers), which count in full (`count * volume` with their own alcohol). The grams of alcohol are
+    // summed over the entries before the formula; the elimination starts at the first addition of any entry. Without any
+    // addition everything is 0.
+    // With `Immediate` metering the volume of the primary entry is `additions * volume`. The time to sober counts toward
     // the sobriety threshold of the guest (SPEC.MD 3.19); the concentration is not affected by it.
-    static Result estimate(const Guest &guest, double beerVolumeMl, double beerAlcoholPercent,
-                           const QList<qint64> &recordTimes, double averageMinutes, qint64 nowMs,
-                           AlcoholMetering metering = AlcoholMetering::Continuous,
-                           const QList<StandardEntry> &standardEntries = {});
+    static Result estimate(const Guest &guest, const std::optional<Entry> &primary, const QList<Entry> &otherEntries,
+                           double averageMinutes, qint64 nowMs, AlcoholMetering metering = AlcoholMetering::Continuous);
 
     static Gender fromGuestGender(Guest::Gender gender);
 };

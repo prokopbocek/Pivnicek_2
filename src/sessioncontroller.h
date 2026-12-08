@@ -3,7 +3,7 @@
 
 #pragma once
 
-#include "alcoholcalculator.h"
+#include "alcoholcalculationservice.h"
 #include "check.h"
 #include "entry.h"
 #include "guest.h"
@@ -176,7 +176,7 @@ private:
     // The notifications switch of the settings (on without settings)
     bool notificationsOn() const;
     // The alcohol metering of the settings (continuous without settings)
-    AlcoholCalculator::AlcoholMetering metering() const;
+    AlcoholCalculationService::AlcoholMetering metering() const;
     // The average beer consumption time of the guest of the current session with the current beer records
     double calculateAverage() const;
     // The guest of the current session, if it exists
@@ -204,7 +204,7 @@ private:
     double m_beerTotal = 0;
     QList<int> m_tallyMarks;
     // The entries of the beer check except the primary one, with their records (calculated by updateEntries())
-    QList<AlcoholCalculator::StandardEntry> m_standardEntries;
+    QList<Entry> m_standardEntries;
     double m_alcoholPromile = 0;
     qint64 m_soberAt = -1;
     QTimer *m_alcoholTimer;

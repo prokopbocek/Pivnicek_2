@@ -3,7 +3,7 @@
 
 #include "sessioncontroller.h"
 
-#include "alcoholcalculator.h"
+#include "alcoholcalculationservice.h"
 #include "appsettings.h"
 #include "beerhistorymodel.h"
 #include "beermarks.h"
@@ -274,21 +274,18 @@ void SessionController::refreshAlcohol()
     const QList<qint64> times = m_beerHistory->timesOldestFirst();
     const bool hasRecords = !times.isEmpty()
         || std::any_of(m_standardEntries.cbegin(), m_standardEntries.cend(),
-                       [](const AlcoholCalculator::StandardEntry &entry) { return !entry.recordTimes.isEmpty(); });
+                       [](const Entry &entry) { return !entry.additionTimes.isEmpty(); });
     if (isBeerCheck() && hasRecords) {
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         const Guest guest = currentGuest().value_or(Guest());
-        const double volumeMl = m_primary && m_primary->item.volumeMl ? *m_primary->item.volumeMl : 0.0;
-        const double alcoholPercent = m_primary && m_primary->item.alcohol ? *m_primary->item.alcohol : 0.0;
-        const AlcoholCalculator::Result result = AlcoholCalculator::estimate(guest, volumeMl, alcoholPercent, times,
-                                                                              m_averageBeerMinutes, now, metering(),
-                                                                              m_standardEntries);
+        const AlcoholCalculationService::Result result = AlcoholCalculationService::estimate(
+            guest, m_primary, m_standardEntries, m_averageBeerMinutes, now, metering());
         promile = result.concentration;
         soberAt = now + std::llround(result.hoursToSober * 3600.0 * 1000.0);
     }
     // While a beer is being consumed the value changes continuously, so it is refreshed every second; afterwards it only
     // falls slowly and once a minute is enough. With the immediate metering it never rises gradually.
-    const bool consuming = metering() == AlcoholCalculator::AlcoholMetering::Continuous && isBeerCheck() && !times.isEmpty()
+    const bool consuming = metering() == AlcoholCalculationService::AlcoholMetering::Continuous && isBeerCheck() && !times.isEmpty()
         && QDateTime::currentMSecsSinceEpoch() - times.constLast() < m_averageBeerMinutes * 60.0 * 1000.0;
     const int interval = consuming ? 1000 : 60 * 1000;
     if (m_alcoholTimer->interval() != interval)
@@ -301,17 +298,17 @@ void SessionController::refreshAlcohol()
     emit alcoholChanged();
 }
 
-AlcoholCalculator::AlcoholMetering SessionController::metering() const
+AlcoholCalculationService::AlcoholMetering SessionController::metering() const
 {
     return m_settings && m_settings->alcoholMetering() == AppSettings::immediateValue()
-        ? AlcoholCalculator::AlcoholMetering::Immediate
-        : AlcoholCalculator::AlcoholMetering::Continuous;
+        ? AlcoholCalculationService::AlcoholMetering::Immediate
+        : AlcoholCalculationService::AlcoholMetering::Continuous;
 }
 
 void SessionController::updateEntries()
 {
     double total = 0;
-    QList<AlcoholCalculator::StandardEntry> standardEntries;
+    QList<Entry> standardEntries;
     QList<int> markCategories;
     QList<qint64> markSeeds;
     QList<int> markCounts;
@@ -331,12 +328,7 @@ void SessionController::updateEntries()
                 m_primary = entry;
                 continue;
             }
-            AlcoholCalculator::StandardEntry standard;
-            standard.volumeMl = entry.item.volumeMl.value_or(0);
-            standard.alcoholPercent = entry.item.alcohol.value_or(0.0);
-            standard.count = entry.count;
-            standard.recordTimes = entry.additionTimes;
-            standardEntries.append(standard);
+            standardEntries.append(entry);
         }
     }
     m_beerTotal = total;

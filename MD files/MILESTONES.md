@@ -80,7 +80,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35q3 | Phase 4.2 refactoring: wire configuration models, clean `Database` | [x] done |
 | 35r1 | Phase 4.2 refactoring: runtime repositories | [x] done |
 | 35r2 | Phase 4.2 refactoring: wire runtime models | [x] done |
-| 35s1 | Phase 4.2 refactoring: pure calculation services | [ ] open |
+| 35s1 | Phase 4.2 refactoring: pure calculation services | [x] done |
 | 35s2 | Phase 4.2 refactoring: `BeerCheckRulesService` and cleanup | [ ] open |
 | 35t | Open checks reflect the configuration | [ ] open |
 | 35u1 | EntryDisplay: unified model roles and the component | [ ] open |
