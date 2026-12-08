@@ -3,20 +3,26 @@
 
 #include "checkmodel.h"
 
-#include "database.h"
 #include "repositories.h"
 #include "variantconversion.h"
 
 #include <QDateTime>
 
-CheckModel::CheckModel(Database *database, QObject *parent)
+CheckModel::CheckModel(QObject *parent)
     : QAbstractListModel(parent)
-    , m_database(database)
 {
     // The entries of the check of the current session
-    if (const std::optional<Check> check = m_database->currentCheck())
+    if (const std::shared_ptr<const Check> check = Repositories::instance().currentCheck())
         m_checkId = check->id;
     reload();
+
+    // The model follows the repository: an entry of its check that is added, changed or removed (by the model, the session
+    // controller or the deletion of an item) shows at once
+    RepositoryNotifier *notifier = Repositories::instance().entries().notifier();
+    connect(notifier, &RepositoryNotifier::added, this, &CheckModel::entryAdded);
+    connect(notifier, &RepositoryNotifier::changed, this, &CheckModel::entryChanged);
+    connect(notifier, &RepositoryNotifier::removed, this, &CheckModel::entryRemoved);
+    connect(notifier, &RepositoryNotifier::reset, this, &CheckModel::reload);
 }
 
 int CheckModel::rowCount(const QModelIndex &parent) const
@@ -28,7 +34,7 @@ QVariant CheckModel::data(const QModelIndex &index, int role) const
 {
     if (!index.isValid() || index.row() >= m_entries.size())
         return {};
-    const Entry &entry = m_entries.at(index.row());
+    const Entry &entry = *m_entries.at(index.row());
     switch (role) {
     case IdRole:
         return entry.id;
@@ -81,34 +87,18 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
     if (!item)
         return false;
 
-    // The entry and its first addition record are written together
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
+    // The entry and its first addition record are written together; the row is inserted by the notification of the repository
     Entry entry = Entry::fromItem(*item);
     entry.checkId = m_checkId;
-    if (!m_database->beginTransaction())
-        return false;
-    entry.id = m_database->insertCheckEntry(m_checkId, entry);
-    if (entry.id < 0 || m_database->insertEntryRecord(entry.id, now) < 0) {
-        m_database->rollbackTransaction();
-        return false;
-    }
-    if (!m_database->commitTransaction())
-        return false;
-    entry.additionTimes.append(now);
-
-    const int row = static_cast<int>(m_entries.size());
-    beginInsertRows({}, row, row);
-    m_entries.append(entry);
-    endInsertRows();
-    emit countChanged();
-    return true;
+    entry.additionTimes.append(QDateTime::currentMSecsSinceEpoch());
+    return Repositories::instance().entries().add(entry) >= 0;
 }
 
 bool CheckModel::increment(int row)
 {
     if (row < 0 || row >= m_entries.size())
         return false;
-    return setCounter(row, m_entries.at(row).count + 1);
+    return setCounter(row, m_entries.at(row)->count + 1);
 }
 
 bool CheckModel::decrement(int row)
@@ -116,62 +106,95 @@ bool CheckModel::decrement(int row)
     if (row < 0 || row >= m_entries.size())
         return false;
     // "-" on an entry with counter 0 removes the entry
-    if (m_entries.at(row).count <= 0)
+    if (m_entries.at(row)->count <= 0)
         return remove(row);
-    return setCounter(row, m_entries.at(row).count - 1);
+    return setCounter(row, m_entries.at(row)->count - 1);
 }
 
 bool CheckModel::remove(int row)
 {
-    if (row < 0 || row >= m_entries.size() || !m_database->removeCheckEntry(m_entries.at(row).id))
-        return false;
-
-    beginRemoveRows({}, row, row);
-    m_entries.removeAt(row);
-    endRemoveRows();
-    emit countChanged();
-    return true;
+    return row >= 0 && row < m_entries.size() && Repositories::instance().entries().remove(m_entries.at(row)->id);
 }
 
 void CheckModel::reload()
 {
     beginResetModel();
-    m_entries = m_database->checkEntries(m_checkId);
+    m_entries = Repositories::instance().entries().ofCheck(m_checkId);
     endResetModel();
     emit countChanged();
 }
 
-void CheckModel::forgetMenuItem(qint64 menuItemId)
+int CheckModel::rowOfEntry(qint64 entryId) const
 {
     for (int row = 0; row < m_entries.size(); ++row) {
-        if (m_entries.at(row).itemId == menuItemId) {
-            m_entries[row].itemId = -1;
-            emit dataChanged(index(row), index(row), {MenuItemIdRole});
-        }
+        if (m_entries.at(row)->id == entryId)
+            return row;
     }
+    return -1;
+}
+
+void CheckModel::entryAdded(qint64 entryId)
+{
+    const std::shared_ptr<const Entry> entry = Repositories::instance().entries().get(entryId);
+    if (!entry || entry->checkId != m_checkId || rowOfEntry(entryId) >= 0)
+        return;
+    // A new entry is the last one of its check
+    const int row = static_cast<int>(m_entries.size());
+    beginInsertRows({}, row, row);
+    m_entries.append(entry);
+    endInsertRows();
+    emit countChanged();
+}
+
+void CheckModel::entryChanged(qint64 entryId)
+{
+    const int row = rowOfEntry(entryId);
+    if (row < 0)
+        return;
+    const std::shared_ptr<const Entry> entry = Repositories::instance().entries().get(entryId);
+    if (!entry)
+        return;
+    // Only the roles that differ are announced (a change of the addition times alone shows nowhere)
+    const Entry &before = *m_entries.at(row);
+    QList<int> roles;
+    if (before.itemId != entry->itemId)
+        roles.append(MenuItemIdRole);
+    if (before.item.category != entry->item.category)
+        roles.append(CategoryRole);
+    if (before.item.name != entry->item.name)
+        roles.append(NameRole);
+    if (before.item.price != entry->item.price)
+        roles.append(PriceRole);
+    if (before.item.volumeMl != entry->item.volumeMl)
+        roles.append(VolumeMlRole);
+    if (before.item.alcohol != entry->item.alcohol)
+        roles.append(AlcoholRole);
+    if (before.count != entry->count)
+        roles.append(CountRole);
+    m_entries[row] = entry;
+    if (!roles.isEmpty())
+        emit dataChanged(index(row), index(row), roles);
+}
+
+void CheckModel::entryRemoved(qint64 entryId)
+{
+    const int row = rowOfEntry(entryId);
+    if (row < 0)
+        return;
+    beginRemoveRows({}, row, row);
+    m_entries.removeAt(row);
+    endRemoveRows();
+    emit countChanged();
 }
 
 bool CheckModel::setCounter(int row, int count)
 {
     // Every "+" is recorded and every "-" takes the last record back (SPEC.MD 3.14); the counter and the record are written together
-    const qint64 id = m_entries.at(row).id;
-    const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    if (!m_database->beginTransaction())
-        return false;
-    const bool added = count > m_entries.at(row).count;
-    const bool ok = m_database->setCheckEntryCount(id, count)
-        && (added ? m_database->insertEntryRecord(id, now) >= 0 : m_database->removeLastEntryRecord(id));
-    if (!ok) {
-        m_database->rollbackTransaction();
-        return false;
-    }
-    if (!m_database->commitTransaction())
-        return false;
-    m_entries[row].count = count;
-    if (added)
-        m_entries[row].additionTimes.append(now);
-    else if (!m_entries.at(row).additionTimes.isEmpty())
-        m_entries[row].additionTimes.removeLast();
-    emit dataChanged(index(row), index(row), {CountRole});
-    return true;
+    Entry entry = *m_entries.at(row);
+    if (count > entry.count)
+        entry.additionTimes.append(QDateTime::currentMSecsSinceEpoch());
+    else if (!entry.additionTimes.isEmpty())
+        entry.additionTimes.removeLast();
+    entry.count = count;
+    return Repositories::instance().entries().update(entry);
 }

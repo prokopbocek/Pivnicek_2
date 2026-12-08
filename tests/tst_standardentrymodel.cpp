@@ -53,8 +53,8 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
+        CheckModel model;
+        SessionController controller(&model);
         StandardEntryModel *list = controller.standardEntries();
         QVERIFY(list);
         QCOMPARE(list->rowCount(), 0);
@@ -81,8 +81,8 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
+        CheckModel model;
+        SessionController controller(&model);
         StandardEntryModel *list = controller.standardEntries();
         QVERIFY(controller.startBeerCheck(insertItem(db, ItemCategory::Beer, QStringLiteral("Kozel"))));
         QVERIFY(model.addMenuItem(insertItem(db, ItemCategory::Wine, QStringLiteral("Red wine"))));
@@ -96,13 +96,13 @@ private slots:
         QCOMPARE(model.data(model.index(2, 0), CheckModel::CountRole).toInt(), 2);
         QCOMPARE(counter(*list, 0), 1);
         QCOMPARE(controller.beerCount(), beers); // the primary counter is not touched
-        QCOMPARE(db.checkEntries(check).at(2).count, 2);
-        QCOMPARE(db.entryRecordTimes(db.checkEntries(check).at(2).id).size(), 2); // every "+" is a record (3.14)
+        QCOMPARE(TestHelpers::checkEntries(check).at(2).count, 2);
+        QCOMPARE(TestHelpers::entryRecordTimes(TestHelpers::checkEntries(check).at(2).id).size(), 2); // every "+" is a record (3.14)
 
         QVERIFY(list->decrement(1));
         QVERIFY(list->decrement(1));
         QCOMPARE(counter(*list, 1), 0);
-        QCOMPARE(db.entryRecordTimes(db.checkEntries(check).at(2).id).size(), 0);
+        QCOMPARE(TestHelpers::entryRecordTimes(TestHelpers::checkEntries(check).at(2).id).size(), 0);
 
         // "-" stops at 0: the entry is never removed
         QSignalSpy removed(list, &QAbstractItemModel::rowsRemoved);
@@ -123,8 +123,8 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
+        CheckModel model;
+        SessionController controller(&model);
         StandardEntryModel *list = controller.standardEntries();
         Item wine = Item::forNewItem(ItemCategory::Wine);
         wine.name = QStringLiteral("Red wine");
@@ -147,8 +147,8 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
+        CheckModel model;
+        SessionController controller(&model);
         StandardEntryModel *list = controller.standardEntries();
         const qint64 kozel = insertItem(db, ItemCategory::Beer, QStringLiteral("Kozel"));
         const qint64 wine = insertItem(db, ItemCategory::Wine, QStringLiteral("Red wine"));
@@ -157,7 +157,7 @@ private slots:
         QCOMPARE(names(*list), QStringList{QStringLiteral("Red wine")});
 
         // The wine becomes the primary entry (the check editing dialog): the beer is a standard entry now
-        const QList<Entry> entries = db.checkEntries(controller.checkId());
+        const QList<Entry> entries = TestHelpers::checkEntries(controller.checkId());
         CheckEdit edit;
         edit.primaryEntryId = entries.at(1).id;
         QVERIFY(controller.applyCheckEdit(edit));
@@ -170,8 +170,8 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
+        CheckModel model;
+        SessionController controller(&model);
         StandardEntryModel *list = controller.standardEntries();
         const qint64 kozel = insertItem(db, ItemCategory::Beer, QStringLiteral("Kozel"));
         QVERIFY(controller.startBeerCheck(kozel));

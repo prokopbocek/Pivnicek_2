@@ -22,7 +22,6 @@
 class AppSettings;
 class BeerHistoryModel;
 class CheckModel;
-class Database;
 
 // The changes of the check editing dialog (SPEC.MD 3.14), applied together by SessionController::applyCheckEdit()
 struct CheckEdit
@@ -40,8 +39,8 @@ struct CheckEdit
 };
 
 // The life cycle of the current session on the check screen (SPEC.MD 3.7): New -> Active (a check type is chosen)
-// -> Closed ("New session", which also creates the next New session). Every change is one database transaction and
-// the check model is switched to the check of the new current session.
+// -> Closed ("New session", which also creates the next New session). It reads and writes through the repositories; every
+// change is one transaction and the check model is switched to the check of the new current session.
 class SessionController : public QObject
 {
     Q_OBJECT
@@ -86,7 +85,7 @@ class SessionController : public QObject
 
 public:
     // The model shows the check of the current session (it is switched when the session changes)
-    SessionController(Database *database, CheckModel *checkModel, QObject *parent = nullptr);
+    explicit SessionController(CheckModel *checkModel, QObject *parent = nullptr);
 
     // The alcohol metering of the settings is used by the estimate and the estimate is calculated again when it changes
     // (SPEC.MD 3.17 point 1); the notifications switch decides whether the reminders are scheduled (point 3). The settings
@@ -182,13 +181,18 @@ private:
     double calculateAverage() const;
     // The guest of the current session, if it exists
     std::optional<Guest> currentGuest() const;
-    // Reads the current session and its check from the database and gives the check to the model
+    // Reads the current session and its check from the repositories and gives the check to the model
     void load();
     // Reads the entries, the primary entry and its records of the beer check again after a change of the entries
     void reloadEntries();
+    // The times of the records of the primary entry of the current check, oldest first
+    QList<qint64> primaryTimes() const;
+    // Writes the entry through the repository without the reaction of entriesChanged()
+    bool writeEntry(const Entry &entry);
 
-    Database *m_database;
     CheckModel *m_checkModel;
+    // True while this controller writes entries itself (entriesChanged() then has nothing to do)
+    bool m_writing = false;
     AppSettings *m_settings = nullptr;
     std::optional<Session> m_session;
     std::optional<Check> m_check;

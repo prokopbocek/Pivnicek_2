@@ -174,17 +174,17 @@ private slots:
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(kozel());
-        const qint64 checkId = db.currentCheck()->id;
+        const qint64 checkId = TestHelpers::currentCheck()->id;
         Entry entry = Entry::fromItem(*TestHelpers::item(itemId), 3);
-        const qint64 id = db.insertCheckEntry(checkId, entry);
+        const qint64 id = TestHelpers::insertCheckEntry(checkId, entry);
         QVERIFY(id > 0);
-        QVERIFY(db.insertEntryRecord(id, 3000) > 0);
-        QVERIFY(db.insertEntryRecord(id, 1000) > 0);
+        QVERIFY(TestHelpers::insertEntryRecord(id, 3000) > 0);
+        QVERIFY(TestHelpers::insertEntryRecord(id, 1000) > 0);
         Entry second = Entry::fromItem(*TestHelpers::item(itemId), 1);
-        const qint64 secondId = db.insertCheckEntry(checkId, second);
+        const qint64 secondId = TestHelpers::insertCheckEntry(checkId, second);
         QVERIFY(secondId > 0);
 
-        const QList<Entry> entries = db.checkEntries(checkId);
+        const QList<Entry> entries = TestHelpers::checkEntries(checkId);
         QCOMPARE(entries.size(), 2);
         QCOMPARE(entries.at(0).id, id);
         QCOMPARE(entries.at(0).checkId, checkId);
@@ -226,11 +226,11 @@ private slots:
         QCOMPARE(readGuest.avgEditedAt, std::optional<qint64>(1763400000000));
         QCOMPARE(readGuest.sobrietyThreshold, 0.5);
 
-        Session session = *db.currentSession();
+        Session session = *TestHelpers::currentSession();
         QVERIFY(session.start(CheckType::Beer, QDateTime(QDate(2026, 11, 20), QTime(20, 0))));
         session.address = QStringLiteral("U Fleků");
-        QVERIFY(db.updateSession(session));
-        const Session readSession = *db.session(session.id);
+        QVERIFY(TestHelpers::updateSession(session));
+        const Session readSession = *TestHelpers::session(session.id);
         QCOMPARE(readSession.name, session.name);
         QCOMPARE(readSession.date, QDate(2026, 11, 20));
         QCOMPARE(readSession.address, QStringLiteral("U Fleků"));
@@ -239,14 +239,14 @@ private slots:
         QCOMPARE(readSession.startedAt, session.startedAt);
         QVERIFY(!readSession.closedAt.isValid());
 
-        Check check = *db.currentCheck();
+        Check check = *TestHelpers::currentCheck();
         QCOMPARE(check.sessionId, session.id);
         QCOMPARE(check.guestId, guest.id);
         check.type = CheckType::Beer;
         check.avgBeerMinutes = 33;
         check.avgEditedAt = 1763400000000;
-        QVERIFY(TestHelpers::storeBeerCheck(db, check, kozel(), 2));
-        const Check readCheck = *db.guestCheck(check.id);
+        QVERIFY(TestHelpers::storeBeerCheck(check, kozel(), 2));
+        const Check readCheck = *TestHelpers::guestCheck(check.id);
         QCOMPARE(readCheck.type, CheckType::Beer);
         QCOMPARE(readCheck.avgBeerMinutes, 33.0);
         QCOMPARE(readCheck.avgEditedAt, std::optional<qint64>(1763400000000));

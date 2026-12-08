@@ -6,6 +6,8 @@
 #include "irepository.h"
 #include "session.h"
 
+#include <QList>
+
 class Database;
 
 // The sessions (table session). Loaded eagerly by load(); without a database every write fails. Removing a session deletes its
@@ -16,6 +18,11 @@ class SessionRepository : public IRepository<Session>
 public:
     // Reads all the sessions (replaces the content) and writes through `database` from now on; notifies reset()
     void load(Database &database);
+
+    // The session that is not closed (the highest id when there are several; null when there is none)
+    Pointer current() const;
+    // The closed sessions, newest first (by date, then by id)
+    QList<Pointer> closed() const;
 
 protected:
     qint64 storeInsert(const Session &entity) override;

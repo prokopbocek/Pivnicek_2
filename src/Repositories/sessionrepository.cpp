@@ -6,6 +6,8 @@
 #include "database.h"
 #include "databasemapping.h"
 
+#include <algorithm>
+
 void SessionRepository::load(Database &database)
 {
     m_database = &database;
@@ -17,6 +19,29 @@ void SessionRepository::load(Database &database)
     }
     setContent(sessions);
     emit notifier()->reset();
+}
+
+SessionRepository::Pointer SessionRepository::current() const
+{
+    Pointer found;
+    for (const Pointer &session : *this) {
+        if (session->state != SessionState::Closed)
+            found = session; // in id order: the last one has the highest id
+    }
+    return found;
+}
+
+QList<SessionRepository::Pointer> SessionRepository::closed() const
+{
+    QList<Pointer> sessions;
+    for (const Pointer &session : *this) {
+        if (session->state == SessionState::Closed)
+            sessions.append(session);
+    }
+    std::stable_sort(sessions.begin(), sessions.end(), [](const Pointer &a, const Pointer &b) {
+        return a->date != b->date ? a->date > b->date : a->id > b->id;
+    });
+    return sessions;
 }
 
 qint64 SessionRepository::storeInsert(const Session &entity)

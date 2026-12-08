@@ -3,13 +3,11 @@
 
 #include "primaryitemmodel.h"
 
-#include "database.h"
 #include "menuitemmodel.h"
 #include "repositories.h"
 
-PrimaryItemModel::PrimaryItemModel(Database *database, MenuItemModel *menuItems, QObject *parent)
+PrimaryItemModel::PrimaryItemModel(MenuItemModel *menuItems, QObject *parent)
     : QSortFilterProxyModel(parent)
-    , m_database(database)
 {
     setSourceModel(menuItems);
     // Roles are looked up by number, never by the default (display) role
@@ -73,11 +71,11 @@ qint64 PrimaryItemModel::defaultItemId() const
     const qint64 chosen = repositories.options().current().lastBeerItemId;
     if (chosen >= 0 && offeredCategoryOf(chosen) >= 0)
         return chosen;
-    const std::optional<Check> check = m_database->currentCheck();
+    const std::shared_ptr<const Check> check = repositories.currentCheck();
     const std::shared_ptr<const Guest> guest = check ? repositories.guests().get(check->guestId)
                                                      : repositories.guests().first();
     if (guest) {
-        const std::optional<qint64> last = m_database->lastBeerItemId(guest->id);
+        const std::optional<qint64> last = repositories.lastBeerItemId(guest->id);
         if (last && offeredCategoryOf(*last) >= 0)
             return *last;
     }

@@ -14,7 +14,6 @@
 
 #include <optional>
 
-class Database;
 
 // The closed sessions, newest first (by date, then by creation), each with the data for its summary: the beer and the
 // number of beers of a beer check, the number of entries of a standard check (SPEC.MD 3.9). The name, the date and the
@@ -51,7 +50,7 @@ public:
     };
     Q_ENUM(InvalidField)
 
-    explicit SessionModel(Database *database, QObject *parent = nullptr);
+    explicit SessionModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -83,7 +82,7 @@ public:
     // with a price of 0 or less) counting 0
     Q_INVOKABLE double total(qint64 id) const;
 
-    // Reloads everything from the database. Also called when a session is closed.
+    // Reads the closed sessions from the repositories again (also done when a session is closed or changed)
     void reload();
 
 signals:
@@ -103,11 +102,10 @@ private:
         std::optional<ItemValues> beer; // the primary item of a beer check
     };
 
-    static bool newer(const Row &a, const Row &b);
-
-    // Deletes the sessions at the given rows (ascending, valid) from the database and from the list
+    // Deletes the sessions at the given rows (ascending, valid) in one transaction; the list follows the repository
     bool removeRows(const QList<int> &rows);
+    void sessionChanged(qint64 id);
+    void sessionRemoved(qint64 id);
 
-    Database *m_database;
     QList<Row> m_rows;
 };

@@ -71,20 +71,18 @@ int main(int argc, char *argv[])
     if (database.isOpen() && !MenuSeeder::seed(localization.language()))
         qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
     MenuItemModel menuItems;
-    PrimaryItemModel primaryItems(&database, &menuItems);
-    CheckModel check(&database);
-    SessionController session(&database, &check);
+    PrimaryItemModel primaryItems(&menuItems);
+    CheckModel check;
+    SessionController session(&check);
     session.setSettings(&settings);
-    CheckEditor checkEditor(&database, &session);
-    GuestEditor guestEditor(&database);
-    SessionModel sessions(&database);
+    CheckEditor checkEditor(&session);
+    GuestEditor guestEditor;
+    SessionModel sessions;
     LocationModel locations;
-    QObject::connect(&session, &SessionController::sessionClosed, &sessions, &SessionModel::reload);
     QObject::connect(&guestEditor, &GuestEditor::guestChanged, &session, &SessionController::refreshAverage);
     // The text of the reminders is part of the alarms
     QObject::connect(&localization, &Localization::languageApplied, &session, &SessionController::rescheduleReminders);
     QObject::connect(&localization, &Localization::languageApplied, session.beerHistory(), &BeerHistoryModel::refreshTexts);
-    QObject::connect(&menuItems, &MenuItemModel::itemRemoved, &check, &CheckModel::forgetMenuItem);
     qInfo("Database %s: %d configured item(s), %d row(s) on the check", qPrintable(database.path()),
           menuItems.rowCount(), check.rowCount());
 

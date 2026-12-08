@@ -11,7 +11,6 @@
 #include <QStringList>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Database;
 class SessionController;
 
 // The draft of the check editing dialog (SPEC.MD 3.14): a copy of the entries of the current beer check, of its primary entry and
@@ -44,7 +43,7 @@ public:
     };
     Q_ENUM(Role)
 
-    CheckEditor(Database *database, SessionController *controller, QObject *parent = nullptr);
+    explicit CheckEditor(SessionController *controller, QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -87,7 +86,6 @@ private:
     // Whether the draft contains the item
     bool containsItem(qint64 menuItemId) const;
 
-    Database *m_database;
     SessionController *m_controller;
     // The draft: entries of the check (id >= 0) and the added ones (id -1), in the order of the check
     QList<Entry> m_entries;

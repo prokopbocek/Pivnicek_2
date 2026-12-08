@@ -14,8 +14,7 @@
 
 // The repositories of the runtime data (milestone 35r1, Q54 and Q56) on a temporary database file: the sessions, the checks and
 // the entries with their addition times, the rules of the beer check, the notifications and the transactions over several
-// repositories. The models and the controllers do not use them yet, so a database written through Database is the "database
-// written by the previous build".
+// repositories. A database written through the repositories is the "database written by the previous build".
 
 namespace {
 
@@ -47,8 +46,8 @@ private slots:
         m_repos = std::make_unique<Repositories>();
         m_repos->load(*m_db);
         m_scope = std::make_unique<Repositories::ScopedInstance>(*m_repos); // for TestHelpers
-        m_session = *m_db->currentSession();
-        m_check = *m_db->guestCheckOf(m_session.id, m_session.guestId);
+        m_session = *TestHelpers::currentSession();
+        m_check = *TestHelpers::guestCheckOf(m_session.id, m_session.guestId);
     }
     void cleanup()
     {
@@ -80,18 +79,18 @@ private slots:
         check.type = CheckType::Beer;
         check.avgBeerMinutes = 41;
         check.avgEditedAt = 777;
-        QVERIFY(TestHelpers::storeBeerCheck(*m_db, check, *TestHelpers::item(kozel), 3));
-        const qint64 secondId = m_db->insertCheckEntry(check.id, Entry::fromItem(*TestHelpers::item(wine), 2));
+        QVERIFY(TestHelpers::storeBeerCheck(check, *TestHelpers::item(kozel), 3));
+        const qint64 secondId = TestHelpers::insertCheckEntry(check.id, Entry::fromItem(*TestHelpers::item(wine), 2));
         QVERIFY(secondId > 0);
-        QVERIFY(m_db->insertEntryRecord(check.primaryEntryId, 1000) > 0);
-        QVERIFY(m_db->insertEntryRecord(check.primaryEntryId, 2000) > 0);
-        QVERIFY(m_db->insertEntryRecord(secondId, 3000) > 0);
+        QVERIFY(TestHelpers::insertEntryRecord(check.primaryEntryId, 1000) > 0);
+        QVERIFY(TestHelpers::insertEntryRecord(check.primaryEntryId, 2000) > 0);
+        QVERIFY(TestHelpers::insertEntryRecord(secondId, 3000) > 0);
         Session session = m_session;
         QVERIFY(session.start(CheckType::Beer, QDateTime(QDate(2026, 5, 1), QTime(18, 0))));
         QVERIFY(session.close(QDateTime(QDate(2026, 5, 1), QTime(23, 0))));
         session.name = QStringLiteral("Hospoda");
         session.address = QStringLiteral("U Kozla");
-        QVERIFY(m_db->updateSession(session));
+        QVERIFY(TestHelpers::updateSession(session));
 
         Database reopened(m_path);
         QVERIFY(reopened.open());
@@ -144,21 +143,21 @@ private slots:
         QVERIFY(id > m_session.id);
         QCOMPARE(sessions.get(id)->id, id);
         QCOMPARE(sessions.count(), 2);
-        QCOMPARE(m_db->session(id)->name, QStringLiteral("Pátek"));
-        QCOMPARE(m_db->session(id)->startedAt, session.startedAt);
+        QCOMPARE(TestHelpers::session(id)->name, QStringLiteral("Pátek"));
+        QCOMPARE(TestHelpers::session(id)->startedAt, session.startedAt);
 
         Session copy = *sessions.get(id);
         QVERIFY(copy.close(QDateTime(QDate(2026, 6, 5), QTime(23, 45))));
         copy.address = QStringLiteral("Zahrádka");
         QVERIFY(sessions.update(copy));
         QCOMPARE(sessions.get(id)->state, SessionState::Closed);
-        QCOMPARE(m_db->session(id)->state, SessionState::Closed);
-        QCOMPARE(m_db->session(id)->address, QStringLiteral("Zahrádka"));
-        QCOMPARE(m_db->session(id)->closedAt, copy.closedAt);
+        QCOMPARE(TestHelpers::session(id)->state, SessionState::Closed);
+        QCOMPARE(TestHelpers::session(id)->address, QStringLiteral("Zahrádka"));
+        QCOMPARE(TestHelpers::session(id)->closedAt, copy.closedAt);
 
         QVERIFY(sessions.remove(id));
         QVERIFY(!sessions.get(id));
-        QVERIFY(!m_db->session(id));
+        QVERIFY(!TestHelpers::session(id));
         QCOMPARE(sessions.count(), 1);
     }
 
@@ -272,9 +271,9 @@ private slots:
         const qint64 id = checks.add(check);
         QVERIFY(id > m_check.id);
         QCOMPARE(checks.get(id)->primaryEntryId, qint64(-1));
-        QCOMPARE(m_db->guestCheck(id)->type, CheckType::Standard);
-        QCOMPARE(m_db->guestCheck(id)->avgBeerMinutes, 35.0);
-        QCOMPARE(m_db->guestCheck(id)->avgEditedAt, std::optional<qint64>(4242));
+        QCOMPARE(TestHelpers::guestCheck(id)->type, CheckType::Standard);
+        QCOMPARE(TestHelpers::guestCheck(id)->avgBeerMinutes, 35.0);
+        QCOMPARE(TestHelpers::guestCheck(id)->avgEditedAt, std::optional<qint64>(4242));
 
         Check copy = *checks.get(id);
         copy.type = CheckType::Beer;
@@ -282,13 +281,13 @@ private slots:
         copy.avgEditedAt = std::nullopt;
         QVERIFY(checks.update(copy));
         QCOMPARE(checks.get(id)->type, CheckType::Beer);
-        QCOMPARE(m_db->guestCheck(id)->type, CheckType::Beer);
-        QCOMPARE(m_db->guestCheck(id)->avgBeerMinutes, 50.0);
-        QVERIFY(!m_db->guestCheck(id)->avgEditedAt);
+        QCOMPARE(TestHelpers::guestCheck(id)->type, CheckType::Beer);
+        QCOMPARE(TestHelpers::guestCheck(id)->avgBeerMinutes, 50.0);
+        QVERIFY(!TestHelpers::guestCheck(id)->avgEditedAt);
 
         QVERIFY(checks.remove(id));
         QVERIFY(!checks.get(id));
-        QVERIFY(!m_db->guestCheck(id));
+        QVERIFY(!TestHelpers::guestCheck(id));
     }
 
     void aNewCheckHasNoPrimaryEntryWhateverTheCallerPassed()
@@ -326,7 +325,7 @@ private slots:
         copy.primaryEntryId = second;
         QVERIFY(m_repos->checks().update(copy));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, second);
-        QCOMPARE(m_db->guestCheck(checkId)->primaryEntryId, second);
+        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, second);
         QCOMPARE(changed.count(), 1);
     }
 
@@ -399,8 +398,8 @@ private slots:
         QCOMPARE(entries.get(id)->checkId, checkId);
         QCOMPARE(entries.get(id)->count, 2);
         QCOMPARE(entries.get(id)->item.name, QStringLiteral("Utopenec"));
-        QCOMPARE(m_db->checkEntries(checkId).size(), 1);
-        QCOMPARE(m_db->checkEntries(checkId).at(0).count, 2);
+        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
+        QCOMPARE(TestHelpers::checkEntries(checkId).at(0).count, 2);
 
         Entry copy = *entries.get(id);
         copy.count = 5;
@@ -408,13 +407,13 @@ private slots:
         copy.item.price = 99.0;
         QVERIFY(entries.update(copy));
         QCOMPARE(entries.get(id)->count, 5);
-        QCOMPARE(m_db->checkEntries(checkId).at(0).count, 5);
-        QCOMPARE(m_db->checkEntries(checkId).at(0).item.name, QStringLiteral("Utopenec velký"));
-        QCOMPARE(m_db->checkEntries(checkId).at(0).item.price, std::optional<double>(99.0));
+        QCOMPARE(TestHelpers::checkEntries(checkId).at(0).count, 5);
+        QCOMPARE(TestHelpers::checkEntries(checkId).at(0).item.name, QStringLiteral("Utopenec velký"));
+        QCOMPARE(TestHelpers::checkEntries(checkId).at(0).item.price, std::optional<double>(99.0));
 
         QVERIFY(entries.remove(id));
         QVERIFY(!entries.get(id));
-        QVERIFY(m_db->checkEntries(checkId).isEmpty());
+        QVERIFY(TestHelpers::checkEntries(checkId).isEmpty());
     }
 
     void theRowsOfACheckKeepTheirOrder()
@@ -433,7 +432,7 @@ private slots:
         QCOMPARE(ids, (QList<qint64>{a, c, d}));
         QVERIFY(m_repos->entries().get(c)->position < m_repos->entries().get(d)->position);
         // The positions of the memory are those of the database
-        const QList<Entry> rows = m_db->checkEntries(checkId);
+        const QList<Entry> rows = TestHelpers::checkEntries(checkId);
         QCOMPARE(rows.size(), 3);
         for (const Entry &row : rows)
             QCOMPARE(m_repos->entries().get(row.id)->position, row.position);
@@ -461,8 +460,8 @@ private slots:
         const qint64 id = m_repos->entries().add(entry);
         QVERIFY(id > 0);
         QCOMPARE(m_repos->entries().get(id)->additionTimes, (QList<qint64>{100, 200, 300}));
-        QCOMPARE(m_db->entryRecordTimes(id), (QList<qint64>{100, 200, 300}));
-        QCOMPARE(m_db->checkEntries(checkId).at(0).additionTimes, (QList<qint64>{100, 200, 300}));
+        QCOMPARE(TestHelpers::entryRecordTimes(id), (QList<qint64>{100, 200, 300}));
+        QCOMPARE(TestHelpers::checkEntries(checkId).at(0).additionTimes, (QList<qint64>{100, 200, 300}));
     }
 
     void aNewTailIsInsertedAndARemovedTailDeleted()
@@ -477,20 +476,20 @@ private slots:
         copy.additionTimes = {100, 200, 300}; // two "+"
         copy.count = 3;
         QVERIFY(m_repos->entries().update(copy));
-        QCOMPARE(m_db->entryRecordTimes(id), (QList<qint64>{100, 200, 300}));
+        QCOMPARE(TestHelpers::entryRecordTimes(id), (QList<qint64>{100, 200, 300}));
         QCOMPARE(m_repos->entries().get(id)->additionTimes, (QList<qint64>{100, 200, 300}));
 
         copy = *m_repos->entries().get(id);
         copy.additionTimes = {100, 200}; // one "-"
         copy.count = 2;
         QVERIFY(m_repos->entries().update(copy));
-        QCOMPARE(m_db->entryRecordTimes(id), (QList<qint64>{100, 200}));
+        QCOMPARE(TestHelpers::entryRecordTimes(id), (QList<qint64>{100, 200}));
 
         copy = *m_repos->entries().get(id);
         copy.additionTimes = {}; // all of them removed
         copy.count = 0;
         QVERIFY(m_repos->entries().update(copy));
-        QVERIFY(m_db->entryRecordTimes(id).isEmpty());
+        QVERIFY(TestHelpers::entryRecordTimes(id).isEmpty());
         QVERIFY(m_repos->entries().get(id)->additionTimes.isEmpty());
 
         // The same through a stored copy of the database
@@ -505,7 +504,7 @@ private slots:
         entry.additionTimes = {1, 2};
         const qint64 id = m_repos->entries().add(entry);
         QVERIFY(m_repos->entries().remove(id));
-        QVERIFY(m_db->entryRecordTimes(id).isEmpty());
+        QVERIFY(TestHelpers::entryRecordTimes(id).isEmpty());
     }
 
     void anEntryWithoutAdditionTimesKeepsAnEmptyList()
@@ -531,7 +530,7 @@ private slots:
         expectWarning();
         QCOMPARE(entries.add(food), qint64(-1));
         QCOMPARE(entries.ofCheck(checkId).size(), 3);
-        QCOMPARE(m_db->checkEntries(checkId).size(), 3);
+        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 3);
         QCOMPARE(added.count(), 0);
     }
 
@@ -545,7 +544,7 @@ private slots:
         expectWarning();
         QCOMPARE(m_repos->entries().add(entry), qint64(-1));
         QCOMPARE(m_repos->entries().ofCheck(checkId).size(), 1);
-        QCOMPARE(m_db->checkEntries(checkId).size(), 1);
+        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
 
         // A standard check takes the same item again
         const qint64 standard = standardCheck();
@@ -572,7 +571,7 @@ private slots:
 
         const qint64 first = addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("A")));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(m_db->guestCheck(checkId)->primaryEntryId, first);
+        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, first);
         QCOMPARE(changed.count(), 1);
 
         const qint64 second = addBeerEntry(checkId, itemOf(ItemCategory::Wine, QStringLiteral("B")));
@@ -601,7 +600,7 @@ private slots:
         QSignalSpy checkChanged(m_repos->checks().notifier(), &RepositoryNotifier::changed);
         QVERIFY(m_repos->entries().remove(third));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(m_db->guestCheck(checkId)->primaryEntryId, first);
+        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, first);
         QCOMPARE(checkChanged.count(), 1);
 
         // Removing an entry that is not the primary one leaves the primary entry alone
@@ -625,7 +624,7 @@ private slots:
         QVERIFY(m_repos->entries().get(only));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, only);
         QCOMPARE(removed.count(), 0);
-        QCOMPARE(m_db->checkEntries(checkId).size(), 1);
+        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
     }
 
     void aStandardCheckLetsTheLastEntryGo()
@@ -653,7 +652,7 @@ private slots:
         expectWarning();
         QVERIFY(!m_repos->entries().update(copy));
         QCOMPARE(m_repos->entries().get(second)->itemId, pilsner);
-        QCOMPARE(m_db->checkEntries(checkId).at(1).itemId, pilsner);
+        QCOMPARE(TestHelpers::checkEntries(checkId).at(1).itemId, pilsner);
 
         // The reference to the item can be cut, then the same item can be added again (the check editing dialog)
         Entry forgotten = *m_repos->entries().get(first);
@@ -771,7 +770,7 @@ private slots:
         copy.count = -5;
         expectWarning();
         QVERIFY(!m_repos->entries().update(copy));
-        QCOMPARE(m_db->entryRecordTimes(id), (QList<qint64>{10}));
+        QCOMPARE(TestHelpers::entryRecordTimes(id), (QList<qint64>{10}));
         QCOMPARE(m_repos->entries().get(id)->additionTimes, (QList<qint64>{10}));
     }
 
@@ -863,7 +862,7 @@ private slots:
         }
         QVERIFY(m_repos->entries().ofCheck(checkId).isEmpty());
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, qint64(-1));
-        QVERIFY(m_db->checkEntries(checkId).isEmpty());
+        QVERIFY(TestHelpers::checkEntries(checkId).isEmpty());
     }
 
     void aFailedEntryWriteOutsideATransactionLeavesNoTrace()
@@ -876,7 +875,166 @@ private slots:
         expectWarning();
         QCOMPARE(m_repos->entries().add(entry), qint64(-1));
         QVERIFY(!m_db->inTransaction());
-        QVERIFY(m_db->checkEntries(checkId).isEmpty());
+        QVERIFY(TestHelpers::checkEntries(checkId).isEmpty());
+    }
+
+    // ---- the current session, the closed sessions and the first session of a database (milestone 35r2) ----
+
+    void openingTheDatabaseCreatesNoSessionTheRepositoriesDo()
+    {
+        Database fresh(Database::memoryPath());
+        QVERIFY(fresh.open());
+        const auto rows = [&fresh](const QString &table) {
+            QSqlQuery query = fresh.prepare(QStringLiteral("SELECT COUNT(*) FROM %1").arg(table));
+            return fresh.run(query) && query.next() ? query.value(0).toInt() : -1;
+        };
+        QCOMPARE(rows(QStringLiteral("session")), 0);
+        QCOMPARE(rows(QStringLiteral("guest_check")), 0);
+        QCOMPARE(rows(QStringLiteral("guest")), 0);
+
+        Repositories repositories;
+        repositories.load(fresh);
+        QCOMPARE(rows(QStringLiteral("session")), 1);
+        QCOMPARE(rows(QStringLiteral("guest_check")), 1);
+        QCOMPARE(rows(QStringLiteral("guest")), 1);
+        const auto session = repositories.currentSession();
+        QVERIFY(session);
+        QCOMPARE(session->state, SessionState::New);
+        QCOMPARE(session->guestId, repositories.guests().first()->id);
+        const auto check = repositories.currentCheck();
+        QVERIFY(check);
+        QCOMPARE(check->sessionId, session->id);
+        QCOMPARE(check->guestId, session->guestId);
+        QCOMPARE(check->type, CheckType::Unknown);
+        QCOMPARE(repositories.guests().first()->name, repositories.defaultGuestName());
+    }
+
+    void anExistingSessionAndGuestAreKeptByLoading()
+    {
+        Repositories again;
+        again.load(*m_db);
+        QCOMPARE(again.sessions().count(), 1);
+        QCOMPARE(again.checks().count(), 1);
+        QCOMPARE(again.guests().count(), 1);
+        QCOMPARE(again.currentSession()->id, m_session.id);
+    }
+
+    void aClosedSessionIsFollowedByANewOne()
+    {
+        Session session = m_session;
+        QVERIFY(session.start(CheckType::Standard, QDateTime(QDate(2026, 5, 1), QTime(18, 0))));
+        QVERIFY(session.close(QDateTime(QDate(2026, 5, 1), QTime(23, 0))));
+        QVERIFY(m_repos->sessions().update(session));
+        QVERIFY(!m_repos->currentSession());
+        QVERIFY(!m_repos->currentCheck());
+
+        QSignalSpy added(m_repos->sessions().notifier(), &RepositoryNotifier::added);
+        QVERIFY(m_repos->ensureCurrentSession());
+        QCOMPARE(added.count(), 1);
+        QCOMPARE(m_repos->sessions().count(), 2);
+        QCOMPARE(m_repos->guests().count(), 1); // the guest is kept
+        const auto current = m_repos->currentSession();
+        QVERIFY(current);
+        QVERIFY(current->id != m_session.id);
+        QCOMPARE(current->state, SessionState::New);
+        QCOMPARE(current->guestId, m_session.guestId);
+        QCOMPARE(m_repos->currentCheck()->sessionId, current->id);
+        QCOMPARE(m_repos->currentCheck()->type, CheckType::Unknown);
+
+        // With an open session there is nothing to do
+        QVERIFY(m_repos->ensureCurrentSession());
+        QCOMPARE(added.count(), 1);
+        QCOMPARE(m_repos->sessions().count(), 2);
+    }
+
+    void ensuringTheCurrentSessionJoinsTheTransactionOfTheCaller()
+    {
+        Session session = m_session;
+        QVERIFY(session.start(CheckType::Standard, QDateTime(QDate(2026, 5, 1), QTime(18, 0))));
+        QVERIFY(session.close(QDateTime(QDate(2026, 5, 1), QTime(23, 0))));
+        {
+            Repositories::Transaction transaction = m_repos->transaction();
+            QVERIFY(m_repos->sessions().update(session));
+            QVERIFY(m_repos->ensureCurrentSession());
+            QVERIFY(m_db->inTransaction()); // it did not commit on its own
+            QCOMPARE(m_repos->sessions().count(), 2);
+        }
+        // Rolled back: the closed session and the next one are gone
+        QCOMPARE(m_repos->sessions().count(), 1);
+        QCOMPARE(m_repos->currentSession()->id, m_session.id);
+        QCOMPARE(m_repos->currentSession()->state, SessionState::New);
+        QCOMPARE(stored()->sessions().count(), 1);
+
+        {
+            Repositories::Transaction transaction = m_repos->transaction();
+            QVERIFY(m_repos->sessions().update(session));
+            QVERIFY(m_repos->ensureCurrentSession());
+            QVERIFY(transaction.commit());
+        }
+        QCOMPARE(stored()->sessions().count(), 2);
+        QCOMPARE(stored()->currentSession()->state, SessionState::New);
+    }
+
+    void theClosedSessionsAreNewestFirst()
+    {
+        const auto closedSession = [this](const QDate &date, const QString &name) {
+            Session session;
+            session.guestId = m_session.guestId;
+            session.name = name;
+            session.date = date;
+            session.state = SessionState::Closed;
+            return m_repos->sessions().add(session);
+        };
+        const qint64 older = closedSession(QDate(2026, 5, 1), QStringLiteral("older"));
+        const qint64 firstOfDay = closedSession(QDate(2026, 5, 3), QStringLiteral("first"));
+        const qint64 secondOfDay = closedSession(QDate(2026, 5, 3), QStringLiteral("second"));
+        QVERIFY(older > 0 && firstOfDay > 0 && secondOfDay > 0);
+
+        QList<qint64> ids;
+        for (const auto &session : m_repos->sessions().closed())
+            ids << session->id;
+        // By date, then by id, both descending; the open session is not listed
+        QCOMPARE(ids, (QList<qint64>{secondOfDay, firstOfDay, older}));
+        QCOMPARE(m_repos->currentSession()->id, m_session.id);
+    }
+
+    void theCheckOfAGuestInASessionIsFound()
+    {
+        const qint64 other = addSession();
+        const qint64 otherCheck = addCheck(other, CheckType::Standard);
+        QCOMPARE(m_repos->checks().of(m_session.id, m_session.guestId)->id, m_check.id);
+        QCOMPARE(m_repos->checks().of(other, m_session.guestId)->id, otherCheck);
+        QVERIFY(!m_repos->checks().of(other, m_session.guestId + 1));
+        QVERIFY(!m_repos->checks().of(other + 1, m_session.guestId));
+    }
+
+    void theLastBeerItemIsThatOfTheLastBeerCheckOfTheGuest()
+    {
+        const qint64 guestId = m_session.guestId;
+        QVERIFY(!m_repos->lastBeerItemId(guestId)); // the check of the new session has no primary entry
+        const qint64 kozel = TestHelpers::addItem(itemOf(ItemCategory::Beer, QStringLiteral("Kozel")));
+        const qint64 wine = TestHelpers::addItem(itemOf(ItemCategory::Wine, QStringLiteral("Veltlin")));
+
+        // A standard check is not a beer check
+        const qint64 standard = addCheck(addSession(), CheckType::Standard);
+        QVERIFY(standard > 0);
+        QVERIFY(!m_repos->lastBeerItemId(guestId));
+
+        Check first = m_check;
+        first.type = CheckType::Beer;
+        QVERIFY(TestHelpers::storeBeerCheck(first, *TestHelpers::item(kozel), 1));
+        QCOMPARE(m_repos->lastBeerItemId(guestId), std::optional<qint64>(kozel));
+        QVERIFY(!m_repos->lastBeerItemId(guestId + 1)); // another guest
+
+        // The check with the highest id wins
+        const qint64 secondCheck = addCheck(addSession(), CheckType::Beer);
+        Check second = *TestHelpers::guestCheck(secondCheck);
+        QVERIFY(TestHelpers::storeBeerCheck(second, *TestHelpers::item(wine), 1));
+        QCOMPARE(m_repos->lastBeerItemId(guestId), std::optional<qint64>(wine));
+
+        // The reference is cleared when the item is deleted: there is no item to offer (not the one before)
+        QVERIFY(TestHelpers::removeItem(wine));
+        QVERIFY(!m_repos->lastBeerItemId(guestId));
     }
 
 private:

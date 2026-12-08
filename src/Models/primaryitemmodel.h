@@ -10,7 +10,6 @@
 
 #include <QString>
 
-class Database;
 class MenuItemModel;
 
 // The items a beer check offers as its primary item (SPEC.MD 3.8 rule 1): the beers, drinks and wines of the menu. The list
@@ -29,7 +28,7 @@ class PrimaryItemModel : public QSortFilterProxyModel
     Q_PROPERTY(int offeredCount READ offeredCount NOTIFY offeredCountChanged FINAL)
 
 public:
-    PrimaryItemModel(Database *database, MenuItemModel *menuItems, QObject *parent = nullptr);
+    explicit PrimaryItemModel(MenuItemModel *menuItems, QObject *parent = nullptr);
 
     // Whether a beer check can have an item of the category (beer, drink, wine; not food)
     Q_INVOKABLE static bool offersCategory(int category);
@@ -60,6 +59,5 @@ private:
     // The category of the offered item with the given id, -1 when the menu has no such item or it is not offered
     int offeredCategoryOf(qint64 itemId) const;
 
-    Database *m_database;
     int m_category = ItemCategory::Beer;
 };

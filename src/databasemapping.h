@@ -19,8 +19,8 @@
 class QSqlQuery;
 
 // The mapping between the entities and the tables of the database (MD files/DATABASE.md): the column lists, the statements
-// of an entity as a whole, reading an entity from a query and binding an entity to a prepared statement. Database uses it
-// and keeps no column names of the entities itself. A select lists the columns in the order readX() reads them; an insert
+// of an entity as a whole, reading an entity from a query and binding an entity to a prepared statement. The repositories
+// use it and Database keeps no column names of the entities. A select lists the columns in the order readX() reads them; an insert
 // or an update takes the values in the order bindX() binds them (an update takes the id of the entity after them).
 namespace DatabaseMapping {
 

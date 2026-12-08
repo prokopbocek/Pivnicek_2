@@ -252,18 +252,18 @@ private slots:
         LocationModel model;
         const qint64 id = model.add(QStringLiteral("U Fleků"));
 
-        Session session = *db.currentSession();
+        Session session = *TestHelpers::currentSession();
         QVERIFY(session.start(CheckType::Standard, QDateTime(QDate(2026, 11, 15), QTime(20, 0))));
         session.address = QStringLiteral("U Fleků");
         QVERIFY(session.close(QDateTime(QDate(2026, 11, 15), QTime(23, 0))));
-        QVERIFY(db.updateSession(session));
+        QVERIFY(TestHelpers::updateSession(session));
 
         QVERIFY(model.rename(id, QStringLiteral("U Fleků (Praha)")));
-        QCOMPARE(db.session(session.id)->address, QStringLiteral("U Fleků"));
+        QCOMPARE(TestHelpers::session(session.id)->address, QStringLiteral("U Fleků"));
         QVERIFY(model.remove(id));
-        QCOMPARE(db.session(session.id)->address, QStringLiteral("U Fleků"));
+        QCOMPARE(TestHelpers::session(session.id)->address, QStringLiteral("U Fleků"));
 
-        SessionModel sessions(&db);
+        SessionModel sessions;
         QCOMPARE(sessions.data(sessions.index(0), SessionModel::LocationRole).toString(), QStringLiteral("U Fleků"));
     }
 

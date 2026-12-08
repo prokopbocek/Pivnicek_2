@@ -15,11 +15,12 @@
 #include <QString>
 
 #include <memory>
+#include <optional>
 
 class Database;
 
 // The transaction of the storage the repositories write to. The production implementation delegates to Database (installed
-// by a later milestone); the tests of the repositories use a fake.
+// by load()); the tests of the repositories use a fake.
 class RepositoryTransactionHook
 {
 public:
@@ -90,7 +91,8 @@ public:
     // The hook is not owned; without one a transaction cannot begin
     void setTransactionHook(RepositoryTransactionHook *hook) { m_hook = hook; }
     // Connects the repositories to the database (not owned, it must outlive them), loads all of them and makes
-    // transaction() work on the transactions of the database. Replaces a hook that was set before.
+    // transaction() work on the transactions of the database. Replaces a hook that was set before. Creates the guest and the
+    // session of a new database (ensureCurrentSession()).
     void load(Database &database);
 
     ItemRepository &items() { return m_items; }
@@ -104,6 +106,17 @@ public:
 
     // The default name of a guest in the language of the application (the stored language option, else the system language)
     QString defaultGuestName() const;
+
+    // The session that is not closed and its check (the check of the guest of the session); null when there is none. There is
+    // exactly one open session after load().
+    std::shared_ptr<const Session> currentSession() const { return m_sessions.current(); }
+    std::shared_ptr<const Check> currentCheck() const;
+    // The id of the configured item of the primary entry of the last beer check of the guest (the one with the highest id that
+    // has a primary entry), or nothing when the guest never had one or that item was deleted
+    std::optional<qint64> lastBeerItemId(qint64 guestId) const;
+    // Creates the guest (if there is none) and a session in the New state with one check of type Unknown when no session is
+    // open. Joins the transaction that is active, otherwise it makes its own. False when a write failed.
+    bool ensureCurrentSession();
 
     // Begins a transaction; the result is inactive when one is already active, there is no hook or the begin failed
     Transaction transaction();

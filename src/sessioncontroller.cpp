@@ -10,21 +10,20 @@
 #include "primaryitemmodel.h"
 #include "beerrecord.h"
 #include "checkmodel.h"
-#include "database.h"
 #include "repositories.h"
 #include "notifier.h"
 #include "reminderschedule.h"
 #include "standardentrymodel.h"
 
 #include <QDateTime>
+#include <QScopedValueRollback>
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
 
-SessionController::SessionController(Database *database, CheckModel *checkModel, QObject *parent)
+SessionController::SessionController(CheckModel *checkModel, QObject *parent)
     : QObject(parent)
-    , m_database(database)
     , m_checkModel(checkModel)
     , m_beerHistory(new BeerHistoryModel(this))
     , m_standardEntryModel(new StandardEntryModel(checkModel, this))
@@ -82,8 +81,8 @@ bool SessionController::renameSession(const QString &name)
 
     Session session = *m_session;
     session.name = trimmed;
-    if (!m_database->updateSession(session)) {
-        qWarning("Cannot rename the session: %s", qPrintable(m_database->lastError()));
+    if (!Repositories::instance().sessions().update(session)) {
+        qWarning("Cannot rename the session");
         return false;
     }
     m_session = session;
@@ -98,18 +97,13 @@ bool SessionController::addBeer()
 
     // The record and the counter are written together
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
-    BeerRecord record;
-    record.checkId = m_check->id;
-    record.addedAt = now;
-    if (!m_database->beginTransaction())
-        return false;
-    if (m_database->insertBeerRecord(record) < 0 || !m_database->setBeerCount(m_check->id, m_primary->count + 1)) {
-        m_database->rollbackTransaction();
-        qWarning("Cannot store the beer: %s", qPrintable(m_database->lastError()));
+    Entry primary = *m_primary;
+    ++primary.count;
+    primary.additionTimes.append(now);
+    if (!writeEntry(primary)) {
+        qWarning("Cannot store the beer");
         return false;
     }
-    if (!m_database->commitTransaction())
-        return false;
 
     m_beerHistory->addNewest(now);
     updateEntries();
@@ -130,40 +124,61 @@ bool SessionController::applyCheckEdit(const CheckEdit &edit)
     if (!isBeerCheck())
         return false;
 
+    Repositories &repositories = Repositories::instance();
     const qint64 now = QDateTime::currentMSecsSinceEpoch();
     const bool hadRecords = m_beerHistory->count() > 0;
-    if (!m_database->beginTransaction())
+    Repositories::Transaction transaction = repositories.transaction();
+    if (!transaction.isActive())
         return false;
+    QScopedValueRollback<bool> writing(m_writing, true); // reloadEntries() reads the result
     const bool ok = [&] {
         // An entry that is removed no longer stands in the way of adding the same item again
         for (const qint64 id : edit.removedEntryIds) {
-            if (!m_database->forgetEntryItem(id))
+            const std::shared_ptr<const Entry> removed = repositories.entries().get(id);
+            if (!removed)
+                return false;
+            Entry forgotten = *removed;
+            forgotten.itemId = -1;
+            if (!repositories.entries().update(forgotten))
                 return false;
         }
         qint64 primary = edit.primaryEntryId;
         for (int i = 0; i < edit.addedItems.size(); ++i) {
             Entry entry = Entry::fromItem(edit.addedItems.at(i));
-            const qint64 id = m_database->insertCheckEntry(m_check->id, entry);
-            if (id < 0 || m_database->insertEntryRecord(id, now) < 0)
+            entry.checkId = m_check->id;
+            entry.additionTimes.append(now);
+            const qint64 id = repositories.entries().add(entry);
+            if (id < 0)
                 return false;
             if (i == edit.primaryAddedIndex)
                 primary = id;
         }
         // The primary entry is chosen before the removal, so that the removal of the old one does not choose for us
-        if (primary < 0 || (primary != m_check->primaryEntryId && !m_database->setPrimaryEntry(m_check->id, primary)))
+        const std::shared_ptr<const Check> check = repositories.checks().get(m_check->id);
+        if (primary < 0 || !check)
             return false;
-        for (const qint64 id : edit.removedEntryIds) {
-            if (!m_database->removeCheckEntry(id))
+        if (primary != check->primaryEntryId) {
+            Check changed = *check;
+            changed.primaryEntryId = primary;
+            if (!repositories.checks().update(changed))
                 return false;
         }
-        return !edit.averageMinutes || m_database->setCheckAverage(m_check->id, *edit.averageMinutes, now);
+        for (const qint64 id : edit.removedEntryIds) {
+            if (!repositories.entries().remove(id))
+                return false;
+        }
+        if (!edit.averageMinutes)
+            return true;
+        Check changed = *repositories.checks().get(m_check->id);
+        changed.avgBeerMinutes = *edit.averageMinutes;
+        changed.avgEditedAt = now;
+        return repositories.checks().update(changed);
     }();
     if (!ok) {
-        m_database->rollbackTransaction();
-        qWarning("Cannot change the check: %s", qPrintable(m_database->lastError()));
+        qWarning("Cannot change the check"); // the transaction is rolled back
         return false;
     }
-    if (!m_database->commitTransaction())
+    if (!transaction.commit())
         return false;
 
     reloadEntries();
@@ -181,15 +196,14 @@ bool SessionController::removeLastBeer()
         return false;
 
     // A check of Phase 2 has beers without records: the counter is decreased anyway
-    if (!m_database->beginTransaction())
-        return false;
-    if (!m_database->removeLastBeerRecord(m_check->id) || !m_database->setBeerCount(m_check->id, m_primary->count - 1)) {
-        m_database->rollbackTransaction();
-        qWarning("Cannot take the beer back: %s", qPrintable(m_database->lastError()));
+    Entry primary = *m_primary;
+    --primary.count;
+    if (!primary.additionTimes.isEmpty())
+        primary.additionTimes.removeLast();
+    if (!writeEntry(primary)) {
+        qWarning("Cannot take the beer back");
         return false;
     }
-    if (!m_database->commitTransaction())
-        return false;
 
     // A beer of a Phase 2 check has no record: then the history stays as it is
     m_beerHistory->removeNewest();
@@ -304,7 +318,8 @@ void SessionController::updateEntries()
     QList<QList<qint64>> markTimes;
     m_primary.reset();
     if (isBeerCheck()) {
-        for (const Entry &entry : m_database->checkEntries(m_check->id)) {
+        for (const std::shared_ptr<const Entry> &stored : Repositories::instance().entries().ofCheck(m_check->id)) {
+            const Entry &entry = *stored;
             markCategories.append(int(entry.item.category));
             markSeeds.append(entry.id);
             markCounts.append(entry.count);
@@ -331,7 +346,8 @@ void SessionController::updateEntries()
 
 void SessionController::entriesChanged()
 {
-    if (!isBeerCheck())
+    // The controller refreshes itself after its own writes
+    if (m_writing || !isBeerCheck())
         return;
     updateEntries();
     emit changed();
@@ -382,20 +398,21 @@ bool SessionController::start(CheckType type, const std::optional<Item> &beer, q
     if (beer)
         options.lastBeerItemId = beer->id;
     // The first entry of a beer check is its primary entry: the chosen item with the counter 0 and no addition record
-    if (!m_database->updateSession(session) || !m_database->updateGuestCheck(check)
-        || (beer && m_database->insertCheckEntry(check.id, Entry::fromItem(*beer, 0)) < 0)
+    Entry primary = beer ? Entry::fromItem(*beer, 0) : Entry();
+    primary.checkId = check.id;
+    if (!repositories.sessions().update(session) || !repositories.checks().update(check)
+        || (beer && repositories.entries().add(primary) < 0)
         || ((locationId >= 0 || beer) && !repositories.options().update(options))) {
-        qWarning("Cannot start the session: %s", qPrintable(m_database->lastError()));
-        return false; // the transaction is rolled back
+        qWarning("Cannot start the session"); // the transaction is rolled back
+        return false;
     }
     if (!transaction.commit())
         return false;
 
     m_session = session;
     // Read back: the check has got its primary entry, which is a row of the model of the check as well
-    m_check = m_database->guestCheck(check.id).value_or(check);
-    if (type == CheckType::Beer)
-        m_checkModel->reload();
+    const std::shared_ptr<const Check> stored = repositories.checks().get(check.id);
+    m_check = stored ? *stored : check;
     updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
@@ -419,15 +436,16 @@ bool SessionController::newSession()
     const bool empty = entries == 0;
 
     // Closing (or deleting) and creating the next session is one change: there is always exactly one open session
-    if (!m_database->beginTransaction())
+    Repositories &repositories = Repositories::instance();
+    Repositories::Transaction transaction = repositories.transaction();
+    if (!transaction.isActive())
         return false;
-    const bool stored = empty ? m_database->removeSession(session.id) : m_database->updateSession(session);
-    if (!stored || !m_database->ensureCurrentSession()) {
-        m_database->rollbackTransaction();
-        qWarning("Cannot close the session: %s", qPrintable(m_database->lastError()));
+    const bool stored = empty ? repositories.sessions().remove(session.id) : repositories.sessions().update(session);
+    if (!stored || !repositories.ensureCurrentSession()) {
+        qWarning("Cannot close the session"); // the transaction is rolled back
         return false;
     }
-    if (!m_database->commitTransaction())
+    if (!transaction.commit())
         return false;
 
     load();
@@ -439,16 +457,21 @@ bool SessionController::newSession()
 int SessionController::entryCount() const
 {
     // A beer check without a counted beer has nothing worth keeping (3.11 point 1)
-    if (m_check->type == CheckType::Beer)
-        return m_database->checkCounterTotal(m_check->id);
-    return m_database->checkEntryCount(m_check->id);
+    const QList<std::shared_ptr<const Entry>> entries = Repositories::instance().entries().ofCheck(m_check->id);
+    if (m_check->type != CheckType::Beer)
+        return static_cast<int>(entries.size());
+    int counted = 0;
+    for (const std::shared_ptr<const Entry> &entry : entries)
+        counted += entry->count;
+    return counted;
 }
 
 void SessionController::reloadEntries()
 {
-    m_check = m_database->guestCheck(m_check->id).value_or(*m_check);
-    m_checkModel->reload();
-    m_beerHistory->setTimes(m_database->beerRecordTimes(m_check->id));
+    const std::shared_ptr<const Check> stored = Repositories::instance().checks().get(m_check->id);
+    if (stored)
+        m_check = *stored;
+    m_beerHistory->setTimes(primaryTimes());
     updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
@@ -457,13 +480,31 @@ void SessionController::reloadEntries()
 
 void SessionController::load()
 {
-    m_session = m_database->currentSession();
-    m_check = m_database->currentCheck();
+    Repositories &repositories = Repositories::instance();
+    const std::shared_ptr<const Session> session = repositories.currentSession();
+    const std::shared_ptr<const Check> check = repositories.currentCheck();
+    m_session = session ? std::optional<Session>(*session) : std::nullopt;
+    m_check = check ? std::optional<Check>(*check) : std::nullopt;
     m_checkModel->setCheckId(m_check ? m_check->id : -1);
-    m_beerHistory->setTimes(m_check ? m_database->beerRecordTimes(m_check->id) : QList<qint64>());
+    m_beerHistory->setTimes(primaryTimes());
     updateEntries();
     m_averageBeerMinutes = calculateAverage();
     emit changed();
     refreshAlcohol();
     rescheduleReminders();
+}
+
+QList<qint64> SessionController::primaryTimes() const
+{
+    // The beer records of a check are the addition times of its primary entry (a check of Phase 2 has none)
+    const std::shared_ptr<const Entry> primary = m_check ? Repositories::instance().entries().get(m_check->primaryEntryId)
+                                                         : nullptr;
+    return primary ? primary->additionTimes : QList<qint64>();
+}
+
+bool SessionController::writeEntry(const Entry &entry)
+{
+    // The check model announces the change as well: this controller updates itself once, when the write is done
+    QScopedValueRollback<bool> writing(m_writing, true);
+    return Repositories::instance().entries().update(entry);
 }

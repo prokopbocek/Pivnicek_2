@@ -3,7 +3,6 @@
 
 #include "guesteditor.h"
 
-#include "database.h"
 #include "repositories.h"
 #include "variantconversion.h"
 #include "item.h"
@@ -33,9 +32,8 @@ bool parseDouble(const QVariant &text, double min, double max, double &value)
 
 } // namespace
 
-GuestEditor::GuestEditor(Database *database, QObject *parent)
+GuestEditor::GuestEditor(QObject *parent)
     : QObject(parent)
-    , m_database(database)
 {
 }
 
@@ -44,7 +42,7 @@ QVariantMap GuestEditor::guest() const
     Repositories &repositories = Repositories::instance();
     Guest guest;
     guest.name = repositories.defaultGuestName();
-    if (const std::optional<Session> session = m_database->currentSession()) {
+    if (const std::shared_ptr<const Session> session = repositories.currentSession()) {
         if (const std::shared_ptr<const Guest> stored = repositories.guests().get(session->guestId))
             guest = *stored;
     }
@@ -73,10 +71,10 @@ int GuestEditor::save(const QString &name, const QVariant &age, int gender, cons
                       const QVariant &heightCm, const QVariant &beerGraceMinutes, const QVariant &avgBeerMinutes,
                       const QVariant &sobrietyThreshold)
 {
-    const std::optional<Session> session = m_database->currentSession();
+    Repositories &repositories = Repositories::instance();
+    const std::shared_ptr<const Session> session = repositories.currentSession();
     if (!session)
         return SaveFailed;
-    Repositories &repositories = Repositories::instance();
     const std::shared_ptr<const Guest> stored = repositories.guests().get(session->guestId);
     if (!stored)
         return SaveFailed;
@@ -86,7 +84,7 @@ int GuestEditor::save(const QString &name, const QVariant &age, int gender, cons
     // The average is only the default for the next beer checks: a beer check keeps the value it was started with, so
     // there is nothing to override here (SPEC.MD 3.13, 3.14)
     if (!repositories.guests().update(guest)) {
-        qWarning("Cannot save the guest: %s", qPrintable(m_database->lastError()));
+        qWarning("Cannot save the guest");
         return SaveFailed;
     }
     emit guestChanged();

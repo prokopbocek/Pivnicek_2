@@ -11,7 +11,6 @@
 #include <QVariantMap>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Database;
 
 // Reads, validates and saves the guest of the current session for the guest dialog (SPEC.MD 3.13, 3.19). The rules:
 // the name is required; the age is a whole number of years 18-100; the weight is 40-400 kg ("70,5" and "70.5" are
@@ -62,7 +61,7 @@ public:
     static constexpr double minSobrietyThreshold = 0;
     static constexpr double maxSobrietyThreshold = 1;
 
-    explicit GuestEditor(Database *database, QObject *parent = nullptr);
+    explicit GuestEditor(QObject *parent = nullptr);
 
     // The guest of the current session as {name, age, gender, weightKg, heightCm, beerGraceMinutes, avgBeerMinutes,
     // sobrietyThreshold}.
@@ -91,7 +90,4 @@ public:
 
 signals:
     void guestChanged();
-
-private:
-    Database *m_database;
 };

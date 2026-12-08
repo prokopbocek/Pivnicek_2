@@ -3,18 +3,24 @@
 
 #include "sessionmodel.h"
 
-#include "database.h"
+#include "repositories.h"
 #include "variantconversion.h"
 
 #include <QDate>
 
 #include <algorithm>
 
-SessionModel::SessionModel(Database *database, QObject *parent)
+SessionModel::SessionModel(QObject *parent)
     : SelectableListModel(parent)
-    , m_database(database)
 {
     reload();
+
+    // The list follows the sessions of the repository: a session that is closed (or a closed one that is changed or removed)
+    // shows at once. The entries of a closed session do not change.
+    Repositories &repositories = Repositories::instance();
+    connect(repositories.sessions().notifier(), &RepositoryNotifier::changed, this, &SessionModel::sessionChanged);
+    connect(repositories.sessions().notifier(), &RepositoryNotifier::removed, this, &SessionModel::sessionRemoved);
+    connect(repositories.sessions().notifier(), &RepositoryNotifier::reset, this, &SessionModel::reload);
 }
 
 int SessionModel::rowCount(const QModelIndex &parent) const
@@ -95,16 +101,11 @@ bool SessionModel::updateSession(qint64 id, const QString &name, const QString &
     session.name = name.trimmed();
     session.date = QDate::fromString(date.trimmed(), Qt::ISODate);
     session.address = location.trimmed();
-    if (!m_database->updateSession(session)) {
-        qWarning("Cannot save the session: %s", qPrintable(m_database->lastError()));
+    if (!Repositories::instance().sessions().update(session)) {
+        qWarning("Cannot save the session");
         return false;
     }
-
-    // The date can move the session to another place of the list
-    beginResetModel();
-    m_rows[row].session = session;
-    std::sort(m_rows.begin(), m_rows.end(), newer);
-    endResetModel();
+    // The model has been reloaded by the notification of the repository
     return true;
 }
 
@@ -113,17 +114,11 @@ bool SessionModel::removeSession(qint64 id)
     const int row = indexOfId(id);
     if (row < 0)
         return false;
-    if (!m_database->removeSession(id)) {
-        qWarning("Cannot delete the session: %s", qPrintable(m_database->lastError()));
+    if (!Repositories::instance().sessions().remove(id)) {
+        qWarning("Cannot delete the session");
         return false;
     }
-    const bool wasSelected = forgetSelected(id);
-    beginRemoveRows({}, row, row);
-    m_rows.removeAt(row);
-    endRemoveRows();
-    emit countChanged();
-    if (wasSelected)
-        emit selectionChanged();
+    // The row has been removed by the notification of the repository
     return true;
 }
 
@@ -141,30 +136,46 @@ bool SessionModel::removeAll()
 
 bool SessionModel::removeRows(const QList<int> &rows)
 {
-    // One change: when a write fails nothing is deleted
-    if (!m_database->beginTransaction())
+    // One change: when a write fails nothing is deleted. The rows are removed by the notifications of the repository.
+    QList<qint64> ids;
+    for (const int row : rows)
+        ids.append(m_rows.at(row).session.id);
+    Repositories &repositories = Repositories::instance();
+    Repositories::Transaction transaction = repositories.transaction();
+    if (!transaction.isActive())
         return false;
-    for (const int row : rows) {
-        if (!m_database->removeSession(m_rows.at(row).session.id)) {
-            qWarning("Cannot delete the sessions: %s", qPrintable(m_database->lastError()));
-            m_database->rollbackTransaction();
+    for (const qint64 id : std::as_const(ids)) {
+        if (!repositories.sessions().remove(id)) {
+            qWarning("Cannot delete the sessions"); // the transaction is rolled back
             return false;
         }
     }
-    if (!m_database->commitTransaction()) {
-        m_database->rollbackTransaction();
+    if (!transaction.commit())
         return false;
-    }
-
-    for (auto it = rows.crbegin(); it != rows.crend(); ++it) {
-        forgetSelected(m_rows.at(*it).session.id);
-        beginRemoveRows({}, *it, *it);
-        m_rows.removeAt(*it);
-        endRemoveRows();
-    }
-    emit countChanged();
     emit selectionChanged();
     return true;
+}
+
+void SessionModel::sessionChanged(qint64 id)
+{
+    // Only the closed sessions are listed: a session that was closed (or a listed one that changed) is read again
+    const std::shared_ptr<const Session> session = Repositories::instance().sessions().get(id);
+    if (session && (session->state == SessionState::Closed || indexOfId(id) >= 0))
+        reload();
+}
+
+void SessionModel::sessionRemoved(qint64 id)
+{
+    const int row = indexOfId(id);
+    if (row < 0)
+        return;
+    const bool wasSelected = forgetSelected(id);
+    beginRemoveRows({}, row, row);
+    m_rows.removeAt(row);
+    endRemoveRows();
+    emit countChanged();
+    if (wasSelected)
+        emit selectionChanged();
 }
 
 qint64 SessionModel::idAt(int row) const
@@ -198,11 +209,11 @@ QVariantList SessionModel::entries(qint64 id) const
     const int row = indexOfId(id);
     if (row < 0)
         return result;
-    for (const Entry &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
-        if (entry.count <= 0)
+    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(m_rows.at(row).checkId)) {
+        if (entry->count <= 0)
             continue;
-        QVariantMap map = VariantConversion::toVariantMap(entry.item, entry.itemId);
-        map.insert(QStringLiteral("count"), entry.count);
+        QVariantMap map = VariantConversion::toVariantMap(entry->item, entry->itemId);
+        map.insert(QStringLiteral("count"), entry->count);
         result.append(map);
     }
     return result;
@@ -214,9 +225,9 @@ double SessionModel::total(qint64 id) const
     const int row = indexOfId(id);
     if (row < 0)
         return total;
-    for (const Entry &entry : m_database->checkEntries(m_rows.at(row).checkId)) {
-        if (entry.count > 0 && entry.item.price && *entry.item.price > 0)
-            total += *entry.item.price * entry.count;
+    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(m_rows.at(row).checkId)) {
+        if (entry->count > 0 && entry->item.price && *entry->item.price > 0)
+            total += *entry->item.price * entry->count;
     }
     return total;
 }
@@ -224,18 +235,19 @@ double SessionModel::total(qint64 id) const
 void SessionModel::reload()
 {
     QList<Row> rows;
-    for (const Session &session : m_database->closedSessions()) {
+    Repositories &repositories = Repositories::instance();
+    for (const std::shared_ptr<const Session> &session : repositories.sessions().closed()) {
         Row row;
-        row.session = session;
-        if (const std::optional<Check> check = m_database->guestCheckOf(session.id, session.guestId)) {
+        row.session = *session;
+        if (const std::shared_ptr<const Check> check = repositories.checks().of(session->id, session->guestId)) {
             row.checkId = check->id;
             row.beerCheck = check->type == CheckType::Beer;
-            const QList<Entry> entries = m_database->checkEntries(check->id);
+            const QList<std::shared_ptr<const Entry>> entries = repositories.entries().ofCheck(check->id);
             int primaryCount = 0;
-            for (const Entry &entry : entries) {
-                if (row.beerCheck && entry.id == check->primaryEntryId) {
-                    row.beer = entry.item;
-                    primaryCount = entry.count;
+            for (const std::shared_ptr<const Entry> &entry : entries) {
+                if (row.beerCheck && entry->id == check->primaryEntryId) {
+                    row.beer = entry->item;
+                    primaryCount = entry->count;
                 }
             }
             row.count = row.beerCheck ? primaryCount : static_cast<int>(entries.size());
@@ -255,11 +267,4 @@ void SessionModel::reload()
     endResetModel();
     emit countChanged();
     emit selectionChanged();
-}
-
-bool SessionModel::newer(const Row &a, const Row &b)
-{
-    if (a.session.date != b.session.date)
-        return a.session.date > b.session.date;
-    return a.session.id > b.session.id;
 }

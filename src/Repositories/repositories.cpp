@@ -7,6 +7,7 @@
 #include "database.h"
 
 #include <QLocale>
+#include <QtLogging>
 
 #include <utility>
 
@@ -114,6 +115,65 @@ void Repositories::load(Database &database)
     m_databaseHook = std::make_unique<DatabaseTransactionHook>(database);
     m_hook = m_databaseHook.get();
     reload();
+    if (!ensureCurrentSession())
+        qWarning("Cannot create the first session");
+}
+
+std::shared_ptr<const Check> Repositories::currentCheck() const
+{
+    const std::shared_ptr<const Session> session = m_sessions.current();
+    return session ? m_checks.of(session->id, session->guestId) : nullptr;
+}
+
+std::optional<qint64> Repositories::lastBeerItemId(qint64 guestId) const
+{
+    // The check with the highest id that is a beer check of the guest and has a primary entry
+    std::shared_ptr<const Check> last;
+    for (const std::shared_ptr<const Check> &check : m_checks) {
+        if (check->guestId == guestId && check->type == CheckType::Beer && m_entries.contains(check->primaryEntryId))
+            last = check;
+    }
+    if (!last)
+        return std::nullopt;
+    // The reference is cleared when the item is deleted
+    const qint64 itemId = m_entries.get(last->primaryEntryId)->itemId;
+    return itemId >= 0 ? std::optional<qint64>(itemId) : std::nullopt;
+}
+
+bool Repositories::ensureCurrentSession()
+{
+    if (m_sessions.current())
+        return true;
+    if (!m_database)
+        return false;
+
+    // Joins the transaction of the caller; the scope is inactive then
+    Transaction scope = transaction();
+    if (!scope.isActive() && !m_inTransaction)
+        return false;
+
+    std::shared_ptr<const Guest> guest = m_guests.first();
+    qint64 guestId = guest ? guest->id : -1;
+    if (!guest) {
+        // The name is data, created once in the language of the application
+        Guest created;
+        created.name = defaultGuestName();
+        guestId = m_guests.add(created);
+        if (guestId < 0)
+            return false;
+    }
+
+    Session session;
+    session.guestId = guestId;
+    session.id = m_sessions.add(session);
+    if (session.id < 0)
+        return false;
+    Check check;
+    check.guestId = guestId;
+    check.sessionId = session.id;
+    if (m_checks.add(check) < 0)
+        return false;
+    return !scope.isActive() || scope.commit();
 }
 
 void Repositories::reload()

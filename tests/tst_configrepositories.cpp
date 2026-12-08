@@ -294,13 +294,13 @@ private slots:
         repos.load(reopened);
         QCOMPARE(repos.guests().count(), 2);
         QCOMPARE(repos.guests().get(id)->name, QStringLiteral("Jana"));
-        QCOMPARE(repos.guests().first()->id, reopened.currentSession()->guestId);
+        QCOMPARE(repos.guests().first()->id, repos.currentSession()->guestId);
     }
 
     void aGuestOfASessionCannotBeRemoved()
     {
         GuestRepository &guests = m_repos->guests();
-        const qint64 id = m_db->currentSession()->guestId;
+        const qint64 id = m_repos->currentSession()->guestId;
         QSignalSpy removed(guests.notifier(), &RepositoryNotifier::removed);
         expectWarning();
         QVERIFY(!guests.remove(id));

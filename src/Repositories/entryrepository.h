@@ -3,10 +3,13 @@
 
 #pragma once
 
+#include "check.h"
 #include "entry.h"
 #include "irepository.h"
 
 #include <QList>
+
+#include <memory>
 
 class CheckRepository;
 class Database;
@@ -15,8 +18,7 @@ class Database;
 // fails. The addition times are part of the Entry (Q54): add() writes the times it carries, update() writes the difference (the
 // removed tail of the old list is deleted, the new tail inserted).
 //
-// The rules that Database enforces for the entries of a beer check (SPEC.MD 3.8) apply to the writes, called through the same
-// code: only the categories beer, wine and drink, one entry per item (also when update() gives an entry an item), the first
+// The rules of a beer check (SPEC.MD 3.8) apply to the writes (until BeerCheckRulesService takes them over): only the categories beer, wine and drink, one entry per item (also when update() gives an entry an item), the first
 // entry is the primary entry, removing the primary entry makes the first entry primary, the last entry cannot be removed. A
 // write that breaks them fails and changes nothing. The primary entry lives in the Check: after every write the check
 // repository (setChecks()) is told to read it again.
@@ -45,6 +47,16 @@ protected:
     void afterChange(const Entry &entity) override;
 
 private:
+    // The rules of a beer check for an entry (SPEC.MD 3.8): only the categories beer, wine and drink and one entry per item.
+    // True for an entry of another check; false (recorded in the database error) when the entry breaks a rule.
+    // `exceptEntryId` is the entry that is being changed (it does not count as a duplicate of itself).
+    bool acceptsEntry(const Check *check, const Entry &entry, qint64 exceptEntryId = -1) const;
+    // The beer check of the id, null for any other check
+    const Check *beerCheck(qint64 checkId) const;
+    // Writes one addition time of the entry; false on failure
+    bool insertTime(qint64 entryId, qint64 time);
+    bool removeLastTime(qint64 entryId);
+
     Database *m_database = nullptr;
     CheckRepository *m_checks = nullptr;
 };

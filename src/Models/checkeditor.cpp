@@ -4,7 +4,6 @@
 #include "checkeditor.h"
 
 #include "beerrecord.h"
-#include "database.h"
 #include "repositories.h"
 #include "variantconversion.h"
 #include "sessioncontroller.h"
@@ -12,9 +11,8 @@
 #include <algorithm>
 #include <cmath>
 
-CheckEditor::CheckEditor(Database *database, SessionController *controller, QObject *parent)
+CheckEditor::CheckEditor(SessionController *controller, QObject *parent)
     : QAbstractListModel(parent)
-    , m_database(database)
     , m_controller(controller)
 {
 }
@@ -123,7 +121,9 @@ bool CheckEditor::begin()
         return false;
 
     beginResetModel();
-    m_original = m_database->checkEntries(m_controller->checkId());
+    m_original.clear();
+    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(m_controller->checkId()))
+        m_original.append(*entry);
     m_entries = m_original;
     m_originalPrimaryId = m_controller->primaryEntryId();
     m_primaryRow = 0;

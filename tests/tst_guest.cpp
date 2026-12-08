@@ -137,7 +137,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         QCOMPARE(values.validate(editor), expected);
     }
 
@@ -146,7 +146,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         Values values;
         values.gender = GuestEditor::Male;
         QCOMPARE(values.validate(editor), 0);
@@ -163,7 +163,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         const int all = GuestEditor::NameInvalid | GuestEditor::AgeInvalid | GuestEditor::GenderInvalid
                         | GuestEditor::WeightInvalid | GuestEditor::HeightInvalid | GuestEditor::BeerGraceInvalid
                         | GuestEditor::AvgBeerInvalid | GuestEditor::SobrietyInvalid;
@@ -177,7 +177,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
 
         const QVariantMap guest = editor.guest();
         QVERIFY(!guest.value(QStringLiteral("name")).toString().isEmpty());
@@ -202,7 +202,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         QSignalSpy changed(&editor, &GuestEditor::guestChanged);
 
         Values values;
@@ -226,7 +226,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
 
         Values values;
         values.age = QStringLiteral("18");
@@ -251,7 +251,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         QSignalSpy changed(&editor, &GuestEditor::guestChanged);
 
         Values values;
@@ -293,7 +293,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
 
         Values values;
         values.height = QStringLiteral("300");
@@ -312,7 +312,7 @@ private slots:
             Database database(m_path);
             QVERIFY(database.open());
             TestHelpers::RepositoriesScope repos(database);
-            GuestEditor editor(&database);
+            GuestEditor editor;
             Values values;
             values.weight = QStringLiteral("62.5");
             QCOMPARE(values.save(editor), 0);
@@ -320,7 +320,7 @@ private slots:
         Database database(m_path);
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
 
         const QVariantMap guest = editor.guest();
         QCOMPARE(guest.value(QStringLiteral("name")).toString(), QStringLiteral("Anna"));
@@ -335,16 +335,16 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         QCOMPARE(Values().save(editor), 0);
 
         // Closing the session and starting a new one keeps the one guest
-        std::optional<Session> session = database.currentSession();
+        std::optional<Session> session = TestHelpers::currentSession();
         QVERIFY(session);
         QVERIFY(session->start(CheckType::Standard, QDateTime::currentDateTime()));
         QVERIFY(session->close(QDateTime::currentDateTime()));
-        QVERIFY(database.updateSession(*session));
-        QVERIFY(database.ensureCurrentSession());
+        QVERIFY(TestHelpers::updateSession(*session));
+        QVERIFY(TestHelpers::ensureCurrentSession());
 
         QCOMPARE(editor.guest().value(QStringLiteral("name")).toString(), QStringLiteral("Anna"));
     }
@@ -354,7 +354,7 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
+        GuestEditor editor;
         Guest stored = *TestHelpers::firstGuest();
         stored.avgBeerMinutes = 42.5;
         stored.avgEditedAt = 1763400000000;
@@ -376,33 +376,33 @@ private slots:
         Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
-        GuestEditor editor(&database);
-        std::optional<Session> session = database.currentSession();
+        GuestEditor editor;
+        std::optional<Session> session = TestHelpers::currentSession();
         QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
-        QVERIFY(database.updateSession(*session));
+        QVERIFY(TestHelpers::updateSession(*session));
         // The records belong to the primary entry: the check has one
-        Check beerCheck = *database.currentCheck();
+        Check beerCheck = *TestHelpers::currentCheck();
         beerCheck.type = CheckType::Beer;
-        QVERIFY(TestHelpers::storeBeerCheck(database, beerCheck, Item::defaults(), 0));
+        QVERIFY(TestHelpers::storeBeerCheck(beerCheck, Item::defaults(), 0));
         const qint64 checkId = beerCheck.id;
         for (const qint64 minutes : {0, 10, 30}) {
             BeerRecord record;
             record.checkId = checkId;
             record.addedAt = 1763400000000 + minutes * 60 * 1000;
-            QVERIFY(database.insertBeerRecord(record) > 0);
+            QVERIFY(TestHelpers::insertBeerRecord(record) > 0);
         }
 
         // The calculated average of the check would be 15; the dialog shows the configured value of the guest
         QCOMPARE(editor.guest().value(QStringLiteral("avgBeerMinutes")).toInt(), 30);
 
         // Saving does not touch the check
-        const std::optional<Check> before = database.currentCheck();
+        const std::optional<Check> before = TestHelpers::currentCheck();
         Values values;
         values.average = QStringLiteral("50");
         QCOMPARE(values.save(editor), 0);
         QCOMPARE(TestHelpers::firstGuest()->avgBeerMinutes, 50.0);
-        QCOMPARE(database.currentCheck()->avgBeerMinutes, before->avgBeerMinutes);
-        QCOMPARE(database.currentCheck()->avgEditedAt, before->avgEditedAt);
+        QCOMPARE(TestHelpers::currentCheck()->avgBeerMinutes, before->avgBeerMinutes);
+        QCOMPARE(TestHelpers::currentCheck()->avgEditedAt, before->avgEditedAt);
     }
 
 private:

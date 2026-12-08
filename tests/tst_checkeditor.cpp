@@ -73,9 +73,9 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
-        CheckEditor editor(&db, &controller);
+        CheckModel model;
+        SessionController controller(&model);
+        CheckEditor editor(&controller);
         QVERIFY(!editor.begin()); // the new session
         QVERIFY(controller.startStandardCheck());
         QVERIFY(!editor.begin());
@@ -90,10 +90,10 @@ private slots:
         f.editor.setAverageText(QStringLiteral("12"));
         QVERIFY(f.editor.hasChanges());
 
-        QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 1);
-        QCOMPARE(f.db.currentCheck()->primaryEntryId, f.kozelEntry);
-        QCOMPARE(f.db.currentCheck()->avgBeerMinutes, 30.0);
-        QVERIFY(!f.db.currentCheck()->avgEditedAt);
+        QCOMPARE(TestHelpers::checkEntries(f.controller.checkId()).size(), 1);
+        QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, f.kozelEntry);
+        QCOMPARE(TestHelpers::currentCheck()->avgBeerMinutes, 30.0);
+        QVERIFY(!TestHelpers::currentCheck()->avgEditedAt);
         QCOMPARE(f.controller.beerName(), QStringLiteral("Kozel"));
 
         // Beginning again throws the draft away
@@ -150,7 +150,7 @@ private slots:
             QVERIFY2(!f.editor.averageValid(), qPrintable(text));
             QVERIFY(!f.editor.apply());
         }
-        QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 1);
+        QCOMPARE(TestHelpers::checkEntries(f.controller.checkId()).size(), 1);
 
         // The limits and both decimal separators are accepted
         for (const QString &text : {QStringLiteral("1"), QStringLiteral("1000"), QStringLiteral("45"), QStringLiteral("45,0"),
@@ -178,19 +178,19 @@ private slots:
         QVERIFY(!f.editor.hasChanges()); // the draft starts again from the result
 
         // The old primary entry is a standard entry now, with its counter and records; the check shows the wine
-        QCOMPARE(f.db.currentCheck()->primaryEntryId, wine);
+        QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, wine);
         QCOMPARE(f.controller.beerName(), QStringLiteral("Red wine"));
         QCOMPARE(f.controller.beerCount(), 2);
         QCOMPARE(f.controller.beerHistory()->count(), 2);
         QCOMPARE(f.controller.lastBeerAt(), f.now - 40 * minute);
-        QCOMPARE(f.db.entryRecordTimes(f.kozelEntry).size(), 3);
-        QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 2);
+        QCOMPARE(TestHelpers::entryRecordTimes(f.kozelEntry).size(), 3);
+        QCOMPARE(TestHelpers::checkEntries(f.controller.checkId()).size(), 2);
 
         // A restart reads the same
         Database again(m_path);
         QVERIFY(again.open());
-        CheckModel model(&again);
-        SessionController restarted(&again, &model);
+        CheckModel model;
+        SessionController restarted(&model);
         QCOMPARE(restarted.beerName(), QStringLiteral("Red wine"));
         QCOMPARE(restarted.beerHistory()->count(), 2);
     }
@@ -218,11 +218,11 @@ private slots:
         QVERIFY(f.editor.apply());
         const qint64 after = QDateTime::currentMSecsSinceEpoch();
 
-        const QList<Entry> entries = f.db.checkEntries(f.controller.checkId());
+        const QList<Entry> entries = TestHelpers::checkEntries(f.controller.checkId());
         QCOMPARE(entries.size(), 2);
         QCOMPARE(entries.at(1).item.name, QStringLiteral("Pilsner"));
         QCOMPARE(entries.at(1).count, 1);
-        const QList<qint64> records = f.db.entryRecordTimes(entries.at(1).id);
+        const QList<qint64> records = TestHelpers::entryRecordTimes(entries.at(1).id);
         QCOMPARE(records.size(), 1);
         QVERIFY(records.first() >= before && records.first() <= after);
         // The primary entry is the old one; the model of the check shows both
@@ -244,7 +244,7 @@ private slots:
         QCOMPARE(f.controller.beerCount(), 1);
         QCOMPARE(f.controller.beerHistory()->count(), 1); // its first record
         QCOMPARE(f.controller.beerVolumeMl().toInt(), 100);
-        QCOMPARE(f.db.currentCheck()->primaryEntryId, f.db.checkEntries(f.controller.checkId()).at(1).id);
+        QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, TestHelpers::checkEntries(f.controller.checkId()).at(1).id);
     }
 
     void removingEntriesRemovesTheirRecordsAndChoosesTheFirstPrimary()
@@ -261,12 +261,12 @@ private slots:
         QCOMPARE(f.editor.changeSummary(), QStringList({QStringLiteral("Remove: Red wine"), QStringLiteral("Remove: Pilsner")}));
         QVERIFY(f.editor.apply());
 
-        const QList<Entry> entries = f.db.checkEntries(f.controller.checkId());
+        const QList<Entry> entries = TestHelpers::checkEntries(f.controller.checkId());
         QCOMPARE(entries.size(), 1);
         QCOMPARE(entries.first().id, f.kozelEntry);
-        QCOMPARE(f.db.currentCheck()->primaryEntryId, f.kozelEntry);
-        QVERIFY(f.db.entryRecordTimes(wine).isEmpty());
-        QVERIFY(f.db.entryRecordTimes(pilsner).isEmpty());
+        QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, f.kozelEntry);
+        QVERIFY(TestHelpers::entryRecordTimes(wine).isEmpty());
+        QVERIFY(TestHelpers::entryRecordTimes(pilsner).isEmpty());
         QCOMPARE(f.controller.beerName(), QStringLiteral("Kozel"));
     }
 
@@ -280,7 +280,7 @@ private slots:
         QCOMPARE(f.editor.changeSummary(), QStringList({QStringLiteral("Remove: Kozel"), QStringLiteral("New primary entry: Red wine")}));
         QVERIFY(f.editor.apply());
         QCOMPARE(f.controller.beerName(), QStringLiteral("Red wine"));
-        QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 1);
+        QCOMPARE(TestHelpers::checkEntries(f.controller.checkId()).size(), 1);
     }
 
     void aRemovedItemCanBeAddedAgainAsANewEntry()
@@ -294,12 +294,12 @@ private slots:
         QCOMPARE(f.editor.rowCount(), 1);
         QVERIFY(f.editor.apply());
 
-        const QList<Entry> entries = f.db.checkEntries(f.controller.checkId());
+        const QList<Entry> entries = TestHelpers::checkEntries(f.controller.checkId());
         QCOMPARE(entries.size(), 1);
         QCOMPARE(entries.first().item.name, QStringLiteral("Kozel"));
         QCOMPARE(entries.first().count, 1); // not the old counter
         QVERIFY(entries.first().id != f.kozelEntry);
-        QCOMPARE(f.db.currentCheck()->primaryEntryId, entries.first().id);
+        QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, entries.first().id);
         QCOMPARE(f.controller.beerCount(), 1);
         QCOMPARE(f.controller.beerHistory()->count(), 1);
     }
@@ -320,7 +320,7 @@ private slots:
         const qint64 after = QDateTime::currentMSecsSinceEpoch();
 
         // The new value is the starting value, and only the records after the edit count: none yet
-        const std::optional<Check> check = f.db.currentCheck();
+        const std::optional<Check> check = TestHelpers::currentCheck();
         QCOMPARE(check->avgBeerMinutes, 45.0);
         QVERIFY(check->avgEditedAt);
         QVERIFY(*check->avgEditedAt >= before && *check->avgEditedAt <= after);
@@ -334,8 +334,8 @@ private slots:
         // A restart reads the same
         Database again(m_path);
         QVERIFY(again.open());
-        CheckModel model(&again);
-        SessionController restarted(&again, &model);
+        CheckModel model;
+        SessionController restarted(&model);
         QCOMPARE(restarted.averageBeerMinutes(), 45.0);
     }
 
@@ -347,8 +347,8 @@ private slots:
         QVERIFY(!f.editor.hasChanges()); // the same value as shown
         QVERIFY(f.editor.addItem(f.pilsner));
         QVERIFY(f.editor.apply());
-        QVERIFY(!f.db.currentCheck()->avgEditedAt);
-        QCOMPARE(f.db.currentCheck()->avgBeerMinutes, 30.0);
+        QVERIFY(!TestHelpers::currentCheck()->avgEditedAt);
+        QCOMPARE(TestHelpers::currentCheck()->avgBeerMinutes, 30.0);
         QCOMPARE(f.controller.averageBeerMinutes(), 10.0); // the records still decide
     }
 
@@ -400,9 +400,9 @@ private slots:
         Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
-        CheckEditor editor(&db, &controller);
+        CheckModel model;
+        SessionController controller(&model);
+        CheckEditor editor(&controller);
         const qint64 kozel = TestHelpers::addItem(item(QStringLiteral("Kozel")));
         const qint64 pilsner = TestHelpers::addItem(item(QStringLiteral("Pilsner")));
         QVERIFY(controller.startBeerCheck(kozel));
@@ -425,16 +425,16 @@ private slots:
         edit.addedItems.append(TestHelpers::item(f.kozel).value());
         edit.primaryEntryId = f.kozelEntry;
         QVERIFY(!f.controller.applyCheckEdit(edit));
-        QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 1);
-        QCOMPARE(f.db.currentCheck()->avgBeerMinutes, 30.0);
-        QVERIFY(!f.db.currentCheck()->avgEditedAt);
+        QCOMPARE(TestHelpers::checkEntries(f.controller.checkId()).size(), 1);
+        QCOMPARE(TestHelpers::currentCheck()->avgBeerMinutes, 30.0);
+        QVERIFY(!TestHelpers::currentCheck()->avgEditedAt);
 
         // Removing every entry is refused as well
         CheckEdit emptied;
         emptied.removedEntryIds.append(f.kozelEntry);
         emptied.primaryEntryId = f.kozelEntry;
         QVERIFY(!f.controller.applyCheckEdit(emptied));
-        QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 1);
+        QCOMPARE(TestHelpers::checkEntries(f.controller.checkId()).size(), 1);
         QCOMPARE(f.controller.beerName(), QStringLiteral("Kozel"));
     }
 
@@ -468,9 +468,9 @@ private:
             : db(path)
             , opened(db.open())
             , repos(db)
-            , model(&db)
-            , controller(&db, &model)
-            , editor(&db, &controller)
+            , model()
+            , controller(&model)
+            , editor(&controller)
             , now(QDateTime::currentMSecsSinceEpoch())
         {
             kozel = TestHelpers::addItem(item(QStringLiteral("Kozel"), ItemCategory::Beer, 40));
@@ -480,11 +480,11 @@ private:
             goulash = TestHelpers::addItem(item(QStringLiteral("Goulash"), ItemCategory::Food));
             QVERIFY(opened);
             QVERIFY(controller.startBeerCheck(kozel));
-            kozelEntry = db.currentCheck()->primaryEntryId;
+            kozelEntry = TestHelpers::currentCheck()->primaryEntryId;
             // Three beers: records written directly, so that the times are known
-            QVERIFY(db.setBeerCount(controller.checkId(), 3));
+            QVERIFY(TestHelpers::setBeerCount(controller.checkId(), 3));
             for (const qint64 at : {now - 25 * minute, now - 15 * minute, now - 5 * minute})
-                QVERIFY(db.insertEntryRecord(kozelEntry, at) >= 0);
+                QVERIFY(TestHelpers::insertEntryRecord(kozelEntry, at) >= 0);
             // The controller reads the check again, as at the start of the application
             model.reload();
             controller.refreshAverage();
@@ -505,10 +505,10 @@ private:
             Entry entry;
             TestHelpers::setItem(entry, TestHelpers::item(itemId).value());
             entry.count = count;
-            const qint64 id = db.insertCheckEntry(controller.checkId(), entry);
+            const qint64 id = TestHelpers::insertCheckEntry(controller.checkId(), entry);
             QTest::qVerify(id >= 0, "id >= 0", "the entry was not stored", __FILE__, __LINE__);
             for (const qint64 at : records)
-                QTest::qVerify(db.insertEntryRecord(id, at) >= 0, "record", "the record was not stored", __FILE__, __LINE__);
+                QTest::qVerify(TestHelpers::insertEntryRecord(id, at) >= 0, "record", "the record was not stored", __FILE__, __LINE__);
             reload();
             return id;
         }
