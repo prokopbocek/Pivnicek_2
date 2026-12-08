@@ -91,6 +91,11 @@ set(PIVNICEK_CORE_SOURCES
     src/notifier.cpp
     src/swiperecogniser.h
     src/swiperecogniser.cpp
+    src/Repositories/repositorynotifier.h
+    src/Repositories/repositorynotifier.cpp
+    src/Repositories/irepository.h
+    src/Repositories/repositories.h
+    src/Repositories/repositories.cpp
 )
 list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 

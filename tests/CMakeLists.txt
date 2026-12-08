@@ -33,6 +33,7 @@ pivnicek_add_test(tst_beerfill)
 pivnicek_add_test(tst_alcohol)
 pivnicek_add_test(tst_reminders)
 pivnicek_add_test(tst_checkeditor)
+pivnicek_add_test(tst_repositories)
 
 # Checks the .ts files (it reads the sources, so it does not need the data layer)
 add_executable(tst_translations tst_translations.cpp)
