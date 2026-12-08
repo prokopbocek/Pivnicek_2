@@ -712,6 +712,31 @@ std::optional<Guest> Database::guest(qint64 id) const
     return DatabaseMapping::readGuest(query);
 }
 
+QList<Guest> Database::guests() const
+{
+    QList<Guest> result;
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(DatabaseMapping::guestSelect() + QStringLiteral(" ORDER BY id"))) {
+        fail(query.lastError().text());
+        return result;
+    }
+    while (query.next())
+        result.append(DatabaseMapping::readGuest(query));
+    return result;
+}
+
+bool Database::removeGuest(qint64 id)
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(QStringLiteral("DELETE FROM guest WHERE id = ?"));
+    query.addBindValue(id);
+    if (!query.exec())
+        return fail(query.lastError().text());
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("Guest %1 does not exist").arg(id));
+    return true;
+}
+
 std::optional<Guest> Database::firstGuest() const
 {
     QSqlQuery query(connection(m_connectionName));

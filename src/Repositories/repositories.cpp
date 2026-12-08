@@ -3,9 +3,25 @@
 
 #include "repositories.h"
 
+#include "database.h"
+
 #include <utility>
 
 namespace {
+
+// The transactions of the repositories are the transactions of the database
+class DatabaseTransactionHook : public RepositoryTransactionHook
+{
+public:
+    explicit DatabaseTransactionHook(Database &database) : m_database(database) {}
+
+    bool begin() override { return m_database.beginTransaction(); }
+    bool commit() override { return m_database.commitTransaction(); }
+    void rollback() override { m_database.rollbackTransaction(); }
+
+private:
+    Database &m_database;
+};
 
 Repositories *installedInstance = nullptr;
 
@@ -36,7 +52,10 @@ bool Repositories::Transaction::commit()
         return false;
     Repositories *owner = std::exchange(m_owner, nullptr);
     owner->m_inTransaction = false;
-    return owner->m_hook->commit();
+    const bool committed = owner->m_hook->commit();
+    if (!committed)
+        owner->reload();
+    return committed;
 }
 
 void Repositories::Transaction::rollback()
@@ -46,6 +65,7 @@ void Repositories::Transaction::rollback()
     Repositories *owner = std::exchange(m_owner, nullptr);
     owner->m_inTransaction = false;
     owner->m_hook->rollback();
+    owner->reload();
 }
 
 Repositories::ScopedInstance::ScopedInstance(Repositories &instance)
@@ -70,6 +90,24 @@ Repositories &Repositories::instance()
 void Repositories::setInstance(Repositories *instance)
 {
     installedInstance = instance;
+}
+
+void Repositories::load(Database &database)
+{
+    m_database = &database;
+    m_databaseHook = std::make_unique<DatabaseTransactionHook>(database);
+    m_hook = m_databaseHook.get();
+    reload();
+}
+
+void Repositories::reload()
+{
+    if (!m_database)
+        return;
+    m_items.load(*m_database);
+    m_options.load(*m_database);
+    m_guests.load(*m_database);
+    m_locations.load(*m_database);
 }
 
 Repositories::Transaction Repositories::transaction()

@@ -80,7 +80,11 @@ public:
     // Guests. Returns the new id, or -1 on failure
     qint64 insertGuest(const Guest &guest);
     std::optional<Guest> guest(qint64 id) const;
+    // All the guests by id
+    QList<Guest> guests() const;
     bool updateGuest(const Guest &guest);
+    // Fails for a guest that a session or a check refers to
+    bool removeGuest(qint64 id);
     // The implicit guest: the first one
     std::optional<Guest> firstGuest() const;
     // The default name of a guest in the language of the application (the stored setting, else the system language)

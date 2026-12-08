@@ -20,4 +20,6 @@ signals:
     void added(qint64 id);
     void changed(qint64 id);
     void removed(qint64 id);
+    // The whole content was replaced (loaded, or reloaded after a rolled back transaction): the models read everything again
+    void reset();
 };

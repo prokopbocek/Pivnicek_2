@@ -3,6 +3,16 @@
 
 #pragma once
 
+#include "categoryrepository.h"
+#include "guestrepository.h"
+#include "itemrepository.h"
+#include "locationrepository.h"
+#include "optionsrepository.h"
+
+#include <memory>
+
+class Database;
+
 // The transaction of the storage the repositories write to. The production implementation delegates to Database (installed
 // by a later milestone); the tests of the repositories use a fake.
 class RepositoryTransactionHook
@@ -17,7 +27,8 @@ public:
 
 // The holder of the repositories and their global instance (Q57). The production code uses instance(); a test installs its
 // own Repositories with a ScopedInstance (or setInstance) and removes it afterwards. C++ only: QML reaches the data through
-// the models and the controllers. The concrete repositories are added by later milestones.
+// the models and the controllers. It owns the repositories of the configuration (the runtime ones are added by a later
+// milestone) and loads them eagerly from the database (Q56).
 class Repositories
 {
 public:
@@ -71,11 +82,33 @@ public:
 
     // The hook is not owned; without one a transaction cannot begin
     void setTransactionHook(RepositoryTransactionHook *hook) { m_hook = hook; }
+    // Connects the repositories to the database (not owned, it must outlive them), loads all of them and makes
+    // transaction() work on the transactions of the database. Replaces a hook that was set before.
+    void load(Database &database);
+
+    ItemRepository &items() { return m_items; }
+    CategoryRepository &categories() { return m_categories; }
+    OptionsRepository &options() { return m_options; }
+    GuestRepository &guests() { return m_guests; }
+    LocationRepository &locations() { return m_locations; }
+
     // Begins a transaction; the result is inactive when one is already active, there is no hook or the begin failed
     Transaction transaction();
     bool inTransaction() const { return m_inTransaction; }
 
 private:
+    // Reads the content of the repositories from the database again (after a transaction that did not commit, the content
+    // would otherwise show writes the database does not have); the repositories notify reset()
+    void reload();
+
     RepositoryTransactionHook *m_hook = nullptr;
+    std::unique_ptr<RepositoryTransactionHook> m_databaseHook; // the production hook of load()
+    Database *m_database = nullptr;
     bool m_inTransaction = false;
+
+    ItemRepository m_items;
+    CategoryRepository m_categories;
+    OptionsRepository m_options;
+    GuestRepository m_guests;
+    LocationRepository m_locations;
 };
