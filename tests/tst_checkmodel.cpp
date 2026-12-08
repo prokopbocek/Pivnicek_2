@@ -37,7 +37,9 @@ private slots:
     {
         QVERIFY(m_dir.isValid());
         m_path = m_dir.filePath(QStringLiteral("test.db"));
-        m_db = new Database(m_path);
+        // Only the test that reads the data back through a new connection needs the file; the others run in memory
+        const bool onDisk = QLatin1String(QTest::currentTestFunction()) == QLatin1String("checkIsReadBackByANewInstance");
+        m_db = new Database(onDisk ? m_path : Database::memoryPath());
         QVERIFY(m_db->open());
         m_repos = new TestHelpers::RepositoriesScope(*m_db);
         m_menu = new MenuItemModel();
