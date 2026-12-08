@@ -4,6 +4,7 @@
 #include "guesteditor.h"
 
 #include "database.h"
+#include "repositories.h"
 #include "variantconversion.h"
 #include "item.h"
 
@@ -40,10 +41,11 @@ GuestEditor::GuestEditor(Database *database, QObject *parent)
 
 QVariantMap GuestEditor::guest() const
 {
+    Repositories &repositories = Repositories::instance();
     Guest guest;
-    guest.name = m_database->defaultGuestName();
+    guest.name = repositories.defaultGuestName();
     if (const std::optional<Session> session = m_database->currentSession()) {
-        if (const std::optional<Guest> stored = m_database->guest(session->guestId))
+        if (const std::shared_ptr<const Guest> stored = repositories.guests().get(session->guestId))
             guest = *stored;
     }
     return {
@@ -74,14 +76,16 @@ int GuestEditor::save(const QString &name, const QVariant &age, int gender, cons
     const std::optional<Session> session = m_database->currentSession();
     if (!session)
         return SaveFailed;
-    std::optional<Guest> guest = m_database->guest(session->guestId);
-    if (!guest)
+    Repositories &repositories = Repositories::instance();
+    const std::shared_ptr<const Guest> stored = repositories.guests().get(session->guestId);
+    if (!stored)
         return SaveFailed;
-    const int replaced = parse(*guest, m_database->defaultGuestName(), name, age, gender, weightKg, heightCm,
+    Guest guest = *stored;
+    const int replaced = parse(guest, repositories.defaultGuestName(), name, age, gender, weightKg, heightCm,
                                beerGraceMinutes, avgBeerMinutes, sobrietyThreshold);
     // The average is only the default for the next beer checks: a beer check keeps the value it was started with, so
     // there is nothing to override here (SPEC.MD 3.13, 3.14)
-    if (!m_database->updateGuest(*guest)) {
+    if (!repositories.guests().update(guest)) {
         qWarning("Cannot save the guest: %s", qPrintable(m_database->lastError()));
         return SaveFailed;
     }

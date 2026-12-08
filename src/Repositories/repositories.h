@@ -9,6 +9,8 @@
 #include "locationrepository.h"
 #include "optionsrepository.h"
 
+#include <QString>
+
 #include <memory>
 
 class Database;
@@ -91,6 +93,9 @@ public:
     OptionsRepository &options() { return m_options; }
     GuestRepository &guests() { return m_guests; }
     LocationRepository &locations() { return m_locations; }
+
+    // The default name of a guest in the language of the application (the stored language option, else the system language)
+    QString defaultGuestName() const;
 
     // Begins a transaction; the result is inactive when one is already active, there is no hook or the begin failed
     Transaction transaction();

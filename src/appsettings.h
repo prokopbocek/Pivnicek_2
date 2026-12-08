@@ -9,9 +9,10 @@
 #include <QString>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Database;
+struct Options;
 
-// The user settings (the theme, the language, the alcohol metering and the notifications), stored in the `setting` table and applied at once.
+// The user settings (the theme, the language, the alcohol metering and the notifications): the facade of the Options entity of
+// the options repository (Repositories::instance()) for QML; a change is written to the repository and applied at once.
 // Whatever is not set explicitly follows the system ("system").
 class AppSettings : public QObject
 {
@@ -28,7 +29,7 @@ class AppSettings : public QObject
     Q_PROPERTY(bool notifications READ notifications WRITE setNotifications NOTIFY notificationsChanged FINAL)
 
 public:
-    explicit AppSettings(Database *database, QObject *parent = nullptr);
+    explicit AppSettings(QObject *parent = nullptr);
 
     QString theme() const { return m_theme; }
     QString language() const { return m_language; }
@@ -66,7 +67,12 @@ signals:
     void notificationsChanged();
 
 private:
-    Database *m_database;
+    // Takes the values of the options (the repository notified a change)
+    void refresh();
+    // Applies the change to a copy of the options and writes it; false (and a warning) when the write failed
+    template<typename Change>
+    bool store(const char *what, Change change);
+
     QString m_theme;
     QString m_language;
     QString m_alcoholMetering;

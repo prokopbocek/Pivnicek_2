@@ -16,6 +16,9 @@ public:
     // Reads all the guests (replaces the content) and writes through `database` from now on; notifies reset()
     void load(Database &database);
 
+    // The implicit guest: the first one (null when there is none)
+    Pointer first() const { return isEmpty() ? Pointer() : *begin(); }
+
 protected:
     qint64 storeInsert(const Guest &entity) override;
     bool storeUpdate(const Guest &entity) override;

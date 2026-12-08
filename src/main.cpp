@@ -17,6 +17,7 @@
 #include "locationmodel.h"
 #include "menuitemmodel.h"
 #include "menuseeder.h"
+#include "repositories.h"
 #include "sessioncontroller.h"
 #include "sessionmodel.h"
 
@@ -45,13 +46,20 @@ int main(int argc, char *argv[])
 
     QQuickStyle::setStyle(QStringLiteral("Material"));
 
-    // The database, the settings and the models must outlive the QML engine
+    // The database, the repositories, the settings and the models must outlive the QML engine
     Database database(Database::defaultPath());
     if (!database.open())
         qCritical("Cannot open the database %s: %s", qPrintable(database.path()), qPrintable(database.lastError()));
 
+    // The configuration (the menu, the options, the guests and the locations) is loaded once and held by the repositories, which
+    // the models read through
+    Repositories repositories;
+    Repositories::ScopedInstance repositoriesInstance(repositories);
+    if (database.isOpen())
+        repositories.load(database);
+
     // The settings choose the language and the theme (what is not set follows the system)
-    AppSettings settings(&database);
+    AppSettings settings;
     Localization localization(app);
     localization.setSettings(&settings);
     localization.apply();
@@ -60,9 +68,9 @@ int main(int argc, char *argv[])
     QObject::connect(&settings, &AppSettings::themeChanged, &settings, [&settings] { applyTheme(settings.theme()); });
 
     // First start only: the pre-configured menu, in the language of the first start. Before the model reads the items.
-    if (database.isOpen() && !MenuSeeder::seed(database, localization.language()))
+    if (database.isOpen() && !MenuSeeder::seed(localization.language()))
         qCritical("Cannot create the pre-configured menu: %s", qPrintable(database.lastError()));
-    MenuItemModel menuItems(&database);
+    MenuItemModel menuItems;
     PrimaryItemModel primaryItems(&database, &menuItems);
     CheckModel check(&database);
     SessionController session(&database, &check);
@@ -70,7 +78,7 @@ int main(int argc, char *argv[])
     CheckEditor checkEditor(&database, &session);
     GuestEditor guestEditor(&database);
     SessionModel sessions(&database);
-    LocationModel locations(&database);
+    LocationModel locations;
     QObject::connect(&session, &SessionController::sessionClosed, &sessions, &SessionModel::reload);
     QObject::connect(&guestEditor, &GuestEditor::guestChanged, &session, &SessionController::refreshAverage);
     // The text of the reminders is part of the alarms

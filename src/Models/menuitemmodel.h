@@ -10,9 +10,8 @@
 #include <QList>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Database;
-
-// The configured items, sorted by category and then by name. Every change is written to the database at once.
+// The configured items, sorted by category and then by name. It shows the content of the item repository (Repositories::instance())
+// and follows its notifications; every change is made by writing to the repository.
 class MenuItemModel : public QAbstractListModel
 {
     Q_OBJECT
@@ -41,7 +40,7 @@ public:
     };
     Q_ENUM(InvalidField)
 
-    explicit MenuItemModel(Database *database, QObject *parent = nullptr);
+    explicit MenuItemModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -54,7 +53,7 @@ public:
                              const QVariant &volumeMl, const QVariant &alcohol) const;
 
     // Same parameters as validate(). Returns the id of the new item, or -1 when the values are not valid or the
-    // database write failed.
+    // write failed.
     Q_INVOKABLE qint64 addItem(int category, const QString &name, const QVariant &price,
                                const QVariant &volumeMl, const QVariant &alcohol);
     Q_INVOKABLE bool updateItem(qint64 id, int category, const QString &name, const QVariant &price,
@@ -67,7 +66,7 @@ public:
     Q_INVOKABLE QVariantMap itemDefaults(int category) const;
     Q_INVOKABLE int indexOfId(qint64 id) const;
 
-    // Reloads everything from the database
+    // Reads everything from the repository again
     void reload();
 
 signals:
@@ -76,6 +75,10 @@ signals:
     void itemRemoved(qint64 id);
 
 private:
+    // The reactions to the notifications of the repository
+    void itemAdded(qint64 id);
+    void itemChanged(qint64 id);
+    void itemDeleted(qint64 id);
     bool lessThan(const Item &a, const Item &b) const;
     // Row where the item belongs in the sorted list, not counting the row "ignoredRow"
     int sortedRow(const Item &item, int ignoredRow = -1) const;
@@ -85,7 +88,6 @@ private:
     static int parseItem(Item &item, int category, const QString &name, const QVariant &price,
                          const QVariant &volumeMl, const QVariant &alcohol);
 
-    Database *m_database;
     QCollator m_collator;
     QList<Item> m_items;
 };

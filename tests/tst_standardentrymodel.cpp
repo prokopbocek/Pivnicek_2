@@ -17,7 +17,7 @@ qint64 insertItem(Database &db, ItemCategory::Value category, const QString &nam
 {
     Item item = Item::forNewItem(category);
     item.name = name;
-    return db.insertMenuItem(item);
+    return TestHelpers::addItem(item);
 }
 
 QStringList names(const StandardEntryModel &model)
@@ -52,6 +52,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         StandardEntryModel *list = controller.standardEntries();
@@ -79,6 +80,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         StandardEntryModel *list = controller.standardEntries();
@@ -120,6 +122,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         StandardEntryModel *list = controller.standardEntries();
@@ -127,7 +130,7 @@ private slots:
         wine.name = QStringLiteral("Red wine");
         wine.price = 50;
         QVERIFY(controller.startBeerCheck(insertItem(db, ItemCategory::Beer, QStringLiteral("Kozel"))));
-        QVERIFY(model.addMenuItem(db.insertMenuItem(wine)));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(wine)));
         QCOMPARE(controller.beerTotal(), 50.0);
         const double promile = controller.alcoholPromile();
         QVERIFY(promile > 0); // a standard entry counts in full at once
@@ -143,6 +146,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         StandardEntryModel *list = controller.standardEntries();
@@ -165,6 +169,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         StandardEntryModel *list = controller.standardEntries();

@@ -137,6 +137,7 @@ private slots:
 
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         QCOMPARE(values.validate(editor), expected);
     }
@@ -145,6 +146,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         Values values;
         values.gender = GuestEditor::Male;
@@ -161,6 +163,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         const int all = GuestEditor::NameInvalid | GuestEditor::AgeInvalid | GuestEditor::GenderInvalid
                         | GuestEditor::WeightInvalid | GuestEditor::HeightInvalid | GuestEditor::BeerGraceInvalid
@@ -174,6 +177,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
 
         const QVariantMap guest = editor.guest();
@@ -198,6 +202,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         QSignalSpy changed(&editor, &GuestEditor::guestChanged);
 
@@ -221,6 +226,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
 
         Values values;
@@ -245,6 +251,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         QSignalSpy changed(&editor, &GuestEditor::guestChanged);
 
@@ -264,7 +271,7 @@ private slots:
         QCOMPARE(changed.size(), 1);
 
         const QVariantMap guest = editor.guest();
-        QCOMPARE(guest.value(QStringLiteral("name")).toString(), database.defaultGuestName());
+        QCOMPARE(guest.value(QStringLiteral("name")).toString(), Repositories::instance().defaultGuestName());
         QCOMPARE(guest.value(QStringLiteral("age")).toInt(), 35);
         QCOMPARE(guest.value(QStringLiteral("gender")).toInt(), int(GuestEditor::Male));
         QCOMPARE(guest.value(QStringLiteral("weightKg")).toDouble(), 75.0);
@@ -286,6 +293,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
 
         Values values;
@@ -304,6 +312,7 @@ private slots:
         {
             Database database(m_path);
             QVERIFY(database.open());
+            TestHelpers::RepositoriesScope repos(database);
             GuestEditor editor(&database);
             Values values;
             values.weight = QStringLiteral("62.5");
@@ -311,6 +320,7 @@ private slots:
         }
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
 
         const QVariantMap guest = editor.guest();
@@ -325,6 +335,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         QCOMPARE(Values().save(editor), 0);
 
@@ -343,11 +354,12 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
-        Guest stored = *database.firstGuest();
+        Guest stored = *TestHelpers::firstGuest();
         stored.avgBeerMinutes = 42.5;
         stored.avgEditedAt = 1763400000000;
-        QVERIFY(database.updateGuest(stored));
+        QVERIFY(TestHelpers::updateGuest(stored));
 
         // The dialog shows the configured value, as it is
         QCOMPARE(editor.guest().value(QStringLiteral("avgBeerMinutes")).toDouble(), 42.5);
@@ -355,8 +367,8 @@ private slots:
         // A different number replaces it; the guest has no edit time of the average any more (it belongs to the check)
         Values values; // the average is 25
         QCOMPARE(values.save(editor), 0);
-        QCOMPARE(database.firstGuest()->avgBeerMinutes, 25.0);
-        QCOMPARE(database.firstGuest()->avgEditedAt, std::optional<qint64>(1763400000000));
+        QCOMPARE(TestHelpers::firstGuest()->avgBeerMinutes, 25.0);
+        QCOMPARE(TestHelpers::firstGuest()->avgEditedAt, std::optional<qint64>(1763400000000));
         QCOMPARE(editor.guest().value(QStringLiteral("avgBeerMinutes")).toDouble(), 25.0);
     }
 
@@ -364,6 +376,7 @@ private slots:
     {
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
         std::optional<Session> session = database.currentSession();
         QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
@@ -388,7 +401,7 @@ private slots:
         Values values;
         values.average = QStringLiteral("50");
         QCOMPARE(values.save(editor), 0);
-        QCOMPARE(database.firstGuest()->avgBeerMinutes, 50.0);
+        QCOMPARE(TestHelpers::firstGuest()->avgBeerMinutes, 50.0);
         QCOMPARE(database.currentCheck()->avgBeerMinutes, before->avgBeerMinutes);
         QCOMPARE(database.currentCheck()->avgEditedAt, before->avgEditedAt);
     }
@@ -403,6 +416,7 @@ private:
         {
             Database database(m_path);
             QVERIFY(database.open());
+            TestHelpers::RepositoriesScope repos(database);
             QVERIFY(Database::latestSchemaVersion() >= 5);
         }
         {
@@ -440,8 +454,9 @@ private slots:
 
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         QCOMPARE(database.schemaVersion(), Database::latestSchemaVersion());
-        const std::optional<Guest> guest = database.firstGuest();
+        const std::optional<Guest> guest = TestHelpers::firstGuest();
         QVERIFY(guest);
         QCOMPARE(guest->name, QStringLiteral("Old"));
         QCOMPARE(guest->age, 35);
@@ -492,7 +507,8 @@ private slots:
 
         Database database(m_path);
         QVERIFY(database.open());
-        const std::optional<Guest> guest = database.firstGuest();
+        TestHelpers::RepositoriesScope repos(database);
+        const std::optional<Guest> guest = TestHelpers::firstGuest();
         QVERIFY(guest);
         QCOMPARE(guest->age, expectedAge);
         QCOMPARE(int(guest->gender), expectedGender);
@@ -506,6 +522,7 @@ private slots:
         {
             Database database(m_path);
             QVERIFY(database.open());
+            TestHelpers::RepositoriesScope repos(database);
             Session session = *database.currentSession();
             QVERIFY(session.start(CheckType::Standard, QDateTime(QDate(2026, 11, 15), QTime(20, 0))));
             session.address = QStringLiteral("U Fleků");
@@ -518,10 +535,11 @@ private slots:
 
         Database database(m_path);
         QVERIFY(database.open());
+        TestHelpers::RepositoriesScope repos(database);
         QCOMPARE(database.session(sessionId)->address, QStringLiteral("U Fleků"));
-        QCOMPARE(database.session(sessionId)->guestId, database.firstGuest()->id);
-        QCOMPARE(database.firstGuest()->age, 30);
-        QCOMPARE(database.firstGuest()->gender, Guest::Gender::Female);
+        QCOMPARE(database.session(sessionId)->guestId, TestHelpers::firstGuest()->id);
+        QCOMPARE(TestHelpers::firstGuest()->age, 30);
+        QCOMPARE(TestHelpers::firstGuest()->gender, Guest::Gender::Female);
     }
 
 private:

@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "database.h"
+#include "testhelpers.h"
 #include "legacyschema.h"
 #include "locationmodel.h"
 #include "sessionmodel.h"
@@ -52,7 +53,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QCOMPARE(model.rowCount(), 0);
         QCOMPARE(model.property("count").toInt(), 0);
         QCOMPARE(model.selectedCount(), 0);
@@ -63,7 +65,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const QHash<int, QByteArray> roles = model.roleNames();
         QCOMPARE(roles.value(LocationModel::IdRole), QByteArray("locationId"));
         QCOMPARE(roles.value(LocationModel::NameRole), QByteArray("name"));
@@ -74,7 +77,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QSignalSpy inserted(&model, &QAbstractItemModel::rowsInserted);
         QSignalSpy countChanged(&model, &LocationModel::countChanged);
 
@@ -87,8 +91,8 @@ private slots:
         QCOMPARE(model.indexOfId(id), 0);
         QCOMPARE(model.get(0).value(QStringLiteral("name")).toString(), QStringLiteral("U Fleků"));
 
-        QCOMPARE(db.locations().size(), 1);
-        QCOMPARE(db.locations().first().name, QStringLiteral("U Fleků"));
+        QCOMPARE(TestHelpers::locations().size(), 1);
+        QCOMPARE(TestHelpers::locations().first().name, QStringLiteral("U Fleků"));
         QVERIFY(model.get(5).isEmpty());
     }
 
@@ -96,7 +100,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("U Medvídků")) > 0);
         QVERIFY(model.add(QStringLiteral("Bukowski")) > 0);
         QVERIFY(model.add(QStringLiteral("kozlovna")) > 0);
@@ -105,7 +110,7 @@ private slots:
                                             QStringLiteral("U Medvídků"), QStringLiteral("Zlý časy")}));
 
         // a model created later sorts the stored rows the same way
-        LocationModel again(&db);
+        LocationModel again;
         QCOMPARE(names(again), names(model));
     }
 
@@ -115,19 +120,21 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QCOMPARE(model.validate(QString()), int(LocationModel::NameMissing));
         QCOMPARE(model.validate(QStringLiteral("   ")), int(LocationModel::NameMissing));
         QCOMPARE(model.add(QStringLiteral("  ")), qint64(-1));
         QCOMPARE(model.rowCount(), 0);
-        QVERIFY(db.locations().isEmpty());
+        QVERIFY(TestHelpers::locations().isEmpty());
     }
 
     void duplicateNameIsRejectedIgnoringCase()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("U Fleků")) > 0);
 
         QCOMPARE(model.validate(QStringLiteral("U Fleků")), int(LocationModel::NameTaken));
@@ -142,7 +149,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 id = model.add(QStringLiteral("U Fleků"));
         const qint64 other = model.add(QStringLiteral("Bukowski"));
         QCOMPARE(model.validate(QStringLiteral("U Fleků"), id), 0);
@@ -156,7 +164,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 a = model.add(QStringLiteral("Alfa"));
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
         QVERIFY(model.add(QStringLiteral("Gama")) > 0);
@@ -172,8 +181,8 @@ private slots:
         QCOMPARE(names(model).first(), QStringLiteral("Aaa"));
         QVERIFY(model.rename(a, QStringLiteral("Aab")));
         QCOMPARE(names(model), (QStringList{QStringLiteral("Aab"), QStringLiteral("Beta"), QStringLiteral("Gama")}));
-        QCOMPARE(db.locations().size(), 3);
-        for (const Location &location : db.locations()) {
+        QCOMPARE(TestHelpers::locations().size(), 3);
+        for (const Location &location : TestHelpers::locations()) {
             if (location.id == a)
                 QCOMPARE(location.name, QStringLiteral("Aab"));
         }
@@ -183,7 +192,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 id = model.add(QStringLiteral("u fleků"));
         QVERIFY(model.rename(id, QStringLiteral("U Fleků")));
         QCOMPARE(names(model), QStringList{QStringLiteral("U Fleků")});
@@ -193,7 +203,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 a = model.add(QStringLiteral("Alfa"));
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
         QVERIFY(!model.rename(a, QStringLiteral("  ")));
@@ -208,7 +219,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("Alfa")) > 0);
         const qint64 b = model.add(QStringLiteral("Beta"));
         QSignalSpy removed(&model, &QAbstractItemModel::rowsRemoved);
@@ -218,7 +230,7 @@ private slots:
         QCOMPARE(removed.size(), 1);
         QCOMPARE(countChanged.size(), 1);
         QCOMPARE(names(model), QStringList{QStringLiteral("Alfa")});
-        QCOMPARE(db.locations().size(), 1);
+        QCOMPARE(TestHelpers::locations().size(), 1);
         QVERIFY(!model.remove(b)); // already gone
     }
 
@@ -226,7 +238,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 id = model.add(QStringLiteral("Alfa"));
         QVERIFY(model.remove(id));
         QVERIFY(model.add(QStringLiteral("Alfa")) > 0);
@@ -236,7 +249,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 id = model.add(QStringLiteral("U Fleků"));
 
         Session session = *db.currentSession();
@@ -260,7 +274,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("Alfa")) > 0);
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
         QSignalSpy selection(&model, &LocationModel::selectionChanged);
@@ -286,7 +301,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("Alfa")) > 0);
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
         QVERIFY(model.add(QStringLiteral("Gama")) > 0);
@@ -307,7 +323,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         const qint64 a = model.add(QStringLiteral("Alfa"));
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
         model.toggle(0); // Alfa
@@ -322,7 +339,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         for (const QString &name : {QStringLiteral("Alfa"), QStringLiteral("Beta"), QStringLiteral("Gama"),
                                     QStringLiteral("Delta")})
             QVERIFY(model.add(name) > 0);
@@ -334,7 +352,7 @@ private slots:
         QSignalSpy selection(&model, &LocationModel::selectionChanged);
         QVERIFY(model.removeSelected());
         QCOMPARE(names(model), (QStringList{QStringLiteral("Beta"), QStringLiteral("Gama")}));
-        QCOMPARE(db.locations().size(), 2);
+        QCOMPARE(TestHelpers::locations().size(), 2);
         QCOMPARE(model.selectedCount(), 0);
         QVERIFY(!selection.isEmpty());
     }
@@ -343,7 +361,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(!model.removeAll()); // nothing to delete
         QVERIFY(model.add(QStringLiteral("Alfa")) > 0);
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
@@ -353,7 +372,7 @@ private slots:
         QCOMPARE(model.rowCount(), 0);
         QCOMPARE(model.selectedCount(), 0);
         QVERIFY(!model.allSelected());
-        QVERIFY(db.locations().isEmpty());
+        QVERIFY(TestHelpers::locations().isEmpty());
         QVERIFY(!countChanged.isEmpty());
     }
 
@@ -361,10 +380,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("Alfa")) > 0);
         QVERIFY(model.add(QStringLiteral("Beta")) > 0);
-        // The second row disappears behind the back of the model: the whole deletion is rolled back
+        // The second row disappears behind the back of the model: the whole deletion is rolled back and the model shows
+        // what the database holds
         QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
         raw.setDatabaseName(m_path);
         QVERIFY(raw.open());
@@ -377,10 +398,10 @@ private slots:
         QSqlDatabase::removeDatabase(connectionName);
 
         expectWarning(); // the failed write of the database
-        QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Cannot delete the locations: .*")));
         QVERIFY(!model.removeAll());
-        QCOMPARE(model.rowCount(), 2);
-        QCOMPARE(db.locations().size(), 1); // Alfa was not deleted
+        QCOMPARE(model.rowCount(), 1);
+        QCOMPARE(model.get(0).value(QStringLiteral("name")).toString(), QStringLiteral("Alfa"));
+        QCOMPARE(TestHelpers::locations().size(), 1); // Alfa was not deleted
     }
 
     // ---- persistence and the migration ----
@@ -390,14 +411,16 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            LocationModel model(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            LocationModel model;
             QVERIFY(model.add(QStringLiteral("U Fleků")) > 0);
             const qint64 b = model.add(QStringLiteral("Bukowski"));
             QVERIFY(model.rename(b, QStringLiteral("Bukowski Bar")));
         }
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         QCOMPARE(names(model), (QStringList{QStringLiteral("Bukowski Bar"), QStringLiteral("U Fleků")}));
         QCOMPARE(model.selectedCount(), 0); // the selection is not stored
     }
@@ -408,13 +431,14 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             QVERIFY(db.latestSchemaVersion() >= 4);
             Session session = *db.currentSession();
             QVERIFY(session.start(CheckType::Standard, QDateTime(QDate(2026, 11, 15), QTime(20, 0))));
             session.address = QStringLiteral("U Fleků");
             QVERIFY(db.updateSession(session));
             sessionId = session.id;
-            QVERIFY(db.setSetting(QStringLiteral("theme"), QStringLiteral("dark")));
+            QVERIFY(TestHelpers::setSetting(db, QStringLiteral("theme"), QStringLiteral("dark")));
         }
 
         // Back to the schema of the previous release: no location table, version 3
@@ -442,20 +466,22 @@ private slots:
 
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-        QVERIFY(db.locations().isEmpty());
+        QVERIFY(TestHelpers::locations().isEmpty());
         QCOMPARE(db.session(sessionId)->address, QStringLiteral("U Fleků"));
-        QCOMPARE(db.setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
-        LocationModel model(&db);
+        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
+        LocationModel model;
         QVERIFY(model.add(QStringLiteral("U Fleků")) > 0);
-        QCOMPARE(db.locations().size(), 1);
+        QCOMPARE(TestHelpers::locations().size(), 1);
     }
 
     void manyLocationsAreHandled()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel model;
         for (int i = 0; i < 200; ++i)
             QVERIFY(model.add(QStringLiteral("Pub %1").arg(i, 3, 10, QLatin1Char('0'))) > 0);
         QCOMPARE(model.rowCount(), 200);
@@ -463,7 +489,7 @@ private slots:
         QVERIFY(model.allSelected());
         QVERIFY(model.removeSelected());
         QCOMPARE(model.rowCount(), 0);
-        QVERIFY(db.locations().isEmpty());
+        QVERIFY(TestHelpers::locations().isEmpty());
     }
 
 private:

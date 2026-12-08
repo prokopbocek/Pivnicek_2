@@ -149,9 +149,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 id = db.insertMenuItem(kozel());
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 id = TestHelpers::addItem(kozel());
         QVERIFY(id > 0);
-        const Item read = *db.menuItem(id);
+        const Item read = *TestHelpers::item(id);
         QCOMPARE(read.id, id);
         QCOMPARE(read.name, QStringLiteral("Kozel"));
         QCOMPARE(read.category, ItemCategory::Beer);
@@ -162,23 +163,24 @@ private slots:
         Item changed = read;
         changed.price.reset();
         changed.category = ItemCategory::Wine;
-        QVERIFY(db.updateMenuItem(changed));
-        QVERIFY(!db.menuItem(id)->price);
-        QCOMPARE(db.menuItem(id)->category, ItemCategory::Wine);
+        QVERIFY(TestHelpers::updateItem(changed));
+        QVERIFY(!TestHelpers::item(id)->price);
+        QCOMPARE(TestHelpers::item(id)->category, ItemCategory::Wine);
     }
 
     void anEntrySurvivesTheMappingWithItsAdditionTimes()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(kozel());
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 itemId = TestHelpers::addItem(kozel());
         const qint64 checkId = db.currentCheck()->id;
-        Entry entry = Entry::fromItem(*db.menuItem(itemId), 3);
+        Entry entry = Entry::fromItem(*TestHelpers::item(itemId), 3);
         const qint64 id = db.insertCheckEntry(checkId, entry);
         QVERIFY(id > 0);
         QVERIFY(db.insertEntryRecord(id, 3000) > 0);
         QVERIFY(db.insertEntryRecord(id, 1000) > 0);
-        Entry second = Entry::fromItem(*db.menuItem(itemId), 1);
+        Entry second = Entry::fromItem(*TestHelpers::item(itemId), 1);
         const qint64 secondId = db.insertCheckEntry(checkId, second);
         QVERIFY(secondId > 0);
 
@@ -200,8 +202,9 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
 
-        Guest guest = *db.firstGuest();
+        Guest guest = *TestHelpers::firstGuest();
         guest.name = QStringLiteral("Franta");
         guest.age = 41;
         guest.gender = Guest::Gender::Female;
@@ -211,8 +214,8 @@ private slots:
         guest.avgBeerMinutes = 25;
         guest.avgEditedAt = 1763400000000;
         guest.sobrietyThreshold = 0.5;
-        QVERIFY(db.updateGuest(guest));
-        const Guest readGuest = *db.guest(guest.id);
+        QVERIFY(TestHelpers::updateGuest(guest));
+        const Guest readGuest = *TestHelpers::guest(guest.id);
         QCOMPARE(readGuest.name, QStringLiteral("Franta"));
         QCOMPARE(readGuest.age, 41);
         QCOMPARE(readGuest.gender, Guest::Gender::Female);
@@ -255,14 +258,15 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 id = db.insertLocation(QStringLiteral("U Fleků"));
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 id = TestHelpers::addLocation(QStringLiteral("U Fleků"));
         QVERIFY(id > 0);
-        Location location = db.locations().first();
+        Location location = TestHelpers::locations().first();
         QCOMPARE(location.id, id);
         QCOMPARE(location.name, QStringLiteral("U Fleků"));
         location.name = QStringLiteral("U Zlatého tygra");
-        QVERIFY(db.updateLocation(location));
-        QCOMPARE(db.locations().first().name, QStringLiteral("U Zlatého tygra"));
+        QVERIFY(TestHelpers::updateLocation(location));
+        QCOMPARE(TestHelpers::locations().first().name, QStringLiteral("U Zlatého tygra"));
     }
 
     void optionsAreReadFromAndWrittenToTheSettingRows()
@@ -271,7 +275,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            const Options defaults = db.options();
+            TestHelpers::RepositoriesScope repos(db);
+            const Options defaults = Repositories::instance().options().current();
             QCOMPARE(defaults.id, qint64(1));
             QCOMPARE(defaults.theme, QStringLiteral("system"));
             QCOMPARE(defaults.language, QStringLiteral("system"));
@@ -291,12 +296,13 @@ private slots:
             options.lastBeerItemId = 9;
             options.menuSeeded = true;
             options.wineSeeded = true;
-            QVERIFY(db.setOptions(options));
+            QVERIFY(Repositories::instance().options().update(options));
         }
         // ... and what was written survives a restart, under the keys the rest of the application reads
         Database db(m_path);
         QVERIFY(db.open());
-        const Options read = db.options();
+        TestHelpers::RepositoriesScope repos(db);
+        const Options read = Repositories::instance().options().current();
         QCOMPARE(read.theme, QStringLiteral("dark"));
         QCOMPARE(read.language, QStringLiteral("cs"));
         QCOMPARE(read.alcoholMetering, QStringLiteral("immediate"));
@@ -305,18 +311,18 @@ private slots:
         QCOMPARE(read.lastBeerItemId, qint64(9));
         QVERIFY(read.menuSeeded);
         QVERIFY(read.wineSeeded);
-        QCOMPARE(db.setting(DatabaseMapping::themeKey()), std::optional<QString>(QStringLiteral("dark")));
-        QCOMPARE(db.setting(DatabaseMapping::lastLocationKey()), std::optional<QString>(QStringLiteral("4")));
-        QCOMPARE(db.setting(DatabaseMapping::notificationsKey()), std::optional<QString>(QStringLiteral("off")));
+        QCOMPARE(TestHelpers::setting(db, DatabaseMapping::themeKey()), std::optional<QString>(QStringLiteral("dark")));
+        QCOMPARE(TestHelpers::setting(db, DatabaseMapping::lastLocationKey()), std::optional<QString>(QStringLiteral("4")));
+        QCOMPARE(TestHelpers::setting(db, DatabaseMapping::notificationsKey()), std::optional<QString>(QStringLiteral("off")));
 
         // A flag that is cleared and an id that is cleared leave no row
         Options cleared = read;
         cleared.menuSeeded = false;
         cleared.lastBeerItemId = -1;
-        QVERIFY(db.setOptions(cleared));
-        QVERIFY(!db.setting(DatabaseMapping::menuSeededKey()));
-        QVERIFY(!db.setting(DatabaseMapping::lastBeerKey()));
-        QVERIFY(db.setting(DatabaseMapping::wineSeededKey()));
+        QVERIFY(Repositories::instance().options().update(cleared));
+        QVERIFY(!TestHelpers::setting(db, DatabaseMapping::menuSeededKey()));
+        QVERIFY(!TestHelpers::setting(db, DatabaseMapping::lastBeerKey()));
+        QVERIFY(TestHelpers::setting(db, DatabaseMapping::wineSeededKey()));
     }
 
     void unknownOrDamagedOptionRowsGiveTheDefaults()

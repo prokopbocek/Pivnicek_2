@@ -2,6 +2,7 @@
 // This file was created by Prokop Bocek.
 
 #include "database.h"
+#include "testhelpers.h"
 #include "menuitemmodel.h"
 #include "menuseeder.h"
 
@@ -92,12 +93,13 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(!db.setting(MenuSeeder::seededSetting()));
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QVERIFY(db.setting(MenuSeeder::seededSetting()));
-        QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(!TestHelpers::setting(db, MenuSeeder::seededSetting()));
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        QVERIFY(TestHelpers::setting(db, MenuSeeder::seededSetting()));
+        QVERIFY(TestHelpers::setting(db, MenuSeeder::wineSeededSetting()));
 
-        const QList<Item> items = db.menuItems();
+        const QList<Item> items = TestHelpers::items();
         QCOMPARE(items.size(), 14);
         int beers = 0, drinks = 0, wines = 0, foods = 0;
         for (const Item &item : items) {
@@ -161,8 +163,9 @@ private slots:
 
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("en")));
-        QVERIFY(findItem(db.menuItems(), QStringLiteral("Goulash")).id > 0);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("en")));
+        QVERIFY(findItem(TestHelpers::items(), QStringLiteral("Goulash")).id > 0);
     }
 
     void secondStartDoesNotDuplicate()
@@ -170,13 +173,15 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
         }
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("en"))); // not even in another language
-        QCOMPARE(db.menuItems().size(), 14);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        QVERIFY(MenuSeeder::seed(QStringLiteral("en"))); // not even in another language
+        QCOMPARE(TestHelpers::items().size(), 14);
     }
 
     void deletedItemsDoNotComeBack()
@@ -184,16 +189,18 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-            MenuItemModel model(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+            MenuItemModel model;
             QCOMPARE(model.rowCount(), 14);
             QVERIFY(model.removeItem(model.get(0).value(QStringLiteral("id")).toLongLong()));
             QCOMPARE(model.rowCount(), 13);
         }
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QCOMPARE(db.menuItems().size(), 13);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        QCOMPARE(TestHelpers::items().size(), 13);
     }
 
     // A menu that an earlier version seeded (flag set, no wine flag) gets the two wine items, once
@@ -202,7 +209,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
         }
         makeItLookPreWine(m_path); // the database of the previous release: no wine items, no wine flag
         if (QTest::currentTestFailed())
@@ -210,23 +218,25 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, QStringLiteral("en")));
-            const QList<Item> items = db.menuItems();
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(QStringLiteral("en")));
+            const QList<Item> items = TestHelpers::items();
             QCOMPARE(items.size(), 14);
             QCOMPARE(findItem(items, QStringLiteral("Red wine")).category, ItemCategory::Wine);
             QCOMPARE(findItem(items, QStringLiteral("White wine")).alcohol, std::optional<double>(11.0));
-            QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
+            QVERIFY(TestHelpers::setting(db, MenuSeeder::wineSeededSetting()));
 
             // The user deletes them: they do not come back
             for (const Item &item : items) {
                 if (item.category == ItemCategory::Wine)
-                    QVERIFY(db.removeMenuItem(item.id));
+                    QVERIFY(TestHelpers::removeItem(item.id));
             }
         }
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("en")));
-        QCOMPARE(db.menuItems().size(), 12);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("en")));
+        QCOMPARE(TestHelpers::items().size(), 12);
     }
 
     void upgradedMenuWithoutItemsGetsOnlyTheWineItems()
@@ -234,7 +244,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
         }
         makeItLookPreWine(m_path, true);
         if (QTest::currentTestFailed())
@@ -242,8 +253,9 @@ private slots:
         // The user emptied the menu on purpose; the upgrade adds only the two wine items, once
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QCOMPARE(db.menuItems().size(), 2);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        QCOMPARE(TestHelpers::items().size(), 2);
     }
 
     void deletingEveryItemKeepsTheMenuEmpty()
@@ -251,15 +263,17 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-            const QList<Item> items = db.menuItems();
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+            const QList<Item> items = TestHelpers::items();
             for (const Item &item : items)
-                QVERIFY(db.removeMenuItem(item.id));
+                QVERIFY(TestHelpers::removeItem(item.id));
         }
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QVERIFY(db.menuItems().isEmpty());
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        QVERIFY(TestHelpers::items().isEmpty());
     }
 
     void seededMenuIsOrderedLargeBeforeSmallInBothLanguages()
@@ -268,8 +282,9 @@ private slots:
             QFile::remove(m_path);
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(MenuSeeder::seed(db, language));
-            MenuItemModel model(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(MenuSeeder::seed(language));
+            MenuItemModel model;
             QStringList names;
             for (int row = 0; row < model.rowCount(); ++row)
                 names << model.data(model.index(row), MenuItemModel::NameRole).toString();
@@ -293,12 +308,13 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        MenuItemModel model(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        MenuItemModel model;
         QCOMPARE(model.rowCount(), 14);
-        const qint64 id = findItem(db.menuItems(), QStringLiteral("Steak")).id;
+        const qint64 id = findItem(TestHelpers::items(), QStringLiteral("Steak")).id;
         QVERIFY(model.updateItem(id, ItemCategory::Food, QStringLiteral("Svíčková"), 189, QVariant(), QVariant()));
-        QCOMPARE(findItem(db.menuItems(), QStringLiteral("Svíčková")).price, std::optional<double>(189.0));
+        QCOMPARE(findItem(TestHelpers::items(), QStringLiteral("Svíčková")).price, std::optional<double>(189.0));
     }
 
     void upgradeFromPhase1KeepsTheItemsAndIsNotSeeded()
@@ -309,18 +325,19 @@ private slots:
 
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         QVERIFY(Database::latestSchemaVersion() >= 2);
         // The migration 1 -> 2 keeps the old data
-        QCOMPARE(db.menuItems().size(), 1);
+        QCOMPARE(TestHelpers::items().size(), 1);
         QCOMPARE(db.checkEntries(currentCheckId(db)).size(), 1);
         QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 3);
 
-        QVERIFY(MenuSeeder::seed(db, QStringLiteral("cs")));
-        QCOMPARE(db.menuItems().size(), 1);
-        QCOMPARE(db.menuItems().first().name, QStringLiteral("Kozel"));
-        QVERIFY(db.setting(MenuSeeder::seededSetting())); // it got the flags
-        QVERIFY(db.setting(MenuSeeder::wineSeededSetting()));
+        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
+        QCOMPARE(TestHelpers::items().size(), 1);
+        QCOMPARE(TestHelpers::items().first().name, QStringLiteral("Kozel"));
+        QVERIFY(TestHelpers::setting(db, MenuSeeder::seededSetting())); // it got the flags
+        QVERIFY(TestHelpers::setting(db, MenuSeeder::wineSeededSetting()));
     }
 
     void settingsAreStoredAndReplaced()
@@ -328,25 +345,30 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            QVERIFY(!db.setting(QStringLiteral("theme")));
-            QVERIFY(db.setSetting(QStringLiteral("theme"), QStringLiteral("dark")));
-            QVERIFY(db.setSetting(QStringLiteral("theme"), QStringLiteral("light")));
+            TestHelpers::RepositoriesScope repos(db);
+            QVERIFY(!TestHelpers::setting(db, QStringLiteral("theme")));
+            QVERIFY(TestHelpers::setSetting(db, QStringLiteral("theme"), QStringLiteral("dark")));
+            QVERIFY(TestHelpers::setSetting(db, QStringLiteral("theme"), QStringLiteral("light")));
         }
         Database db(m_path);
         QVERIFY(db.open());
-        QCOMPARE(db.setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("light")));
+        TestHelpers::RepositoriesScope repos(db);
+        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("light")));
     }
 
     void rolledBackTransactionChangesNothing()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(db.beginTransaction());
-        QVERIFY(db.setSetting(QStringLiteral("a"), QStringLiteral("1")));
-        QVERIFY(db.insertMenuItem(Item::defaults()) > 0);
-        db.rollbackTransaction();
-        QVERIFY(!db.setting(QStringLiteral("a")));
-        QVERIFY(db.menuItems().isEmpty());
+        TestHelpers::RepositoriesScope repos(db);
+        {
+            Repositories::Transaction transaction = Repositories::instance().transaction();
+            QVERIFY(transaction.isActive());
+            QVERIFY(TestHelpers::setSetting(db, QStringLiteral("a"), QStringLiteral("1")));
+            QVERIFY(TestHelpers::addItem(Item::defaults()) > 0);
+        } // rolled back
+        QVERIFY(!TestHelpers::setting(db, QStringLiteral("a")));
+        QVERIFY(TestHelpers::items().isEmpty());
     }
 
 private:

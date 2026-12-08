@@ -38,6 +38,7 @@ QString wineSeededKey();
 QString itemSelect(); // all items, to be followed by WHERE / ORDER BY
 QString itemInsert();
 QString itemUpdate(); // WHERE id = ?
+QString itemDelete(); // ? = id
 Item readItem(const QSqlQuery &query);
 void bindItem(QSqlQuery &query, const Item &item);
 
@@ -57,6 +58,7 @@ QString entryLastTimeDelete();   // ? = entry id
 QString guestSelect();
 QString guestInsert();
 QString guestUpdate();
+QString guestDelete(); // ? = id
 Guest readGuest(const QSqlQuery &query);
 void bindGuest(QSqlQuery &query, const Guest &guest);
 
@@ -79,6 +81,7 @@ void bindCheckUpdate(QSqlQuery &query, const Check &check); // the values of the
 QString locationSelect();
 QString locationInsert();
 QString locationUpdate();
+QString locationDelete(); // ? = id
 Location readLocation(const QSqlQuery &query);
 void bindLocation(QSqlQuery &query, const Location &location);
 

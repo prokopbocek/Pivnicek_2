@@ -27,7 +27,7 @@ Item beerItem(const QString &name)
 qint64 addClosedSession(Database &db, const QString &name, const QDate &date, CheckType type)
 {
     Session session;
-    session.guestId = db.firstGuest()->id;
+    session.guestId = TestHelpers::firstGuest()->id;
     session.state = SessionState::New;
     session.name = name;
     session.date = date;
@@ -76,6 +76,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
         QCOMPARE(model.rowCount(), 0);
         QCOMPARE(model.property("count").toInt(), 0);
@@ -85,6 +86,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
         QCOMPARE(model.rowCount(), 0); // the new session
 
@@ -103,6 +105,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 3, 10), CheckType::Standard);
         addClosedSession(db, QStringLiteral("A"), QDate(2026, 1, 5), CheckType::Standard);
         addClosedSession(db, QStringLiteral("D"), QDate(2026, 11, 2), CheckType::Standard);
@@ -117,8 +120,9 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *db.guestCheckOf(id, db.firstGuest()->id);
+        Check check = *db.guestCheckOf(id, TestHelpers::firstGuest()->id);
         Item pilsner = beerItem(QStringLiteral("Pilsner Urquell Velký"));
         pilsner.volumeMl = 500;
         pilsner.alcohol = 4.7;
@@ -143,8 +147,9 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *db.guestCheckOf(id, db.firstGuest()->id);
+        Check check = *db.guestCheckOf(id, TestHelpers::firstGuest()->id);
         Item pilsner = beerItem(QStringLiteral("Pilsner Urquell Velký"));
         pilsner.category = ItemCategory::Wine;
         QVERIFY(TestHelpers::storeBeerCheck(db, check, pilsner, 2));
@@ -168,6 +173,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("No beer"), QDate(2026, 5, 1), CheckType::Beer);
 
         SessionModel model(&db);
@@ -181,11 +187,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *db.guestCheckOf(id, db.firstGuest()->id);
-        QVERIFY(TestHelpers::storeBeerCheck(db, check, *db.menuItem(itemId), 3));
-        QVERIFY(db.removeMenuItem(itemId));
+        Check check = *db.guestCheckOf(id, TestHelpers::firstGuest()->id);
+        QVERIFY(TestHelpers::storeBeerCheck(db, check, *TestHelpers::item(itemId), 3));
+        QVERIFY(TestHelpers::removeItem(itemId));
 
         SessionModel model(&db);
         QCOMPARE(model.data(model.index(0), SessionModel::BeerNameRole).toString(), QStringLiteral("Kozel"));
@@ -196,9 +203,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 withEntries = addClosedSession(db, QStringLiteral("Entries"), QDate(2026, 5, 2), CheckType::Standard);
         const qint64 empty = addClosedSession(db, QStringLiteral("Empty"), QDate(2026, 5, 1), CheckType::Standard);
-        const qint64 checkId = db.guestCheckOf(withEntries, db.firstGuest()->id)->id;
+        const qint64 checkId = db.guestCheckOf(withEntries, TestHelpers::firstGuest()->id)->id;
         QVERIFY(db.insertCheckEntry(checkId, entry(QStringLiteral("Kozel"), 4)) > 0);
         QVERIFY(db.insertCheckEntry(checkId, entry(QStringLiteral("Budvar"), 0)) > 0);
         QVERIFY(db.insertCheckEntry(checkId, entry(QStringLiteral("Gambrinus"), 1)) > 0);
@@ -226,8 +234,9 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Priced"), QDate(2026, 5, 2), CheckType::Standard);
-        const qint64 checkId = db.guestCheckOf(id, db.firstGuest()->id)->id;
+        const qint64 checkId = db.guestCheckOf(id, TestHelpers::firstGuest()->id)->id;
         Entry kozel = entry(QStringLiteral("Kozel"), 3);
         kozel.item.price = 45;
         Entry budvar = entry(QStringLiteral("Budvar"), 0); // not counted
@@ -267,6 +276,7 @@ private slots:
 
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
         QCOMPARE(model.validate(name, date), expected);
     }
@@ -277,6 +287,7 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             id = addClosedSession(db, QStringLiteral("Old"), QDate(2026, 5, 1), CheckType::Standard);
             SessionModel model(&db);
             QVERIFY(model.updateSession(id, QStringLiteral("  New name "), QStringLiteral("2026-06-02"),
@@ -288,19 +299,21 @@ private slots:
         // After a restart
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
         QCOMPARE(model.rowCount(), 1);
         QCOMPARE(model.data(model.index(0), SessionModel::NameRole).toString(), QStringLiteral("New name"));
         QCOMPARE(model.data(model.index(0), SessionModel::DateRole).toDate(), QDate(2026, 6, 2));
         QCOMPARE(model.data(model.index(0), SessionModel::LocationRole).toString(), QStringLiteral("U Fleků, Praha"));
         QCOMPARE(db.session(id)->state, SessionState::Closed); // the state and the check are not touched
-        QVERIFY(db.guestCheckOf(id, db.firstGuest()->id).has_value());
+        QVERIFY(db.guestCheckOf(id, TestHelpers::firstGuest()->id).has_value());
     }
 
     void anEmptyAddressIsAllowed()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
         SessionModel model(&db);
         QVERIFY(model.updateSession(id, QStringLiteral("S"), QStringLiteral("2026-05-01"), QStringLiteral("Pub")));
@@ -313,6 +326,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 a = addClosedSession(db, QStringLiteral("A"), QDate(2026, 1, 1), CheckType::Standard);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 2, 1), CheckType::Standard);
         SessionModel model(&db);
@@ -327,6 +341,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
         const qint64 currentId = db.currentSession()->id;
         SessionModel model(&db);
@@ -345,10 +360,11 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 2), CheckType::Standard);
         const qint64 gone = addClosedSession(db, QStringLiteral("Gone"), QDate(2026, 5, 1), CheckType::Standard);
-        const qint64 keepCheck = db.guestCheckOf(keep, db.firstGuest()->id)->id;
-        const qint64 goneCheck = db.guestCheckOf(gone, db.firstGuest()->id)->id;
+        const qint64 keepCheck = db.guestCheckOf(keep, TestHelpers::firstGuest()->id)->id;
+        const qint64 goneCheck = db.guestCheckOf(gone, TestHelpers::firstGuest()->id)->id;
         QVERIFY(db.insertCheckEntry(keepCheck, entry(QStringLiteral("Kozel"), 1)) > 0);
         QVERIFY(db.insertCheckEntry(goneCheck, entry(QStringLiteral("Budvar"), 2)) > 0);
         QVERIFY(db.insertCheckEntry(goneCheck, entry(QStringLiteral("Gambrinus"), 3)) > 0);
@@ -367,7 +383,7 @@ private slots:
         QCOMPARE(db.checkEntryCount(goneCheck), 0);
         // The other session, the guest and the current session are untouched
         QCOMPARE(db.checkEntryCount(keepCheck), 1);
-        QVERIFY(db.firstGuest().has_value());
+        QVERIFY(TestHelpers::firstGuest().has_value());
         QVERIFY(db.currentSession().has_value());
 
         QVERIFY(!model.removeSession(gone)); // already gone
@@ -380,12 +396,14 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             const qint64 id = addClosedSession(db, QStringLiteral("Gone"), QDate(2026, 5, 1), CheckType::Standard);
             SessionModel model(&db);
             QVERIFY(model.removeSession(id));
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
         QCOMPARE(model.rowCount(), 0);
     }
@@ -395,6 +413,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 1), CheckType::Standard);
         SessionModel model(&db);
         QCOMPARE(model.selectedCount(), 0);
@@ -408,6 +427,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Beer);
         SessionModel model(&db);
@@ -442,6 +462,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         for (int i = 0; i < 4; ++i)
             addClosedSession(db, QStringLiteral("S%1").arg(i), QDate(2026, 5, 1 + i), CheckType::Standard);
         SessionModel model(&db);
@@ -472,6 +493,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
         model.selectAll();
         QCOMPARE(model.selectedCount(), 0);
@@ -484,6 +506,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 older = addClosedSession(db, QStringLiteral("Older"), QDate(2026, 5, 1), CheckType::Standard);
         addClosedSession(db, QStringLiteral("Newer"), QDate(2026, 5, 2), CheckType::Standard);
         SessionModel model(&db);
@@ -498,13 +521,14 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 4), CheckType::Standard);
         const qint64 goneA = addClosedSession(db, QStringLiteral("GoneA"), QDate(2026, 5, 3), CheckType::Standard);
         const qint64 goneB = addClosedSession(db, QStringLiteral("GoneB"), QDate(2026, 5, 2), CheckType::Beer);
         const qint64 keepToo = addClosedSession(db, QStringLiteral("KeepToo"), QDate(2026, 5, 1), CheckType::Standard);
-        const qint64 goneACheck = db.guestCheckOf(goneA, db.firstGuest()->id)->id;
+        const qint64 goneACheck = db.guestCheckOf(goneA, TestHelpers::firstGuest()->id)->id;
         QVERIFY(db.insertCheckEntry(goneACheck, entry(QStringLiteral("Budvar"), 2)) > 0);
-        const qint64 keepCheck = db.guestCheckOf(keep, db.firstGuest()->id)->id;
+        const qint64 keepCheck = db.guestCheckOf(keep, TestHelpers::firstGuest()->id)->id;
         QVERIFY(db.insertCheckEntry(keepCheck, entry(QStringLiteral("Kozel"), 1)) > 0);
 
         SessionModel model(&db);
@@ -540,9 +564,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 first = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Beer);
-        const qint64 check = db.guestCheckOf(first, db.firstGuest()->id)->id;
+        const qint64 check = db.guestCheckOf(first, TestHelpers::firstGuest()->id)->id;
         QVERIFY(db.insertCheckEntry(check, entry(QStringLiteral("Kozel"), 1)) > 0);
         const qint64 current = db.currentSession()->id;
 
@@ -556,7 +581,7 @@ private slots:
         QVERIFY(db.checkEntries(check).isEmpty());
         // The current session and the guest are untouched
         QCOMPARE(db.currentSession()->id, current);
-        QVERIFY(db.firstGuest().has_value());
+        QVERIFY(TestHelpers::firstGuest().has_value());
 
         SessionModel reopened(&db);
         QCOMPARE(reopened.rowCount(), 0);
@@ -566,6 +591,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 a = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Standard);
         SessionModel model(&db);
@@ -579,6 +605,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 1), CheckType::Standard);
         SessionModel model(&db);
         model.toggle(0);
@@ -594,6 +621,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const int sessions = 200;
         for (int i = 0; i < sessions; ++i) {
             const CheckType type = i % 2 == 0 ? CheckType::Beer : CheckType::Standard;
@@ -624,6 +652,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel check(&db);
         SessionController controller(&db, &check);
         SessionModel model(&db);
@@ -631,8 +660,8 @@ private slots:
         QCOMPARE(model.rowCount(), 0);
 
         QVERIFY(controller.startStandardCheck());
-        QVERIFY(check.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
-        QVERIFY(check.addMenuItem(db.menuItems().first().id));
+        QVERIFY(check.addMenuItem(TestHelpers::addItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(check.addMenuItem(TestHelpers::items().first().id));
         QCOMPARE(model.rowCount(), 0); // started, not closed
 
         const QString title = controller.name();
@@ -652,7 +681,7 @@ private slots:
 
         // A second cycle with an entry: the new session is first
         QVERIFY(controller.startStandardCheck());
-        QVERIFY(check.addMenuItem(db.menuItems().first().id));
+        QVERIFY(check.addMenuItem(TestHelpers::items().first().id));
         QVERIFY(controller.newSession());
         QCOMPARE(model.rowCount(), 2);
         QCOMPARE(model.data(model.index(0), SessionModel::CountRole).toInt(), 1);
@@ -663,6 +692,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
         SessionModel model(&db);
         const QVariantMap map = model.get(0);
@@ -680,6 +710,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const int sessions = 200;
         for (int i = 0; i < sessions; ++i) {
             const QDate date = QDate(2026, 1, 1).addDays(i);

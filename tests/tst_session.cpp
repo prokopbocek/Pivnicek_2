@@ -187,10 +187,11 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         QVERIFY(Database::latestSchemaVersion() >= 3);
 
-        const std::optional<Guest> guest = db.firstGuest();
+        const std::optional<Guest> guest = TestHelpers::firstGuest();
         QVERIFY(guest);
         QVERIFY(guest->name == Guest::defaultName(QStringLiteral("cs")) || guest->name == Guest::defaultName(QStringLiteral("en")));
         QCOMPARE(guest->age, 35);
@@ -229,12 +230,14 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QVERIFY(db.ensureCurrentSession());
         QCOMPARE(db.sessions().size(), 1);
-        QVERIFY(db.firstGuest());
+        QVERIFY(TestHelpers::firstGuest());
     }
 
     void sessionAndStandardCheckSurviveReopen()
@@ -243,7 +246,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            TestHelpers::RepositoriesScope repos(db);
+            const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             std::optional<Session> session = db.currentSession();
             QVERIFY(session->start(CheckType::Standard, evening));
             session->address = QStringLiteral("U Fleků");
@@ -253,12 +257,13 @@ private slots:
             QVERIFY(db.updateGuestCheck(check));
             checkId = check.id;
             Entry entry;
-            TestHelpers::setItem(entry, *db.menuItem(itemId));
+            TestHelpers::setItem(entry, *TestHelpers::item(itemId));
             entry.count = 4;
             QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.sessions().size(), 1);
         const std::optional<Session> session = db.currentSession();
         QVERIFY(session);
@@ -279,6 +284,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const qint64 first = db.currentSession()->id;
         const qint64 firstCheck = db.currentCheck()->id;
         startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 2);
@@ -310,6 +316,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         for (int i = 0; i < 3; ++i) {
             startBeerCheck(db, beerItem(QStringLiteral("Kozel")), i);
             if (QTest::currentTestFailed())
@@ -331,6 +338,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 1);
         if (QTest::currentTestFailed())
             return;
@@ -351,7 +359,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        Guest guest = *db.firstGuest();
+        TestHelpers::RepositoriesScope repos(db);
+        Guest guest = *TestHelpers::firstGuest();
         guest.name = QStringLiteral("Prokop");
         guest.age = 42;
         guest.gender = Guest::Gender::Female;
@@ -360,9 +369,9 @@ private slots:
         guest.beerGraceMinutes = 0;
         guest.avgBeerMinutes = 45;
         guest.avgEditedAt = 1763400000000;
-        QVERIFY(db.updateGuest(guest));
+        QVERIFY(TestHelpers::updateGuest(guest));
 
-        const std::optional<Guest> loaded = db.guest(guest.id);
+        const std::optional<Guest> loaded = TestHelpers::guest(guest.id);
         QVERIFY(loaded);
         QCOMPARE(loaded->name, QStringLiteral("Prokop"));
         QCOMPARE(loaded->age, 42);
@@ -374,8 +383,8 @@ private slots:
         QCOMPARE(loaded->avgEditedAt, std::optional<qint64>(1763400000000));
 
         guest.avgEditedAt.reset();
-        QVERIFY(db.updateGuest(guest));
-        QVERIFY(!db.guest(guest.id)->avgEditedAt);
+        QVERIFY(TestHelpers::updateGuest(guest));
+        QVERIFY(!TestHelpers::guest(guest.id)->avgEditedAt);
     }
 
     // ---- deleting ----
@@ -384,11 +393,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         const qint64 sessionId = db.currentSession()->id;
         const qint64 checkId = db.currentCheck()->id;
         Entry entry;
-        TestHelpers::setItem(entry, *db.menuItem(itemId));
+        TestHelpers::setItem(entry, *TestHelpers::item(itemId));
         QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
         QVERIFY(db.insertCheckEntry(checkId, entry) > 0);
         {
@@ -409,14 +419,15 @@ private slots:
         QVERIFY(db.checkEntries(checkId).isEmpty());
         QCOMPARE(db.sessions().size(), 1);
         QCOMPARE(db.checkEntries(otherCheck).size(), 1); // another check is untouched
-        QCOMPARE(db.menuItems().size(), 1);               // so are the configured items
-        QVERIFY(db.firstGuest());                          // and the guest
+        QCOMPARE(TestHelpers::items().size(), 1);               // so are the configured items
+        QVERIFY(TestHelpers::firstGuest());                          // and the guest
     }
 
     void removingAMissingSessionFails()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
         QVERIFY(!db.removeSession(12345));
         QCOMPARE(db.sessions().size(), 1);
@@ -426,17 +437,18 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
-        const qint64 otherId = db.insertMenuItem(beerItem(QStringLiteral("Budvar")));
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 otherId = TestHelpers::addItem(beerItem(QStringLiteral("Budvar")));
         Entry entry;
-        TestHelpers::setItem(entry, *db.menuItem(otherId));
+        TestHelpers::setItem(entry, *TestHelpers::item(otherId));
         QVERIFY(db.insertCheckEntry(db.currentCheck()->id, entry) > 0);
-        startBeerCheck(db, *db.menuItem(itemId), 5);
+        startBeerCheck(db, *TestHelpers::item(itemId), 5);
         if (QTest::currentTestFailed())
             return;
 
-        QVERIFY(db.removeMenuItem(itemId));
-        QVERIFY(db.removeMenuItem(otherId));
+        QVERIFY(TestHelpers::removeItem(itemId));
+        QVERIFY(TestHelpers::removeItem(otherId));
         const Check check = *db.currentCheck();
         const std::optional<Entry> primary = TestHelpers::primaryEntry(db, check);
         QVERIFY(primary);
@@ -453,8 +465,9 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
-        Item beer = *db.menuItem(itemId);
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
+        Item beer = *TestHelpers::item(itemId);
         beer.price = 39.5;
         startBeerCheck(db, beer, 12);
         if (QTest::currentTestFailed())
@@ -480,34 +493,36 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
-        QVERIFY(!db.lastBeer(db.firstGuest()->id));
+        TestHelpers::RepositoriesScope repos(db);
+        TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
+        QVERIFY(!TestHelpers::lastBeer(db, TestHelpers::firstGuest()->id));
     }
 
     void lastBeerIsTheBeerOfTheLatestBeerCheck()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 guestId = db.firstGuest()->id;
-        const qint64 kozel = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
-        const qint64 plzen = db.insertMenuItem(beerItem(QStringLiteral("Plzeň")));
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 guestId = TestHelpers::firstGuest()->id;
+        const qint64 kozel = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 plzen = TestHelpers::addItem(beerItem(QStringLiteral("Plzeň")));
 
-        startBeerCheck(db, *db.menuItem(kozel), 3);
+        startBeerCheck(db, *TestHelpers::item(kozel), 3);
         if (QTest::currentTestFailed())
             return;
         closeCurrentSession(db);
         if (QTest::currentTestFailed())
             return;
-        QCOMPARE(db.lastBeer(guestId)->id, kozel);
+        QCOMPARE(TestHelpers::lastBeer(db, guestId)->id, kozel);
 
-        startBeerCheck(db, *db.menuItem(plzen), 1);
+        startBeerCheck(db, *TestHelpers::item(plzen), 1);
         if (QTest::currentTestFailed())
             return;
         closeCurrentSession(db);
         if (QTest::currentTestFailed())
             return;
-        QCOMPARE(db.lastBeer(guestId)->id, plzen);
-        QCOMPARE(db.lastBeer(guestId)->name, QStringLiteral("Plzeň"));
+        QCOMPARE(TestHelpers::lastBeer(db, guestId)->id, plzen);
+        QCOMPARE(TestHelpers::lastBeer(db, guestId)->name, QStringLiteral("Plzeň"));
 
         // a standard check or a new session does not change it
         Session session = *db.currentSession();
@@ -516,35 +531,37 @@ private slots:
         Check check = *db.currentCheck();
         check.type = CheckType::Standard;
         QVERIFY(db.updateGuestCheck(check));
-        QCOMPARE(db.lastBeer(guestId)->id, plzen);
+        QCOMPARE(TestHelpers::lastBeer(db, guestId)->id, plzen);
     }
 
     void lastBeerIsNothingWhenItsItemWasDeleted()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 guestId = db.firstGuest()->id;
-        const qint64 kozel = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
-        const qint64 plzen = db.insertMenuItem(beerItem(QStringLiteral("Plzeň")));
-        startBeerCheck(db, *db.menuItem(kozel), 3);
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 guestId = TestHelpers::firstGuest()->id;
+        const qint64 kozel = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 plzen = TestHelpers::addItem(beerItem(QStringLiteral("Plzeň")));
+        startBeerCheck(db, *TestHelpers::item(kozel), 3);
         if (QTest::currentTestFailed())
             return;
         closeCurrentSession(db);
         if (QTest::currentTestFailed())
             return;
-        startBeerCheck(db, *db.menuItem(plzen), 1);
+        startBeerCheck(db, *TestHelpers::item(plzen), 1);
         if (QTest::currentTestFailed())
             return;
 
-        QVERIFY(db.removeMenuItem(plzen));
-        QVERIFY(!db.lastBeer(guestId)); // not the one before: only the last beer counts
+        QVERIFY(TestHelpers::removeItem(plzen));
+        QVERIFY(!TestHelpers::lastBeer(db, guestId)); // not the one before: only the last beer counts
     }
 
     void lastBeerIgnoresABeerCheckWithoutABeer()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 guestId = db.firstGuest()->id;
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 guestId = TestHelpers::firstGuest()->id;
         // a beer check whose beer was never chosen
         Session session = *db.currentSession();
         QVERIFY(session.start(CheckType::Beer, evening));
@@ -552,7 +569,7 @@ private slots:
         Check check = *db.currentCheck();
         check.type = CheckType::Beer;
         QVERIFY(db.updateGuestCheck(check));
-        QVERIFY(!db.lastBeer(guestId));
+        QVERIFY(!TestHelpers::lastBeer(db, guestId));
     }
 
     // ---- the check model follows the check ----
@@ -561,7 +578,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         CheckModel model(&db);
         QCOMPARE(model.checkId(), db.currentCheck()->id);
         QVERIFY(model.addMenuItem(itemId));
@@ -594,14 +612,15 @@ private slots:
             return;
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         QCOMPARE(db.sessions().size(), 1);
         QCOMPARE(db.currentSession()->state, SessionState::New);
         QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
         QVERIFY(db.checkEntries(db.currentCheck()->id).isEmpty());
         // the old data is intact
-        QCOMPARE(db.menuItems().size(), 1);
-        QCOMPARE(db.setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
+        QCOMPARE(TestHelpers::items().size(), 1);
+        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
     }
 
     void upgradeWithEntriesMakesThemTheStandardCheckOfAnActiveSession()
@@ -612,6 +631,7 @@ private slots:
         const QDate before = QDate::currentDate();
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         const QDate after = QDate::currentDate();
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
 
@@ -625,7 +645,7 @@ private slots:
         const Check check = *db.currentCheck();
         QCOMPARE(check.type, CheckType::Standard);
         QCOMPARE(check.sessionId, session.id);
-        QCOMPARE(check.guestId, db.firstGuest()->id);
+        QCOMPARE(check.guestId, TestHelpers::firstGuest()->id);
         const QList<Entry> entries = db.checkEntries(check.id);
         QCOMPARE(entries.size(), 2);
         QCOMPARE(entries.at(0).item.name, QStringLiteral("Kozel"));
@@ -633,8 +653,8 @@ private slots:
         QCOMPARE(entries.at(0).itemId, qint64(1));
         QCOMPARE(entries.at(1).item.name, QStringLiteral("Guláš"));
         QCOMPARE(entries.at(1).count, 0);
-        QCOMPARE(db.menuItems().size(), 1);
-        QCOMPARE(db.setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
+        QCOMPARE(TestHelpers::items().size(), 1);
+        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
 
         // a second start does not change anything
         Database again(m_path);
@@ -651,6 +671,7 @@ private slots:
             return;
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         QCOMPARE(model.rowCount(), 2);
         QCOMPARE(model.data(model.index(0, 0), CheckModel::CountRole).toInt(), 3);
@@ -665,6 +686,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(!controller.isStarted());
@@ -678,9 +700,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 location = db.insertLocation(QStringLiteral("Pivnice"));
+        const qint64 location = TestHelpers::addLocation(QStringLiteral("Pivnice"));
         QVERIFY(controller.startStandardCheck(location));
         const Session before = *db.currentSession();
         QSignalSpy changed(&controller, &SessionController::changed);
@@ -702,6 +725,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(!controller.renameSession(QStringLiteral("Name"))); // the new session is not editable
@@ -720,6 +744,7 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
             QVERIFY(controller.startStandardCheck());
@@ -727,6 +752,7 @@ private slots:
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QCOMPARE(controller.name(), QStringLiteral("Birthday"));
@@ -736,6 +762,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy changed(&controller, &SessionController::changed);
@@ -761,9 +788,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 location = db.insertLocation(QStringLiteral("U Fleků"));
+        const qint64 location = TestHelpers::addLocation(QStringLiteral("U Fleků"));
 
         QVERIFY(controller.startStandardCheck(location));
         const QString date = QDate::currentDate().toString(Qt::ISODate);
@@ -773,52 +801,55 @@ private slots:
         const std::optional<Session> session = db.currentSession();
         QCOMPARE(session->address, QStringLiteral("U Fleků"));
         QCOMPARE(session->name, controller.name());
-        QCOMPARE(db.setting(DatabaseMapping::lastLocationKey()).value_or(QString()), QString::number(location));
+        QCOMPARE(TestHelpers::setting(db, DatabaseMapping::lastLocationKey()).value_or(QString()), QString::number(location));
     }
 
     void startingWithoutALocationKeepsTheDateOnlyName()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        db.insertLocation(QStringLiteral("U Fleků"));
+        TestHelpers::addLocation(QStringLiteral("U Fleků"));
 
         QVERIFY(controller.startStandardCheck());
         QCOMPARE(controller.name().size(), QDate::currentDate().toString(Qt::ISODate).size());
         QVERIFY(db.currentSession()->address.isEmpty());
-        QVERIFY(!db.setting(DatabaseMapping::lastLocationKey())); // skipping does not remember anything
+        QVERIFY(!TestHelpers::setting(db, DatabaseMapping::lastLocationKey())); // skipping does not remember anything
     }
 
     void startingABeerCheckWithALocation()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 location = db.insertLocation(QStringLiteral("Pivnice"));
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 location = TestHelpers::addLocation(QStringLiteral("Pivnice"));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
 
         QVERIFY(controller.startBeerCheck(beerId, location));
         QVERIFY(controller.isBeerCheck());
         QVERIFY(controller.name().startsWith(QStringLiteral("Pivnice - ")));
         QCOMPARE(db.currentSession()->address, QStringLiteral("Pivnice"));
-        QCOMPARE(db.setting(DatabaseMapping::lastLocationKey()).value_or(QString()), QString::number(location));
+        QCOMPARE(TestHelpers::setting(db, DatabaseMapping::lastLocationKey()).value_or(QString()), QString::number(location));
     }
 
     void skippingAfterAnOkLeavesTheLastLocation()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 location = db.insertLocation(QStringLiteral("Pivnice"));
+        const qint64 location = TestHelpers::addLocation(QStringLiteral("Pivnice"));
 
         QVERIFY(controller.startStandardCheck(location));
-        QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(beerItem(QStringLiteral("Kozel")))));
         QVERIFY(controller.newSession());
         QVERIFY(controller.startStandardCheck()); // Skip
-        QCOMPARE(db.setting(DatabaseMapping::lastLocationKey()).value_or(QString()), QString::number(location));
+        QCOMPARE(TestHelpers::setting(db, DatabaseMapping::lastLocationKey()).value_or(QString()), QString::number(location));
         QVERIFY(db.currentSession()->address.isEmpty());
     }
 
@@ -826,24 +857,26 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
 
         QVERIFY(!controller.startStandardCheck(12345));
         QVERIFY(!controller.startBeerCheck(beerId, 12345));
         QVERIFY(!controller.isStarted());
         QCOMPARE(db.currentSession()->state, SessionState::New);
-        QVERIFY(!db.setting(DatabaseMapping::lastLocationKey()));
+        QVERIFY(!TestHelpers::setting(db, DatabaseMapping::lastLocationKey()));
     }
 
     void theChoiceOffersTheLastLocationOrTheFirstOne()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        LocationModel locations(&db);
+        LocationModel locations;
         QCOMPARE(locations.defaultLocationId(), -1); // no locations: no dialog
 
         const qint64 zlaty = locations.add(QStringLiteral("Zlatý tygr"));
@@ -865,15 +898,17 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            db.insertLocation(QStringLiteral("A"));
-            location = db.insertLocation(QStringLiteral("B"));
+            TestHelpers::addLocation(QStringLiteral("A"));
+            location = TestHelpers::addLocation(QStringLiteral("B"));
             QVERIFY(controller.startStandardCheck(location));
         }
         Database db(m_path);
         QVERIFY(db.open());
-        LocationModel locations(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        LocationModel locations;
         QCOMPARE(locations.defaultLocationId(), location);
     }
 
@@ -881,6 +916,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
 
@@ -889,7 +925,7 @@ private slots:
             QCOMPARE(model.rowCount(), 0); // the new session has an empty check
             QVERIFY(controller.startStandardCheck());
 
-            const qint64 itemId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(model.addMenuItem(itemId));
             QVERIFY(model.increment(0));
             QCOMPARE(model.rowCount(), 1);
@@ -919,6 +955,7 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
             QVERIFY(controller.startStandardCheck());
@@ -927,17 +964,19 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
             QVERIFY(controller.isStarted()); // Active after a restart
             name = controller.name();
             QVERIFY(!name.isEmpty());
-            QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel"))))); // an empty one is deleted
+            QVERIFY(model.addMenuItem(TestHelpers::addItem(beerItem(QStringLiteral("Kozel"))))); // an empty one is deleted
             QVERIFY(controller.newSession());
         }
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
             QVERIFY(!controller.isStarted()); // New after a restart
@@ -950,6 +989,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.startStandardCheck());
@@ -967,6 +1007,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy closed(&controller, &SessionController::sessionClosed);
@@ -994,12 +1035,13 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy closed(&controller, &SessionController::sessionClosed);
 
         QVERIFY(controller.startStandardCheck());
-        QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(beerItem(QStringLiteral("Kozel")))));
         QCOMPARE(model.data(model.index(0), CheckModel::CountRole).toInt(), 1); // a new row starts at 1 (3.17 point 8)
         QVERIFY(model.decrement(0)); // "-" at 1 gives 0, and the row is still an entry (Q19)
         QCOMPARE(model.data(model.index(0), CheckModel::CountRole).toInt(), 0);
@@ -1013,10 +1055,11 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy closed(&controller, &SessionController::sessionClosed);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
 
         QVERIFY(controller.startBeerCheck(beerId));
         const qint64 sessionId = db.currentSession()->id;
@@ -1033,17 +1076,18 @@ private slots:
         QVERIFY(controller.newSession());
         QCOMPARE(closed.count(), 0);
         QCOMPARE(db.sessions().size(), 1);
-        QVERIFY(!db.lastBeer(db.firstGuest()->id)); // a deleted check is not "the last beer check"
+        QVERIFY(!TestHelpers::lastBeer(db, TestHelpers::firstGuest()->id)); // a deleted check is not "the last beer check"
     }
 
     void aSessionWithAnEntryOrABeerIsClosedAsBefore()
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy closed(&controller, &SessionController::sessionClosed);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
 
         QVERIFY(controller.startStandardCheck());
         QVERIFY(model.addMenuItem(beerId));
@@ -1064,6 +1108,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(!controller.isBeerCheck());
@@ -1073,11 +1118,11 @@ private slots:
         Item food;
         food.category = ItemCategory::Food;
         food.name = QStringLiteral("Guláš");
-        const qint64 foodId = db.insertMenuItem(food);
+        const qint64 foodId = TestHelpers::addItem(food);
         QVERIFY(!controller.startBeerCheck(foodId)); // only a beer can be chosen
         QVERIFY(!controller.isStarted());
 
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QSignalSpy changed(&controller, &SessionController::changed);
         QVERIFY(controller.startBeerCheck(beerId));
         QCOMPARE(changed.count(), 1);
@@ -1102,6 +1147,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.startStandardCheck());
@@ -1118,7 +1164,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            TestHelpers::RepositoriesScope repos(db);
+            beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             CheckModel model(&db);
             SessionController controller(&db, &model);
             QVERIFY(!controller.addBeer()); // the new state has no beer check
@@ -1136,6 +1183,7 @@ private slots:
         // killed and started again: the same check with the same counter
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.isBeerCheck());
@@ -1148,9 +1196,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
         QVERIFY(controller.addBeer());
@@ -1169,7 +1218,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         PrimaryItemModel beers(&db, &items);
         QCOMPARE(beers.rowCount(), 0);
         QCOMPARE(beers.defaultItemId(), qint64(-1));
@@ -1200,7 +1250,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         PrimaryItemModel beers(&db, &items);
         CheckModel model(&db);
         SessionController controller(&db, &model);
@@ -1227,7 +1278,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         PrimaryItemModel offered(&db, &items);
         QVERIFY(PrimaryItemModel::offersCategory(ItemCategory::Beer));
         QVERIFY(PrimaryItemModel::offersCategory(ItemCategory::Drink));
@@ -1272,7 +1324,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         PrimaryItemModel offered(&db, &items);
         CheckModel model(&db);
         SessionController controller(&db, &model);
@@ -1297,6 +1350,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         Item rum;
@@ -1304,7 +1358,7 @@ private slots:
         rum.name = QStringLiteral("Rum");
         rum.volumeMl = 40;
         rum.alcohol = 40;
-        QVERIFY(controller.startBeerCheck(db.insertMenuItem(rum)));
+        QVERIFY(controller.startBeerCheck(TestHelpers::addItem(rum)));
         QVERIFY(controller.isBeerCheck());
         QCOMPARE(controller.beerName(), QStringLiteral("Rum"));
         QCOMPARE(controller.beerCategory(), int(ItemCategory::Drink));
@@ -1317,9 +1371,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
 
         // The beer is one entry of the check, with counter 0 and no records yet
@@ -1356,7 +1411,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         CheckModel model(&db);
         SessionController controller(&db, &model);
         const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
@@ -1386,7 +1442,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         PrimaryItemModel beers(&db, &items);
         CheckModel model(&db);
         SessionController controller(&db, &model);
@@ -1413,7 +1470,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        MenuItemModel items(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        MenuItemModel items;
         CheckModel model(&db);
         SessionController controller(&db, &model);
         const qint64 kozel = items.addItem(ItemCategory::Beer, QStringLiteral("Kozel"), QVariant(), 500, 4.0);
@@ -1432,9 +1490,10 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(controller.startBeerCheck(beerId));
             QElapsedTimer timer;
             timer.start();
@@ -1448,6 +1507,7 @@ private slots:
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QCOMPARE(controller.checkId(), checkId);
@@ -1463,9 +1523,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QCOMPARE(controller.lastBeerAt(), qint64(-1));
         QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
 
@@ -1492,10 +1553,11 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(Notifier::scheduledTimes().isEmpty());
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(Notifier::scheduledTimes().isEmpty()); // no beer yet
 
@@ -1514,24 +1576,25 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
         const qint64 added = controller.lastBeerAt();
 
-        std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
+        std::optional<Guest> guest = TestHelpers::guest(db.currentSession()->guestId);
         QVERIFY(guest);
         guest->beerGraceMinutes = 0;
-        QVERIFY(db.updateGuest(*guest));
+        QVERIFY(TestHelpers::updateGuest(*guest));
         controller.refreshAverage();
         QCOMPARE(Notifier::scheduledTimes(), QList<qint64>({ added + 30 * 60000 })); // one notification only
 
         // The average belongs to the check: a new guest value does not move the reminders of the running check
         guest->beerGraceMinutes = 1;
         guest->avgBeerMinutes = 5;
-        QVERIFY(db.updateGuest(*guest));
+        QVERIFY(TestHelpers::updateGuest(*guest));
         controller.refreshAverage();
         QCOMPARE(Notifier::scheduledTimes(),
                  QList<qint64>({ added + 31 * 60000, added + 32 * 60000, added + 33 * 60000 }));
@@ -1541,9 +1604,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
         QCOMPARE(Notifier::scheduledTimes().size(), 3);
@@ -1557,9 +1621,10 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(controller.startBeerCheck(beerId));
             QVERIFY(controller.addBeer());
             added = controller.lastBeerAt();
@@ -1567,6 +1632,7 @@ private slots:
         Notifier::cancel(); // the alarms of the old process are gone (a process kill, a restart of the phone)
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QCOMPARE(Notifier::scheduledTimes(),
@@ -1579,9 +1645,10 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(controller.startBeerCheck(beerId));
             QVERIFY(controller.addBeer());
             checkId = controller.checkId();
@@ -1589,6 +1656,7 @@ private slots:
         // The only record is 45 minutes old: the reminder at 40 minutes is overdue, those at 50 and 60 are not
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QVERIFY(db.removeLastBeerRecord(checkId));
         BeerRecord record;
         record.checkId = checkId;
@@ -1604,11 +1672,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
-        AppSettings settings(&db);
+        AppSettings settings;
         SessionController controller(&db, &model);
         controller.setSettings(&settings);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
         QCOMPARE(Notifier::scheduledTimes().size(), 3);
@@ -1634,19 +1703,21 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(controller.startBeerCheck(beerId));
             QVERIFY(controller.addBeer());
-            AppSettings settings(&db);
+            AppSettings settings;
             settings.setNotifications(false);
         }
         Notifier::cancel();
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
-        AppSettings settings(&db);
+        AppSettings settings;
         QVERIFY(!settings.notifications());
         SessionController controller(&db, &model);
         controller.setSettings(&settings);
@@ -1661,9 +1732,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QCOMPARE(controller.soberAt(), qint64(-1));
         QVERIFY(controller.startBeerCheck(beerId));
         QCOMPARE(controller.alcoholPromile(), 0.0); // no beer records: no estimate
@@ -1685,11 +1757,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
-        AppSettings settings(&db);
+        AppSettings settings;
         SessionController controller(&db, &model);
         controller.setSettings(&settings);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
         // Continuous: the beer that was just added is not consumed yet
@@ -1712,15 +1785,17 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(controller.startBeerCheck(beerId));
             QVERIFY(controller.addBeer());
             checkId = controller.checkId();
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         // Replace the record by three old ones: 4, 3 and 2 hours ago
         const qint64 now = QDateTime::currentMSecsSinceEpoch();
         QVERIFY(db.removeLastBeerRecord(checkId));
@@ -1735,7 +1810,7 @@ private slots:
         SessionController controller(&db, &model);
         QCOMPARE(controller.beerHistory()->count(), 3);
 
-        const Guest guest = *db.firstGuest();
+        const Guest guest = *TestHelpers::firstGuest();
         const AlcoholCalculator::Result expected = AlcoholCalculator::estimate(
             guest, 500, 4.7, times, controller.averageBeerMinutes(), QDateTime::currentMSecsSinceEpoch());
         QVERIFY(controller.alcoholPromile() > 0);
@@ -1748,7 +1823,7 @@ private slots:
         const double before = controller.alcoholPromile();
         Guest heavy = guest;
         heavy.weightKg = 150;
-        QVERIFY(db.updateGuest(heavy));
+        QVERIFY(TestHelpers::updateGuest(heavy));
         controller.refreshAverage();
         QVERIFY(controller.alcoholPromile() < before);
     }
@@ -1757,15 +1832,16 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
 
-        std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
+        std::optional<Guest> guest = TestHelpers::guest(db.currentSession()->guestId);
         QVERIFY(guest);
         guest->avgBeerMinutes = 12;
         guest->avgEditedAt = 1763400000000; // the edit time of the guest is not copied
-        QVERIFY(db.updateGuest(*guest));
+        QVERIFY(TestHelpers::updateGuest(*guest));
 
         QVERIFY(controller.startBeerCheck(beerId));
         QCOMPARE(controller.averageBeerMinutes(), 12.0);
@@ -1782,18 +1858,19 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QSignalSpy changed(&controller, &SessionController::changed);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
         changed.clear();
 
-        std::optional<Guest> guest = db.guest(db.currentSession()->guestId);
+        std::optional<Guest> guest = TestHelpers::guest(db.currentSession()->guestId);
         QVERIFY(guest);
         guest->avgBeerMinutes = 12;
-        QVERIFY(db.updateGuest(*guest));
+        QVERIFY(TestHelpers::updateGuest(*guest));
         controller.refreshAverage();
         QCOMPARE(controller.averageBeerMinutes(), Guest::defaultAvgBeerMinutes);
         QCOMPARE(db.currentCheck()->avgBeerMinutes, Guest::defaultAvgBeerMinutes);
@@ -1817,9 +1894,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QCOMPARE(controller.beerHistory()->count(), 0);
         QVERIFY(controller.startBeerCheck(beerId));
         QCOMPARE(controller.beerHistory()->count(), 0);
@@ -1852,9 +1930,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         for (int i = 0; i < 3; ++i)
             QVERIFY(controller.addBeer());
@@ -1879,9 +1958,10 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+            const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
             QVERIFY(controller.startBeerCheck(beerId));
             QVERIFY(controller.addBeer());
             QVERIFY(controller.addBeer());
@@ -1889,6 +1969,7 @@ private slots:
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QCOMPARE(controller.beerHistory()->count(), 2);
@@ -1900,6 +1981,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 3);
         if (QTest::currentTestFailed())
             return;
@@ -1920,9 +2002,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
         const qint64 checkId = controller.checkId();
@@ -1939,9 +2022,10 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.addBeer());
 
@@ -1971,6 +2055,7 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             QVERIFY(Database::latestSchemaVersion() >= 6);
             startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 4);
             if (QTest::currentTestFailed())
@@ -1997,6 +2082,7 @@ private slots:
 
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         QCOMPARE(db.currentCheck()->id, checkId);
         QCOMPARE(TestHelpers::primaryEntry(db, db.currentCheck())->count, 4);
@@ -2017,11 +2103,12 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             QVERIFY(Database::latestSchemaVersion() >= 8);
-            Guest guest = *db.firstGuest();
+            Guest guest = *TestHelpers::firstGuest();
             guest.avgBeerMinutes = 45;
             guest.avgEditedAt = 1763400000000;
-            QVERIFY(db.updateGuest(guest));
+            QVERIFY(TestHelpers::updateGuest(guest));
 
             // A closed standard check and the running beer check, with a beer and its record
             std::optional<Session> session = db.currentSession();
@@ -2061,6 +2148,7 @@ private slots:
 
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         // The beer check has the values its guest has now, and everything else is as it was
         const std::optional<Check> beerCheck = db.guestCheck(beerCheckId);
@@ -2079,9 +2167,9 @@ private slots:
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QCOMPARE(controller.averageBeerMinutes(), 45.0);
-        Guest guest = *db.firstGuest();
+        Guest guest = *TestHelpers::firstGuest();
         guest.avgBeerMinutes = 20;
-        QVERIFY(db.updateGuest(guest));
+        QVERIFY(TestHelpers::updateGuest(guest));
         controller.refreshAverage();
         QCOMPARE(controller.averageBeerMinutes(), 45.0);
     }
@@ -2092,13 +2180,14 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.tallyMarks().isEmpty()); // the new state
-        const qint64 beerId = db.insertMenuItem(beerItem(QStringLiteral("Kozel")));
+        const qint64 beerId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         Item wine = Item::forNewItem(ItemCategory::Wine);
         wine.name = QStringLiteral("Red");
-        const qint64 wineId = db.insertMenuItem(wine);
+        const qint64 wineId = TestHelpers::addItem(wine);
         QVERIFY(controller.startBeerCheck(beerId));
         QVERIFY(controller.tallyMarks().isEmpty()); // counter 0
 
@@ -2129,10 +2218,11 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.startStandardCheck());
-        QVERIFY(model.addMenuItem(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(beerItem(QStringLiteral("Kozel")))));
         QVERIFY(controller.tallyMarks().isEmpty());
     }
 
@@ -2142,12 +2232,13 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         Item item = beerItem(QStringLiteral("Kozel"));
         item.price = 42.5;
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(!controller.hasBeerTotal()); // the new state
-        QVERIFY(controller.startBeerCheck(db.insertMenuItem(item)));
+        QVERIFY(controller.startBeerCheck(TestHelpers::addItem(item)));
         QVERIFY(!controller.hasBeerTotal()); // 0 beers
         QCOMPARE(controller.beerTotal(), 0.0);
 
@@ -2173,11 +2264,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
 
         // an empty price
-        QVERIFY(controller.startBeerCheck(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
+        QVERIFY(controller.startBeerCheck(TestHelpers::addItem(beerItem(QStringLiteral("Kozel")))));
         QVERIFY(controller.addBeer());
         QVERIFY(!controller.hasBeerTotal());
         QCOMPARE(controller.beerTotal(), 0.0);
@@ -2187,7 +2279,7 @@ private slots:
         for (const double price : { 0.0, -5.0 }) {
             Item item = beerItem(QStringLiteral("Budvar"));
             item.price = price;
-            QVERIFY(controller.startBeerCheck(db.insertMenuItem(item)));
+            QVERIFY(controller.startBeerCheck(TestHelpers::addItem(item)));
             QVERIFY(controller.addBeer());
             QVERIFY(controller.addBeer());
             QVERIFY(!controller.hasBeerTotal());
@@ -2200,12 +2292,13 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         Item item = beerItem(QStringLiteral("Kozel"));
         item.price = 40;
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.startStandardCheck());
-        QVERIFY(model.addMenuItem(db.insertMenuItem(item)));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(item)));
         QVERIFY(!controller.hasBeerTotal());
         QCOMPARE(controller.beerTotal(), 0.0);
     }
@@ -2214,19 +2307,20 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         Item item = beerItem(QStringLiteral("Kozel"));
         item.price = 40;
-        item.id = db.insertMenuItem(item);
+        item.id = TestHelpers::addItem(item);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.startBeerCheck(item.id));
         QVERIFY(controller.addBeer());
 
         item.price = 99;
-        QVERIFY(db.updateMenuItem(item)); // the check keeps the snapshot
+        QVERIFY(TestHelpers::updateItem(item)); // the check keeps the snapshot
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.beerTotal(), 80.0);
-        QVERIFY(db.removeMenuItem(item.id));
+        QVERIFY(TestHelpers::removeItem(item.id));
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.beerTotal(), 120.0);
     }
@@ -2238,14 +2332,16 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            QVERIFY(controller.startBeerCheck(db.insertMenuItem(item)));
+            QVERIFY(controller.startBeerCheck(TestHelpers::addItem(item)));
             for (int i = 0; i < 3; ++i)
                 QVERIFY(controller.addBeer());
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.hasBeerTotal());
@@ -2258,6 +2354,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         Item beer = beerItem(QStringLiteral("Kozel"));
         beer.price = 40;
         Item wine = Item::forNewItem(ItemCategory::Wine);
@@ -2267,11 +2364,11 @@ private slots:
         shot.name = QStringLiteral("Vodka"); // no price: counts 0
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        QVERIFY(controller.startBeerCheck(db.insertMenuItem(beer)));
+        QVERIFY(controller.startBeerCheck(TestHelpers::addItem(beer)));
         QVERIFY(!controller.hasBeerTotal()); // 0 beers and no other entry
 
         QSignalSpy changed(&controller, &SessionController::changed);
-        QVERIFY(model.addMenuItem(db.insertMenuItem(wine))); // a standard entry with counter 1
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(wine))); // a standard entry with counter 1
         QVERIFY(changed.count() >= 1);
         QVERIFY(controller.hasBeerTotal()); // the wine alone makes a total
         QCOMPARE(controller.beerTotal(), 55.0);
@@ -2280,7 +2377,7 @@ private slots:
         QVERIFY(controller.addBeer());
         QCOMPARE(controller.beerTotal(), 135.0);
 
-        QVERIFY(model.addMenuItem(db.insertMenuItem(shot)));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(shot)));
         QCOMPARE(controller.beerTotal(), 135.0); // an entry without a price counts 0
         QVERIFY(model.increment(1)); // the wine row: the primary entry is the first row
         QCOMPARE(controller.beerTotal(), 190.0);
@@ -2290,16 +2387,17 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         Item beer = beerItem(QStringLiteral("Kozel"));
         Item shot = Item::forNewItem(ItemCategory::Drink);
         shot.name = QStringLiteral("Vodka");
         CheckModel model(&db);
         SessionController controller(&db, &model);
-        QVERIFY(controller.startBeerCheck(db.insertMenuItem(beer)));
+        QVERIFY(controller.startBeerCheck(TestHelpers::addItem(beer)));
         QCOMPARE(controller.alcoholPromile(), 0.0); // no record at all
 
         // A shot alone is a record of the check: the elimination starts with it and the shot counts in full at once
-        QVERIFY(model.addMenuItem(db.insertMenuItem(shot)));
+        QVERIFY(model.addMenuItem(TestHelpers::addItem(shot)));
         QVERIFY(controller.alcoholPromile() > 0);
         const double oneShot = controller.alcoholPromile();
 
@@ -2319,19 +2417,21 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
+            TestHelpers::RepositoriesScope repos(db);
             Item shot = Item::forNewItem(ItemCategory::Drink);
             shot.name = QStringLiteral("Vodka");
             shot.price = 60;
             CheckModel model(&db);
             SessionController controller(&db, &model);
-            QVERIFY(controller.startBeerCheck(db.insertMenuItem(beerItem(QStringLiteral("Kozel")))));
-            shotId = db.insertMenuItem(shot);
+            QVERIFY(controller.startBeerCheck(TestHelpers::addItem(beerItem(QStringLiteral("Kozel")))));
+            shotId = TestHelpers::addItem(shot);
             QVERIFY(model.addMenuItem(shotId));
             promile = controller.alcoholPromile();
             QVERIFY(promile > 0);
         }
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         QVERIFY(controller.hasBeerTotal());

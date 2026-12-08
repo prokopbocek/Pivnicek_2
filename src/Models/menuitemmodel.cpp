@@ -3,17 +3,22 @@
 
 #include "menuitemmodel.h"
 
-#include "database.h"
+#include "repositories.h"
 #include "variantconversion.h"
 
 #include <algorithm>
 
-MenuItemModel::MenuItemModel(Database *database, QObject *parent)
+MenuItemModel::MenuItemModel(QObject *parent)
     : QAbstractListModel(parent)
-    , m_database(database)
 {
     m_collator.setCaseSensitivity(Qt::CaseInsensitive);
     reload();
+
+    RepositoryNotifier *notifier = Repositories::instance().items().notifier();
+    connect(notifier, &RepositoryNotifier::added, this, &MenuItemModel::itemAdded);
+    connect(notifier, &RepositoryNotifier::changed, this, &MenuItemModel::itemChanged);
+    connect(notifier, &RepositoryNotifier::removed, this, &MenuItemModel::itemDeleted);
+    connect(notifier, &RepositoryNotifier::reset, this, &MenuItemModel::reload);
 }
 
 int MenuItemModel::rowCount(const QModelIndex &parent) const
@@ -62,18 +67,8 @@ qint64 MenuItemModel::addItem(int category, const QString &name, const QVariant 
     Item item;
     if (!makeItem(item, category, name, price, volumeMl, alcohol))
         return -1;
-
-    const qint64 id = m_database->insertMenuItem(item);
-    if (id < 0)
-        return -1;
-    item.id = id;
-
-    const int row = sortedRow(item);
-    beginInsertRows({}, row, row);
-    m_items.insert(row, item);
-    endInsertRows();
-    emit countChanged();
-    return id;
+    // The model shows the new item when the repository notifies
+    return Repositories::instance().items().add(item);
 }
 
 bool MenuItemModel::updateItem(qint64 id, int category, const QString &name, const QVariant &price,
@@ -87,34 +82,55 @@ bool MenuItemModel::updateItem(qint64 id, int category, const QString &name, con
     if (!makeItem(item, category, name, price, volumeMl, alcohol))
         return false;
     item.id = id;
-    if (!m_database->updateMenuItem(item))
-        return false;
+    return Repositories::instance().items().update(item);
+}
+
+bool MenuItemModel::removeItem(qint64 id)
+{
+    return indexOfId(id) >= 0 && Repositories::instance().items().remove(id);
+}
+
+void MenuItemModel::itemAdded(qint64 id)
+{
+    const std::shared_ptr<const Item> stored = Repositories::instance().items().get(id);
+    if (!stored || indexOfId(id) >= 0)
+        return;
+    const int row = sortedRow(*stored);
+    beginInsertRows({}, row, row);
+    m_items.insert(row, *stored);
+    endInsertRows();
+    emit countChanged();
+}
+
+void MenuItemModel::itemChanged(qint64 id)
+{
+    const std::shared_ptr<const Item> stored = Repositories::instance().items().get(id);
+    const int row = indexOfId(id);
+    if (!stored || row < 0)
+        return;
 
     // The new values may change the position in the sorted list
-    const int newRow = sortedRow(item, row);
+    const int newRow = sortedRow(*stored, row);
     if (newRow != row) {
         const int destination = newRow > row ? newRow + 1 : newRow;
         beginMoveRows({}, row, row, {}, destination);
         m_items.move(row, newRow);
         endMoveRows();
     }
-    m_items[newRow] = item;
+    m_items[newRow] = *stored;
     emit dataChanged(index(newRow), index(newRow));
-    return true;
 }
 
-bool MenuItemModel::removeItem(qint64 id)
+void MenuItemModel::itemDeleted(qint64 id)
 {
     const int row = indexOfId(id);
-    if (row < 0 || !m_database->removeMenuItem(id))
-        return false;
-
+    if (row < 0)
+        return;
     beginRemoveRows({}, row, row);
     m_items.removeAt(row);
     endRemoveRows();
     emit countChanged();
     emit itemRemoved(id);
-    return true;
 }
 
 QVariantMap MenuItemModel::get(int row) const
@@ -141,7 +157,9 @@ int MenuItemModel::indexOfId(qint64 id) const
 void MenuItemModel::reload()
 {
     beginResetModel();
-    m_items = m_database->menuItems();
+    m_items.clear();
+    for (const std::shared_ptr<const Item> &item : Repositories::instance().items())
+        m_items.append(*item);
     std::sort(m_items.begin(), m_items.end(),
               [this](const Item &a, const Item &b) { return lessThan(a, b); });
     endResetModel();

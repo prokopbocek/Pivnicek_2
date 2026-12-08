@@ -25,5 +25,8 @@ protected:
     bool storeRemove(qint64 id) override;
 
 private:
+    // Writes the rows of the setting table of the options
+    bool write(const Options &options);
+
     Database *m_database = nullptr;
 };

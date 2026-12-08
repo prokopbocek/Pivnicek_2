@@ -3,6 +3,7 @@
 
 #include "database.h"
 #include "repositories.h"
+#include "testhelpers.h"
 
 #include <QRegularExpression>
 #include <QSignalSpy>
@@ -73,25 +74,25 @@ private slots:
         const qint64 id = items.add(beer(QStringLiteral("Kozel")));
         QVERIFY(id > 0);
         QCOMPARE(items.get(id)->id, id);
-        QCOMPARE(m_db->menuItem(id)->name, QStringLiteral("Kozel"));
+        QCOMPARE(stored()->items().get(id)->name, QStringLiteral("Kozel"));
 
         Item copy = *items.get(id);
         copy.name = QStringLiteral("Kozel 11");
         copy.price = 45;
         QVERIFY(items.update(copy));
         QCOMPARE(items.get(id)->name, QStringLiteral("Kozel 11"));
-        QCOMPARE(m_db->menuItem(id)->name, QStringLiteral("Kozel 11"));
-        QCOMPARE(m_db->menuItem(id)->price, std::optional<double>(45));
+        QCOMPARE(stored()->items().get(id)->name, QStringLiteral("Kozel 11"));
+        QCOMPARE(stored()->items().get(id)->price, std::optional<double>(45));
 
         QVERIFY(items.remove(id));
         QVERIFY(!items.get(id));
-        QVERIFY(!m_db->menuItem(id));
+        QVERIFY(!stored()->items().get(id));
     }
 
     void itemsAreLoadedFromAnExistingDatabaseInIdOrder()
     {
-        const qint64 first = m_db->insertMenuItem(beer(QStringLiteral("B")));
-        const qint64 second = m_db->insertMenuItem(beer(QStringLiteral("A")));
+        const qint64 first = m_repos->items().add(beer(QStringLiteral("B")));
+        const qint64 second = m_repos->items().add(beer(QStringLiteral("A")));
         QVERIFY(first > 0 && second > first);
 
         Database reopened(m_path);
@@ -131,7 +132,7 @@ private slots:
         QSignalSpy removed(items.notifier(), &RepositoryNotifier::removed);
 
         // The row disappears behind the back of the repository: the writes find nothing to write to
-        QVERIFY(m_db->removeMenuItem(id));
+        removeRow(QStringLiteral("menu_item"), id);
         Item copy = *items.get(id);
         copy.name = QStringLiteral("Changed");
         expectWarning();
@@ -211,31 +212,31 @@ private slots:
         QVERIFY(options.update(copy));
         QCOMPARE(changed.count(), 1);
 
-        QCOMPARE(m_db->setting(QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
-        QCOMPARE(m_db->setting(QStringLiteral("language")), std::optional<QString>(QStringLiteral("cs")));
-        QCOMPARE(m_db->setting(QStringLiteral("alcoholMetering")), std::optional<QString>(QStringLiteral("immediate")));
-        QCOMPARE(m_db->setting(QStringLiteral("notifications")), std::optional<QString>(QStringLiteral("off")));
-        QCOMPARE(m_db->setting(QStringLiteral("last_location")), std::optional<QString>(QStringLiteral("3")));
-        QCOMPARE(m_db->setting(QStringLiteral("last_beer")), std::optional<QString>(QStringLiteral("7")));
-        QVERIFY(m_db->setting(QStringLiteral("menu_seeded")));
-        QVERIFY(m_db->setting(QStringLiteral("wine_seeded")));
+        QCOMPARE(TestHelpers::setting(*m_db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
+        QCOMPARE(TestHelpers::setting(*m_db, QStringLiteral("language")), std::optional<QString>(QStringLiteral("cs")));
+        QCOMPARE(TestHelpers::setting(*m_db, QStringLiteral("alcoholMetering")), std::optional<QString>(QStringLiteral("immediate")));
+        QCOMPARE(TestHelpers::setting(*m_db, QStringLiteral("notifications")), std::optional<QString>(QStringLiteral("off")));
+        QCOMPARE(TestHelpers::setting(*m_db, QStringLiteral("last_location")), std::optional<QString>(QStringLiteral("3")));
+        QCOMPARE(TestHelpers::setting(*m_db, QStringLiteral("last_beer")), std::optional<QString>(QStringLiteral("7")));
+        QVERIFY(TestHelpers::setting(*m_db, QStringLiteral("menu_seeded")));
+        QVERIFY(TestHelpers::setting(*m_db, QStringLiteral("wine_seeded")));
 
         // A flag that is not set and an id that is not set have no row
         copy.menuSeeded = false;
         copy.lastLocationId = -1;
         QVERIFY(options.update(copy));
-        QVERIFY(!m_db->setting(QStringLiteral("menu_seeded")));
-        QVERIFY(!m_db->setting(QStringLiteral("last_location")));
-        QVERIFY(m_db->setting(QStringLiteral("wine_seeded")));
+        QVERIFY(!TestHelpers::setting(*m_db, QStringLiteral("menu_seeded")));
+        QVERIFY(!TestHelpers::setting(*m_db, QStringLiteral("last_location")));
+        QVERIFY(TestHelpers::setting(*m_db, QStringLiteral("wine_seeded")));
     }
 
     void optionsReadTheSettingRowsOfAnExistingDatabase()
     {
-        QVERIFY(m_db->setSetting(QStringLiteral("theme"), QStringLiteral("light")));
-        QVERIFY(m_db->setSetting(QStringLiteral("notifications"), QStringLiteral("off")));
-        QVERIFY(m_db->setSetting(QStringLiteral("last_location"), QStringLiteral("5")));
-        QVERIFY(m_db->setSetting(QStringLiteral("last_beer"), QStringLiteral("9")));
-        QVERIFY(m_db->setSetting(QStringLiteral("menu_seeded"), QStringLiteral("1")));
+        QVERIFY(TestHelpers::setSetting(*m_db, QStringLiteral("theme"), QStringLiteral("light")));
+        QVERIFY(TestHelpers::setSetting(*m_db, QStringLiteral("notifications"), QStringLiteral("off")));
+        QVERIFY(TestHelpers::setSetting(*m_db, QStringLiteral("last_location"), QStringLiteral("5")));
+        QVERIFY(TestHelpers::setSetting(*m_db, QStringLiteral("last_beer"), QStringLiteral("9")));
+        QVERIFY(TestHelpers::setSetting(*m_db, QStringLiteral("menu_seeded"), QStringLiteral("1")));
 
         Database reopened(m_path);
         QVERIFY(reopened.open());
@@ -268,7 +269,7 @@ private slots:
         const qint64 id = guests.add(guest(QStringLiteral("Petr")));
         QVERIFY(id > 0);
         QCOMPARE(guests.count(), 2);
-        QCOMPARE(m_db->guest(id)->name, QStringLiteral("Petr"));
+        QCOMPARE(stored()->guests().get(id)->name, QStringLiteral("Petr"));
 
         Guest copy = *guests.get(id);
         copy.name = QStringLiteral("Pavel");
@@ -276,24 +277,24 @@ private slots:
         copy.avgEditedAt = 12345;
         QVERIFY(guests.update(copy));
         QCOMPARE(guests.get(id)->name, QStringLiteral("Pavel"));
-        QCOMPARE(m_db->guest(id)->weightKg, 90.0);
-        QCOMPARE(m_db->guest(id)->avgEditedAt, std::optional<qint64>(12345));
+        QCOMPARE(stored()->guests().get(id)->weightKg, 90.0);
+        QCOMPARE(stored()->guests().get(id)->avgEditedAt, std::optional<qint64>(12345));
 
         QVERIFY(guests.remove(id));
         QVERIFY(!guests.get(id));
-        QVERIFY(!m_db->guest(id));
+        QVERIFY(!stored()->guests().get(id));
     }
 
     void guestsAreLoadedFromAnExistingDatabase()
     {
-        const qint64 id = m_db->insertGuest(guest(QStringLiteral("Jana")));
+        const qint64 id = m_repos->guests().add(guest(QStringLiteral("Jana")));
         Database reopened(m_path);
         QVERIFY(reopened.open());
         Repositories repos;
         repos.load(reopened);
         QCOMPARE(repos.guests().count(), 2);
         QCOMPARE(repos.guests().get(id)->name, QStringLiteral("Jana"));
-        QCOMPARE((*repos.guests().begin())->id, reopened.firstGuest()->id);
+        QCOMPARE(repos.guests().first()->id, reopened.currentSession()->guestId);
     }
 
     void aGuestOfASessionCannotBeRemoved()
@@ -304,7 +305,7 @@ private slots:
         expectWarning();
         QVERIFY(!guests.remove(id));
         QVERIFY(guests.get(id));
-        QVERIFY(m_db->guest(id));
+        QVERIFY(stored()->guests().get(id));
         QCOMPARE(removed.count(), 0);
     }
 
@@ -319,22 +320,22 @@ private slots:
         QVERIFY(id > 0);
         QCOMPARE(added.count(), 1);
         QCOMPARE(locations.get(id)->name, QStringLiteral("Hospoda"));
-        QCOMPARE(m_db->locations().size(), 1);
+        QCOMPARE(stored()->locations().count(), 1);
 
         Location copy = *locations.get(id);
         copy.name = QStringLiteral("Zahradka");
         QVERIFY(locations.update(copy));
-        QCOMPARE(m_db->locations().first().name, QStringLiteral("Zahradka"));
+        QCOMPARE((*stored()->locations().begin())->name, QStringLiteral("Zahradka"));
 
         QVERIFY(locations.remove(id));
         QVERIFY(locations.isEmpty());
-        QVERIFY(m_db->locations().isEmpty());
+        QVERIFY(stored()->locations().isEmpty());
     }
 
     void locationsAreLoadedFromAnExistingDatabase()
     {
-        m_db->insertLocation(QStringLiteral("B"));
-        m_db->insertLocation(QStringLiteral("A"));
+        m_repos->locations().add(location(QStringLiteral("B")));
+        m_repos->locations().add(location(QStringLiteral("A")));
         Database reopened(m_path);
         QVERIFY(reopened.open());
         Repositories repos;
@@ -349,7 +350,7 @@ private slots:
     {
         LocationRepository &locations = m_repos->locations();
         const qint64 id = locations.add(location(QStringLiteral("Keep")));
-        QVERIFY(m_db->removeLocation(id));
+        removeRow(QStringLiteral("location"), id);
         Location copy = *locations.get(id);
         copy.name = QStringLiteral("Changed");
         expectWarning();
@@ -378,8 +379,10 @@ private slots:
 
         Database reopened(m_path);
         QVERIFY(reopened.open());
-        QCOMPARE(reopened.menuItems().size(), 1);
-        QCOMPARE(reopened.guests().size(), 2);
+        Repositories repos;
+        repos.load(reopened);
+        QCOMPARE(repos.items().count(), 1);
+        QCOMPARE(repos.guests().count(), 2);
     }
 
     void aRolledBackTransactionRestoresTheDatabaseAndTheRepositories()
@@ -395,8 +398,8 @@ private slots:
             // the scope ends without commit()
         }
         QVERIFY(!m_repos->inTransaction());
-        QCOMPARE(m_db->menuItems().size(), 1);
-        QCOMPARE(m_db->guests().size(), 1);
+        QCOMPARE(stored()->items().count(), 1);
+        QCOMPARE(stored()->guests().count(), 1);
         QCOMPARE(m_repos->items().count(), 1);
         QCOMPARE(m_repos->items().get(keep)->name, QStringLiteral("Keep"));
         QCOMPARE(m_repos->guests().count(), 1);
@@ -422,6 +425,21 @@ private slots:
     }
 
 private:
+    // What the database holds now: the repositories loaded from it again
+    std::unique_ptr<Repositories> stored() const
+    {
+        auto repositories = std::make_unique<Repositories>();
+        repositories->load(*m_db);
+        return repositories;
+    }
+    // Deletes a row behind the back of the repositories
+    void removeRow(const QString &table, qint64 id) const
+    {
+        QSqlQuery query = m_db->prepare(QStringLiteral("DELETE FROM %1 WHERE id = ?").arg(table));
+        query.addBindValue(id);
+        QVERIFY(m_db->run(query));
+    }
+
     QTemporaryDir m_dir;
     QString m_path;
     std::unique_ptr<Database> m_db;

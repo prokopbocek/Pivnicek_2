@@ -3,6 +3,7 @@
 
 #include "appsettings.h"
 #include "database.h"
+#include "testhelpers.h"
 
 #include <QSignalSpy>
 #include <QTemporaryDir>
@@ -61,7 +62,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        AppSettings settings;
         QCOMPARE(settings.theme(), QStringLiteral("system"));
         QCOMPARE(settings.language(), QStringLiteral("system"));
         QCOMPARE(settings.alcoholMetering(), QStringLiteral("continuous"));
@@ -71,15 +73,16 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(db.setSetting(AppSettings::alcoholMeteringKey(), QStringLiteral("sometimes")));
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(TestHelpers::setSetting(db, AppSettings::alcoholMeteringKey(), QStringLiteral("sometimes")));
+        AppSettings settings;
         QCOMPARE(settings.alcoholMetering(), AppSettings::continuousValue());
 
         // An unknown value is not accepted, either
         settings.setAlcoholMetering(AppSettings::immediateValue());
         settings.setAlcoholMetering(QStringLiteral("sometimes"));
         QCOMPARE(settings.alcoholMetering(), AppSettings::continuousValue());
-        QCOMPARE(db.setting(AppSettings::alcoholMeteringKey()), std::optional<QString>(AppSettings::continuousValue()));
+        QCOMPARE(TestHelpers::setting(db, AppSettings::alcoholMeteringKey()), std::optional<QString>(AppSettings::continuousValue()));
     }
 
     void alcoholMeteringPersistsAndSignalsOnlyARealChange()
@@ -87,7 +90,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            AppSettings settings(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            AppSettings settings;
             QSignalSpy spy(&settings, &AppSettings::alcoholMeteringChanged);
             settings.setAlcoholMetering(QStringLiteral("continuous")); // already so
             QCOMPARE(spy.count(), 0);
@@ -98,7 +102,8 @@ private slots:
         }
         Database db(m_path);
         QVERIFY(db.open());
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        AppSettings settings;
         QCOMPARE(settings.alcoholMetering(), QStringLiteral("immediate"));
     }
 
@@ -106,7 +111,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        AppSettings settings;
         QVERIFY(settings.notifications());
     }
 
@@ -114,8 +120,9 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(db.setSetting(AppSettings::notificationsKey(), QStringLiteral("maybe")));
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(TestHelpers::setSetting(db, AppSettings::notificationsKey(), QStringLiteral("maybe")));
+        AppSettings settings;
         QVERIFY(settings.notifications());
         QVERIFY(AppSettings::notificationsFromValue(QString()));
         QVERIFY(!AppSettings::notificationsFromValue(QStringLiteral("off")));
@@ -126,7 +133,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            AppSettings settings(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            AppSettings settings;
             QSignalSpy spy(&settings, &AppSettings::notificationsChanged);
             settings.setNotifications(true); // already so
             QCOMPARE(spy.count(), 0);
@@ -138,13 +146,15 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            AppSettings settings(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            AppSettings settings;
             QVERIFY(!settings.notifications());
             settings.setNotifications(true);
         }
         Database db(m_path);
         QVERIFY(db.open());
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        AppSettings settings;
         QVERIFY(settings.notifications());
     }
 
@@ -153,7 +163,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            AppSettings settings(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            AppSettings settings;
             QSignalSpy themeSpy(&settings, &AppSettings::themeChanged);
             QSignalSpy languageSpy(&settings, &AppSettings::languageChanged);
             settings.setTheme(QStringLiteral("dark"));
@@ -172,7 +183,8 @@ private slots:
         {
             Database db(m_path);
             QVERIFY(db.open());
-            AppSettings settings(&db);
+            TestHelpers::RepositoriesScope repos(db);
+            AppSettings settings;
             QCOMPARE(settings.theme(), QStringLiteral("dark"));
             QCOMPARE(settings.language(), QStringLiteral("cs"));
 
@@ -182,19 +194,21 @@ private slots:
         }
         Database db(m_path);
         QVERIFY(db.open());
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        AppSettings settings;
         QCOMPARE(settings.theme(), QStringLiteral("system"));
         QCOMPARE(settings.language(), QStringLiteral("en"));
-        QCOMPARE(db.setting(AppSettings::themeKey()), std::optional<QString>(QStringLiteral("system")));
+        QCOMPARE(TestHelpers::setting(db, AppSettings::themeKey()), std::optional<QString>(QStringLiteral("system")));
     }
 
     void unknownStoredValuesFallBackToSystem()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(db.setSetting(AppSettings::themeKey(), QStringLiteral("blue")));
-        QVERIFY(db.setSetting(AppSettings::languageKey(), QStringLiteral("fr")));
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(TestHelpers::setSetting(db, AppSettings::themeKey(), QStringLiteral("blue")));
+        QVERIFY(TestHelpers::setSetting(db, AppSettings::languageKey(), QStringLiteral("fr")));
+        AppSettings settings;
         QCOMPARE(settings.theme(), QStringLiteral("system"));
         QCOMPARE(settings.language(), QStringLiteral("system"));
     }
@@ -203,7 +217,8 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        AppSettings settings;
         settings.setTheme(QStringLiteral("light"));
         settings.setLanguage(QStringLiteral("en"));
 
@@ -214,18 +229,19 @@ private slots:
         QCOMPARE(settings.theme(), QStringLiteral("system"));
         QCOMPARE(settings.language(), QStringLiteral("system"));
         QCOMPARE(themeSpy.count(), 1);
-        QCOMPARE(db.setting(AppSettings::themeKey()), std::optional<QString>(QStringLiteral("system")));
-        QCOMPARE(db.setting(AppSettings::languageKey()), std::optional<QString>(QStringLiteral("system")));
+        QCOMPARE(TestHelpers::setting(db, AppSettings::themeKey()), std::optional<QString>(QStringLiteral("system")));
+        QCOMPARE(TestHelpers::setting(db, AppSettings::languageKey()), std::optional<QString>(QStringLiteral("system")));
     }
 
     void settingsDoNotTouchTheMenuSeededFlag()
     {
         Database db(m_path);
         QVERIFY(db.open());
-        QVERIFY(db.setSetting(QStringLiteral("menu_seeded"), QStringLiteral("1")));
-        AppSettings settings(&db);
+        TestHelpers::RepositoriesScope repos(db);
+        QVERIFY(TestHelpers::setSetting(db, QStringLiteral("menu_seeded"), QStringLiteral("1")));
+        AppSettings settings;
         settings.setLanguage(QStringLiteral("cs"));
-        QCOMPARE(db.setting(QStringLiteral("menu_seeded")), std::optional<QString>(QStringLiteral("1")));
+        QCOMPARE(TestHelpers::setting(db, QStringLiteral("menu_seeded")), std::optional<QString>(QStringLiteral("1")));
     }
 
 private:

@@ -120,6 +120,11 @@ QString itemUpdate()
     return QStringLiteral("UPDATE menu_item SET category = ?, name = ?, price = ?, volume_ml = ?, alcohol = ? WHERE id = ?");
 }
 
+QString itemDelete()
+{
+    return QStringLiteral("DELETE FROM menu_item WHERE id = ?");
+}
+
 Item readItem(const QSqlQuery &query)
 {
     Item item;
@@ -208,6 +213,11 @@ QString guestUpdate()
     return QStringLiteral(
         "UPDATE guest SET name = ?, age = ?, gender = ?, weight_kg = ?, height_cm = ?, beer_grace_minutes = ?, "
         "avg_beer_minutes = ?, avg_edited_at = ?, sobriety_threshold = ? WHERE id = ?");
+}
+
+QString guestDelete()
+{
+    return QStringLiteral("DELETE FROM guest WHERE id = ?");
 }
 
 Guest readGuest(const QSqlQuery &query)
@@ -343,6 +353,11 @@ QString locationInsert()
 QString locationUpdate()
 {
     return QStringLiteral("UPDATE location SET name = ? WHERE id = ?");
+}
+
+QString locationDelete()
+{
+    return QStringLiteral("DELETE FROM location WHERE id = ?");
 }
 
 Location readLocation(const QSqlQuery &query)

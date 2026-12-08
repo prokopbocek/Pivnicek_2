@@ -77,7 +77,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35p | Phase 4.2 refactoring: entity classes | [x] done |
 | 35q1 | Phase 4.2 refactoring: core `IRepository<T>` and `Repositories` | [x] done |
 | 35q2 | Phase 4.2 refactoring: configuration repositories | [x] done |
-| 35q3 | Phase 4.2 refactoring: wire configuration models, clean `Database` | [ ] open |
+| 35q3 | Phase 4.2 refactoring: wire configuration models, clean `Database` | [x] done |
 | 35r1 | Phase 4.2 refactoring: runtime repositories | [ ] open |
 | 35r2 | Phase 4.2 refactoring: wire runtime models | [ ] open |
 | 35s1 | Phase 4.2 refactoring: pure calculation services | [ ] open |

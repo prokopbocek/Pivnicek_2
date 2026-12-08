@@ -3,7 +3,7 @@
 
 #include "menuseeder.h"
 
-#include "database.h"
+#include "repositories.h"
 
 namespace MenuSeeder {
 
@@ -66,33 +66,28 @@ QList<Item> items(const QString &language)
     return result;
 }
 
-bool seed(Database &database, const QString &language)
+bool seed(const QString &language)
 {
-    const bool seeded = database.setting(seededSetting()).has_value();
-    const bool wineSeeded = database.setting(wineSeededSetting()).has_value();
-    if (seeded && wineSeeded)
+    Repositories &repositories = Repositories::instance();
+    Options options = repositories.options().current();
+    if (options.menuSeeded && options.wineSeeded)
         return true;
 
-    if (!database.beginTransaction())
+    Repositories::Transaction transaction = repositories.transaction();
+    if (!transaction.isActive())
         return false;
-    bool ok = true;
     QList<Item> toInsert;
-    if (!seeded && database.menuItems().isEmpty())
+    if (!options.menuSeeded && repositories.items().isEmpty())
         toInsert = items(language); // includes the wine items
-    else if (!wineSeeded && seeded)
+    else if (!options.wineSeeded && options.menuSeeded)
         toInsert = wineItems(language);
     for (const Item &item : toInsert) {
-        ok = database.insertMenuItem(item) > 0;
-        if (!ok)
-            break;
+        if (repositories.items().add(item) <= 0)
+            return false;
     }
-    ok = ok && database.setSetting(seededSetting(), QStringLiteral("1"))
-         && database.setSetting(wineSeededSetting(), QStringLiteral("1"));
-    if (!ok) {
-        database.rollbackTransaction();
-        return false;
-    }
-    return database.commitTransaction();
+    options.menuSeeded = true;
+    options.wineSeeded = true;
+    return repositories.options().update(options) && transaction.commit();
 }
 
 } // namespace MenuSeeder

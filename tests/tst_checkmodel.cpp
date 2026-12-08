@@ -39,7 +39,8 @@ private slots:
         m_path = m_dir.filePath(QStringLiteral("test.db"));
         m_db = new Database(m_path);
         QVERIFY(m_db->open());
-        m_menu = new MenuItemModel(m_db);
+        m_repos = new TestHelpers::RepositoriesScope(*m_db);
+        m_menu = new MenuItemModel();
         m_kozel = m_menu->addItem(ItemCategory::Beer, QStringLiteral("Kozel"), 40, 500, 4.0);
         m_cola = m_menu->addItem(ItemCategory::Drink, QStringLiteral("Cola"), 30, 330, 0);
         m_gulas = m_menu->addItem(ItemCategory::Food, QStringLiteral("Guláš"), 150, QVariant(), QVariant());
@@ -48,7 +49,9 @@ private slots:
     void cleanup()
     {
         delete m_menu;
+        delete m_repos;
         delete m_db;
+        m_repos = nullptr;
         m_menu = nullptr;
         m_db = nullptr;
         QFile::remove(m_path);
@@ -194,10 +197,13 @@ private slots:
         }
         // a completely new database connection and models, as after an application restart
         delete m_menu;
+        delete m_repos;
         delete m_db;
+        m_repos = nullptr;
         m_db = new Database(m_path);
         QVERIFY(m_db->open());
-        m_menu = new MenuItemModel(m_db);
+        m_repos = new TestHelpers::RepositoriesScope(*m_db);
+        m_menu = new MenuItemModel();
         CheckModel check(m_db);
 
         QCOMPARE(names(check), (QStringList{QStringLiteral("Guláš"), QStringLiteral("Kozel")}));
@@ -285,7 +291,7 @@ private slots:
     {
         // An entry of an earlier version has a counter and no records
         Entry entry;
-        TestHelpers::setItem(entry, *m_db->menuItem(m_kozel));
+        TestHelpers::setItem(entry, *TestHelpers::item(m_kozel));
         entry.count = 2;
         const qint64 id = m_db->insertCheckEntry(m_db->currentCheck()->id, entry);
         QVERIFY(id > 0);
@@ -305,7 +311,7 @@ private slots:
         QVERIFY(m_db->updateSession(*session));
         Check beerCheck = *m_db->currentCheck();
         beerCheck.type = CheckType::Beer;
-        QVERIFY(TestHelpers::storeBeerCheck(*m_db, beerCheck, *m_db->menuItem(m_kozel), 0));
+        QVERIFY(TestHelpers::storeBeerCheck(*m_db, beerCheck, *TestHelpers::item(m_kozel), 0));
 
         CheckModel check(m_db);
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel")})); // the primary entry is a row like the others
@@ -337,6 +343,7 @@ private:
     QTemporaryDir m_dir;
     QString m_path;
     Database *m_db = nullptr;
+    TestHelpers::RepositoriesScope *m_repos = nullptr;
     MenuItemModel *m_menu = nullptr;
     qint64 m_kozel = -1;
     qint64 m_cola = -1;

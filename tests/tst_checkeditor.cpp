@@ -72,6 +72,7 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         CheckEditor editor(&db, &controller);
@@ -398,11 +399,12 @@ private slots:
     {
         Database db(m_path);
         QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
         SessionController controller(&db, &model);
         CheckEditor editor(&db, &controller);
-        const qint64 kozel = db.insertMenuItem(item(QStringLiteral("Kozel")));
-        const qint64 pilsner = db.insertMenuItem(item(QStringLiteral("Pilsner")));
+        const qint64 kozel = TestHelpers::addItem(item(QStringLiteral("Kozel")));
+        const qint64 pilsner = TestHelpers::addItem(item(QStringLiteral("Pilsner")));
         QVERIFY(controller.startBeerCheck(kozel));
         QCOMPARE(controller.beerCount(), 0);
 
@@ -420,7 +422,7 @@ private slots:
         // An edit that breaks a rule of the beer check (a duplicate item) is refused as a whole
         CheckEdit edit;
         edit.averageMinutes = 99;
-        edit.addedItems.append(f.db.menuItem(f.kozel).value());
+        edit.addedItems.append(TestHelpers::item(f.kozel).value());
         edit.primaryEntryId = f.kozelEntry;
         QVERIFY(!f.controller.applyCheckEdit(edit));
         QCOMPARE(f.db.checkEntries(f.controller.checkId()).size(), 1);
@@ -439,7 +441,7 @@ private slots:
     void thePickerDoesNotOfferTheItemsOfTheDraft()
     {
         Fixture f(m_path);
-        MenuItemModel items(&f.db);
+        MenuItemModel items;
         MenuCategoryModel beers;
         beers.setMenuItemModel(&items);
         beers.setCategory(ItemCategory::Beer);
@@ -465,16 +467,17 @@ private:
         explicit Fixture(const QString &path)
             : db(path)
             , opened(db.open())
+            , repos(db)
             , model(&db)
             , controller(&db, &model)
             , editor(&db, &controller)
             , now(QDateTime::currentMSecsSinceEpoch())
         {
-            kozel = db.insertMenuItem(item(QStringLiteral("Kozel"), ItemCategory::Beer, 40));
-            pilsner = db.insertMenuItem(item(QStringLiteral("Pilsner")));
-            priced = db.insertMenuItem(item(QStringLiteral("Priced"), ItemCategory::Beer, 50));
-            wine = db.insertMenuItem(item(QStringLiteral("Red wine"), ItemCategory::Wine));
-            goulash = db.insertMenuItem(item(QStringLiteral("Goulash"), ItemCategory::Food));
+            kozel = TestHelpers::addItem(item(QStringLiteral("Kozel"), ItemCategory::Beer, 40));
+            pilsner = TestHelpers::addItem(item(QStringLiteral("Pilsner")));
+            priced = TestHelpers::addItem(item(QStringLiteral("Priced"), ItemCategory::Beer, 50));
+            wine = TestHelpers::addItem(item(QStringLiteral("Red wine"), ItemCategory::Wine));
+            goulash = TestHelpers::addItem(item(QStringLiteral("Goulash"), ItemCategory::Food));
             QVERIFY(opened);
             QVERIFY(controller.startBeerCheck(kozel));
             kozelEntry = db.currentCheck()->primaryEntryId;
@@ -500,7 +503,7 @@ private:
         qint64 addEntry(qint64 itemId, int count, const QList<qint64> &records)
         {
             Entry entry;
-            TestHelpers::setItem(entry, db.menuItem(itemId).value());
+            TestHelpers::setItem(entry, TestHelpers::item(itemId).value());
             entry.count = count;
             const qint64 id = db.insertCheckEntry(controller.checkId(), entry);
             QTest::qVerify(id >= 0, "id >= 0", "the entry was not stored", __FILE__, __LINE__);
@@ -512,6 +515,7 @@ private:
 
         Database db;
         bool opened;
+        TestHelpers::RepositoriesScope repos;
         CheckModel model;
         SessionController controller;
         CheckEditor editor;

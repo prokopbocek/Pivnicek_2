@@ -11,10 +11,10 @@
 #include <QVariantMap>
 #include <QtQmlIntegration/qqmlintegration.h>
 
-class Database;
-
 // The locations (SPEC.MD 3.12): the names of the pubs, sorted by name. A name is required and unique (case-insensitive).
 // Deleting or renaming a location never changes a session: the session keeps the location as text.
+// It shows the content of the location repository (Repositories::instance()) and follows its notifications; every change is made
+// by writing to the repository.
 // The selection of the selection mode of the Locations screen (SPEC.MD 3.11.3) is kept by the base class.
 class LocationModel : public SelectableListModel
 {
@@ -37,7 +37,7 @@ public:
     };
     Q_ENUM(InvalidField)
 
-    explicit LocationModel(Database *database, QObject *parent = nullptr);
+    explicit LocationModel(QObject *parent = nullptr);
 
     int rowCount(const QModelIndex &parent = {}) const override;
     QVariant data(const QModelIndex &index, int role) const override;
@@ -47,7 +47,7 @@ public:
     // duplicate). Returns 0 when it is valid, otherwise the InvalidField flags.
     Q_INVOKABLE int validate(const QString &name, qint64 ignoredId = -1) const;
 
-    // Adds a location. Returns its id, or -1 when the name is not valid or the database write failed.
+    // Adds a location. Returns its id, or -1 when the name is not valid or the write failed.
     Q_INVOKABLE qint64 add(const QString &name);
     // Renames the location; false when the name is not valid, there is no such location or the write failed
     Q_INVOKABLE bool rename(qint64 id, const QString &name);
@@ -72,13 +72,18 @@ protected:
     qint64 idAt(int row) const override;
 
 private:
+    // Reads everything from the repository again (keeps the selection of the locations that are still there)
+    void reload();
+    // The reactions to the notifications of the repository
+    void locationAdded(qint64 id);
+    void locationChanged(qint64 id);
+    void locationRemoved(qint64 id);
     bool lessThan(const Location &a, const Location &b) const;
     // The row a location would have among the others, ignoring the row `ignoredRow`
     int sortedRow(const Location &location, int ignoredRow = -1) const;
-    // Deletes the locations at the given rows (ascending, valid) from the database and from the list
+    // Deletes the locations at the given rows (ascending, valid) in one change
     bool removeRows(const QList<int> &rows);
 
-    Database *m_database;
     QList<Location> m_locations;
     QCollator m_collator;
 };

@@ -5,6 +5,7 @@
 
 #include "beerrecord.h"
 #include "database.h"
+#include "repositories.h"
 #include "variantconversion.h"
 #include "sessioncontroller.h"
 
@@ -159,7 +160,7 @@ bool CheckEditor::setPrimary(int row)
 
 bool CheckEditor::addItem(qint64 menuItemId)
 {
-    const std::optional<Item> item = m_database->menuItem(menuItemId);
+    const std::shared_ptr<const Item> item = Repositories::instance().items().get(menuItemId);
     // The rules of the beer check (SPEC.MD 3.8): no food, one entry per item
     if (!item || item->category == ItemCategory::Food || containsItem(menuItemId))
         return false;

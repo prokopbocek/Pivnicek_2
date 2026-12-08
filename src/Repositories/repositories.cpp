@@ -3,7 +3,10 @@
 
 #include "repositories.h"
 
+#include "appsettings.h"
 #include "database.h"
+
+#include <QLocale>
 
 #include <utility>
 
@@ -108,6 +111,12 @@ void Repositories::reload()
     m_options.load(*m_database);
     m_guests.load(*m_database);
     m_locations.load(*m_database);
+}
+
+QString Repositories::defaultGuestName() const
+{
+    const QString language = AppSettings::resolveLanguage(QLocale::system().name(), m_options.current().language);
+    return Guest::defaultName(language);
 }
 
 Repositories::Transaction Repositories::transaction()

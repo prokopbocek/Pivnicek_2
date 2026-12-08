@@ -11,7 +11,7 @@
 #include "beerrecord.h"
 #include "checkmodel.h"
 #include "database.h"
-#include "databasemapping.h"
+#include "repositories.h"
 #include "notifier.h"
 #include "reminderschedule.h"
 #include "standardentrymodel.h"
@@ -65,11 +65,11 @@ bool SessionController::startStandardCheck(qint64 locationId)
 
 bool SessionController::startBeerCheck(qint64 menuItemId, qint64 locationId)
 {
-    const std::optional<Item> beer = m_database->menuItem(menuItemId);
+    const std::shared_ptr<const Item> beer = Repositories::instance().items().get(menuItemId);
     // A beer check accepts beer, wine and drink (SPEC.MD 3.8); the item becomes its primary entry
     if (!beer || beer->category == ItemCategory::Food)
         return false;
-    return start(CheckType::Beer, beer, locationId);
+    return start(CheckType::Beer, *beer, locationId);
 }
 
 bool SessionController::renameSession(const QString &name)
@@ -247,7 +247,10 @@ bool SessionController::notificationsOn() const
 
 std::optional<Guest> SessionController::currentGuest() const
 {
-    return m_session ? m_database->guest(m_session->guestId) : std::nullopt;
+    if (!m_session)
+        return std::nullopt;
+    const std::shared_ptr<const Guest> guest = Repositories::instance().guests().get(m_session->guestId);
+    return guest ? std::optional<Guest>(*guest) : std::nullopt;
 }
 
 void SessionController::refreshAlcohol()
@@ -348,16 +351,15 @@ bool SessionController::start(CheckType type, const std::optional<Item> &beer, q
     if (!m_session || !m_check)
         return false;
 
+    Repositories &repositories = Repositories::instance();
     Session session = *m_session;
     Check check = *m_check;
     if (locationId >= 0) {
         // The session keeps the name of the location as text, so the location can change or vanish later
-        const QList<Location> locations = m_database->locations();
-        const auto found = std::find_if(locations.cbegin(), locations.cend(),
-                                        [locationId](const Location &location) { return location.id == locationId; });
-        if (found == locations.cend())
+        const std::shared_ptr<const Location> location = repositories.locations().get(locationId);
+        if (!location)
             return false;
-        session.address = found->name;
+        session.address = location->name;
     }
     if (!session.start(type, QDateTime::currentDateTime()))
         return false;
@@ -369,20 +371,24 @@ bool SessionController::start(CheckType type, const std::optional<Item> &beer, q
         check.avgEditedAt.reset();
     }
 
-    if (!m_database->beginTransaction())
+    Repositories::Transaction transaction = repositories.transaction();
+    if (!transaction.isActive())
         return false;
     // Only a chosen location is remembered; skipping it leaves the last one as it was. The beer is remembered for the
     // next beer check even when this session is deleted for having no beer.
+    Options options = repositories.options().current();
+    if (locationId >= 0)
+        options.lastLocationId = locationId;
+    if (beer)
+        options.lastBeerItemId = beer->id;
     // The first entry of a beer check is its primary entry: the chosen item with the counter 0 and no addition record
     if (!m_database->updateSession(session) || !m_database->updateGuestCheck(check)
         || (beer && m_database->insertCheckEntry(check.id, Entry::fromItem(*beer, 0)) < 0)
-        || (locationId >= 0 && !m_database->setSetting(DatabaseMapping::lastLocationKey(), QString::number(locationId)))
-        || (beer && !m_database->setSetting(DatabaseMapping::lastBeerKey(), QString::number(beer->id)))) {
-        m_database->rollbackTransaction();
+        || ((locationId >= 0 || beer) && !repositories.options().update(options))) {
         qWarning("Cannot start the session: %s", qPrintable(m_database->lastError()));
-        return false;
+        return false; // the transaction is rolled back
     }
-    if (!m_database->commitTransaction())
+    if (!transaction.commit())
         return false;
 
     m_session = session;

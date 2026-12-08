@@ -4,6 +4,7 @@
 #include "checkmodel.h"
 
 #include "database.h"
+#include "repositories.h"
 #include "variantconversion.h"
 
 #include <QDateTime>
@@ -76,7 +77,7 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
 {
     if (m_checkId < 0)
         return false;
-    const std::optional<Item> item = m_database->menuItem(menuItemId);
+    const std::shared_ptr<const Item> item = Repositories::instance().items().get(menuItemId);
     if (!item)
         return false;
 

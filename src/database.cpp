@@ -299,80 +299,37 @@ void Database::rollbackTransaction()
     connection(m_connectionName).rollback();
 }
 
-std::optional<QString> Database::setting(const QString &key) const
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::settingSelect());
-    query.addBindValue(key);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return std::nullopt;
-    }
-    if (!query.next())
-        return std::nullopt;
-    return query.value(0).toString();
-}
-
-bool Database::setSetting(const QString &key, const QString &value)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::settingWrite());
-    query.addBindValue(key);
-    query.addBindValue(value);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    return true;
-}
-
-Options Database::options() const
-{
-    QHash<QString, QString> rows;
-    QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(DatabaseMapping::optionsSelect())) {
-        fail(query.lastError().text());
-        return DatabaseMapping::optionsFromRows(rows);
-    }
-    while (query.next())
-        rows.insert(query.value(0).toString(), query.value(1).toString());
-    return DatabaseMapping::optionsFromRows(rows);
-}
-
-bool Database::setOptions(const Options &options)
-{
-    const bool ownTransaction = !m_inTransaction;
-    if (ownTransaction && !beginTransaction())
-        return false;
-    const bool ok = [&] {
-        const QHash<QString, std::optional<QString>> rows = DatabaseMapping::optionsToRows(options);
-        for (auto it = rows.cbegin(); it != rows.cend(); ++it) {
-            QSqlQuery query(connection(m_connectionName));
-            if (it.value()) {
-                query.prepare(DatabaseMapping::settingWrite());
-                query.addBindValue(it.key());
-                query.addBindValue(*it.value());
-            } else {
-                query.prepare(DatabaseMapping::settingRemove());
-                query.addBindValue(it.key());
-            }
-            if (!query.exec())
-                return fail(query.lastError().text());
-        }
-        return true;
-    }();
-    if (!ownTransaction)
-        return ok;
-    if (!ok) {
-        rollbackTransaction();
-        return false;
-    }
-    return commitTransaction();
-}
-
 bool Database::execute(const QString &sql) const
 {
     QSqlQuery query(connection(m_connectionName));
     if (!query.exec(sql))
         return fail(query.lastError().text());
+    return true;
+}
+
+QSqlQuery Database::prepare(const QString &sql) const
+{
+    QSqlQuery query(connection(m_connectionName));
+    query.prepare(sql);
+    return query;
+}
+
+bool Database::run(QSqlQuery &query) const
+{
+    return query.exec() || fail(query.lastError().text());
+}
+
+qint64 Database::runInsert(QSqlQuery &query) const
+{
+    return run(query) ? query.lastInsertId().toLongLong() : -1;
+}
+
+bool Database::runChange(QSqlQuery &query, const QString &what) const
+{
+    if (!run(query))
+        return false;
+    if (query.numRowsAffected() != 1)
+        return fail(QStringLiteral("%1 does not exist").arg(what));
     return true;
 }
 
@@ -391,70 +348,6 @@ int Database::count(const QString &sql) const
         return -1;
     }
     return query.value(0).toInt();
-}
-
-QList<Item> Database::menuItems() const
-{
-    QList<Item> items;
-    QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(DatabaseMapping::itemSelect() + QStringLiteral(" ORDER BY id"))) {
-        fail(query.lastError().text());
-        return items;
-    }
-    while (query.next())
-        items.append(DatabaseMapping::readItem(query));
-    return items;
-}
-
-std::optional<Item> Database::menuItem(qint64 id) const
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::itemSelect() + QStringLiteral(" WHERE id = ?"));
-    query.addBindValue(id);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return std::nullopt;
-    }
-    if (!query.next())
-        return std::nullopt;
-    return DatabaseMapping::readItem(query);
-}
-
-qint64 Database::insertMenuItem(const Item &item)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::itemInsert());
-    DatabaseMapping::bindItem(query, item);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return -1;
-    }
-    return query.lastInsertId().toLongLong();
-}
-
-bool Database::updateMenuItem(const Item &item)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::itemUpdate());
-    DatabaseMapping::bindItem(query, item);
-    query.addBindValue(item.id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Menu item %1 does not exist").arg(item.id));
-    return true;
-}
-
-bool Database::removeMenuItem(qint64 id)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("DELETE FROM menu_item WHERE id = ?"));
-    query.addBindValue(id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Menu item %1 does not exist").arg(id));
-    return true;
 }
 
 QList<Entry> Database::checkEntries(qint64 checkId) const
@@ -686,89 +579,6 @@ bool Database::removeLastEntryRecord(qint64 entryId)
     return true;
 }
 
-qint64 Database::insertGuest(const Guest &guest)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::guestInsert());
-    DatabaseMapping::bindGuest(query, guest);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return -1;
-    }
-    return query.lastInsertId().toLongLong();
-}
-
-std::optional<Guest> Database::guest(qint64 id) const
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::guestSelect() + QStringLiteral(" WHERE id = ?"));
-    query.addBindValue(id);
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return std::nullopt;
-    }
-    if (!query.next())
-        return std::nullopt;
-    return DatabaseMapping::readGuest(query);
-}
-
-QList<Guest> Database::guests() const
-{
-    QList<Guest> result;
-    QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(DatabaseMapping::guestSelect() + QStringLiteral(" ORDER BY id"))) {
-        fail(query.lastError().text());
-        return result;
-    }
-    while (query.next())
-        result.append(DatabaseMapping::readGuest(query));
-    return result;
-}
-
-bool Database::removeGuest(qint64 id)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("DELETE FROM guest WHERE id = ?"));
-    query.addBindValue(id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Guest %1 does not exist").arg(id));
-    return true;
-}
-
-std::optional<Guest> Database::firstGuest() const
-{
-    QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(DatabaseMapping::guestSelect() + QStringLiteral(" ORDER BY id LIMIT 1"))) {
-        fail(query.lastError().text());
-        return std::nullopt;
-    }
-    if (!query.next())
-        return std::nullopt;
-    return DatabaseMapping::readGuest(query);
-}
-
-QString Database::defaultGuestName() const
-{
-    const QString language = AppSettings::resolveLanguage(
-        QLocale::system().name(), setting(AppSettings::languageKey()).value_or(QStringLiteral("system")));
-    return Guest::defaultName(language);
-}
-
-bool Database::updateGuest(const Guest &guest)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::guestUpdate());
-    DatabaseMapping::bindGuest(query, guest);
-    query.addBindValue(guest.id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Guest %1 does not exist").arg(guest.id));
-    return true;
-}
-
 qint64 Database::insertSession(const Session &session)
 {
     QSqlQuery query(connection(m_connectionName));
@@ -862,6 +672,27 @@ std::optional<Session> Database::currentSession() const
     return DatabaseMapping::readSession(query);
 }
 
+qint64 Database::ensureGuestId()
+{
+    QSqlQuery query(connection(m_connectionName));
+    if (!query.exec(DatabaseMapping::guestSelect() + QStringLiteral(" ORDER BY id LIMIT 1"))) {
+        fail(query.lastError().text());
+        return -1;
+    }
+    if (query.next())
+        return DatabaseMapping::readGuest(query).id;
+
+    // The name is data, created once in the language of the application (the stored setting, else the system language)
+    QSqlQuery language = prepare(DatabaseMapping::settingSelect());
+    language.addBindValue(DatabaseMapping::languageKey());
+    const QString setting = run(language) && language.next() ? language.value(0).toString() : QStringLiteral("system");
+    Guest guest;
+    guest.name = Guest::defaultName(AppSettings::resolveLanguage(QLocale::system().name(), setting));
+    QSqlQuery insert = prepare(DatabaseMapping::guestInsert());
+    DatabaseMapping::bindGuest(insert, guest);
+    return runInsert(insert);
+}
+
 bool Database::ensureCurrentSession()
 {
     const int openSessions = count(QStringLiteral("SELECT COUNT(*) FROM session WHERE state <> %1")
@@ -881,16 +712,9 @@ bool Database::ensureCurrentSession()
     if (ownTransaction && !beginTransaction())
         return false;
     const bool ok = [&] {
-        qint64 guestId = -1;
-        if (const std::optional<Guest> first = firstGuest()) {
-            guestId = first->id;
-        } else {
-            Guest guest;
-            guest.name = defaultGuestName();
-            guestId = insertGuest(guest);
-            if (guestId < 0)
-                return false;
-        }
+        const qint64 guestId = ensureGuestId();
+        if (guestId < 0)
+            return false;
 
         Session session;
         session.guestId = guestId;
@@ -1043,57 +867,7 @@ bool Database::removeLastBeerRecord(qint64 checkId)
     return entryId < 0 || removeLastEntryRecord(entryId);
 }
 
-QList<Location> Database::locations() const
-{
-    QList<Location> result;
-    QSqlQuery query(connection(m_connectionName));
-    if (!query.exec(DatabaseMapping::locationSelect() + QStringLiteral(" ORDER BY id"))) {
-        fail(query.lastError().text());
-        return result;
-    }
-    while (query.next())
-        result.append(DatabaseMapping::readLocation(query));
-    return result;
-}
-
-qint64 Database::insertLocation(const QString &name)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::locationInsert());
-    DatabaseMapping::bindLocation(query, Location{-1, name});
-    if (!query.exec()) {
-        fail(query.lastError().text());
-        return -1;
-    }
-    return query.lastInsertId().toLongLong();
-}
-
-bool Database::updateLocation(const Location &location)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(DatabaseMapping::locationUpdate());
-    DatabaseMapping::bindLocation(query, location);
-    query.addBindValue(location.id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Location %1 does not exist").arg(location.id));
-    return true;
-}
-
-bool Database::removeLocation(qint64 id)
-{
-    QSqlQuery query(connection(m_connectionName));
-    query.prepare(QStringLiteral("DELETE FROM location WHERE id = ?"));
-    query.addBindValue(id);
-    if (!query.exec())
-        return fail(query.lastError().text());
-    if (query.numRowsAffected() != 1)
-        return fail(QStringLiteral("Location %1 does not exist").arg(id));
-    return true;
-}
-
-std::optional<Item> Database::lastBeer(qint64 guestId) const
+std::optional<qint64> Database::lastBeerItemId(qint64 guestId) const
 {
     QSqlQuery query(connection(m_connectionName));
     query.prepare(QStringLiteral(
@@ -1108,5 +882,5 @@ std::optional<Item> Database::lastBeer(qint64 guestId) const
     // The reference is cleared when the item is deleted
     if (!query.next() || query.value(0).isNull())
         return std::nullopt;
-    return menuItem(query.value(0).toLongLong());
+    return query.value(0).toLongLong();
 }

@@ -4,8 +4,8 @@
 #include "primaryitemmodel.h"
 
 #include "database.h"
-#include "databasemapping.h"
 #include "menuitemmodel.h"
+#include "repositories.h"
 
 PrimaryItemModel::PrimaryItemModel(Database *database, MenuItemModel *menuItems, QObject *parent)
     : QSortFilterProxyModel(parent)
@@ -69,18 +69,17 @@ int PrimaryItemModel::offeredCategoryOf(qint64 itemId) const
 qint64 PrimaryItemModel::defaultItemId() const
 {
     // The item chosen last, also when its session was deleted for having no beer
-    if (const std::optional<QString> stored = m_database->setting(DatabaseMapping::lastBeerKey())) {
-        bool ok = false;
-        const qint64 id = stored->toLongLong(&ok);
-        if (ok && offeredCategoryOf(id) >= 0)
-            return id;
-    }
-    std::optional<Check> check = m_database->currentCheck();
-    std::optional<Guest> guest = check ? m_database->guest(check->guestId) : m_database->firstGuest();
+    Repositories &repositories = Repositories::instance();
+    const qint64 chosen = repositories.options().current().lastBeerItemId;
+    if (chosen >= 0 && offeredCategoryOf(chosen) >= 0)
+        return chosen;
+    const std::optional<Check> check = m_database->currentCheck();
+    const std::shared_ptr<const Guest> guest = check ? repositories.guests().get(check->guestId)
+                                                     : repositories.guests().first();
     if (guest) {
-        const std::optional<Item> last = m_database->lastBeer(guest->id);
-        if (last && offeredCategoryOf(last->id) >= 0)
-            return last->id;
+        const std::optional<qint64> last = m_database->lastBeerItemId(guest->id);
+        if (last && offeredCategoryOf(*last) >= 0)
+            return *last;
     }
 
     // The first item of the first non-empty category (the source model is sorted by category, but the rank is compared anyway)

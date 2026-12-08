@@ -3,7 +3,7 @@
 
 #include "appsettings.h"
 
-#include "database.h"
+#include "repositories.h"
 
 #include <QtLogging>
 
@@ -13,19 +13,54 @@ const QString systemValue = QStringLiteral("system");
 
 } // namespace
 
-AppSettings::AppSettings(Database *database, QObject *parent)
+AppSettings::AppSettings(QObject *parent)
     : QObject(parent)
-    , m_database(database)
     , m_theme(systemValue)
     , m_language(systemValue)
     , m_alcoholMetering(continuousValue())
 {
-    if (m_database && m_database->isOpen()) {
-        m_theme = normalizedTheme(m_database->setting(themeKey()).value_or(QString()));
-        m_language = normalizedLanguage(m_database->setting(languageKey()).value_or(QString()));
-        m_alcoholMetering = normalizedAlcoholMetering(m_database->setting(alcoholMeteringKey()).value_or(QString()));
-        m_notifications = notificationsFromValue(m_database->setting(notificationsKey()).value_or(QString()));
+    refresh();
+    RepositoryNotifier *notifier = Repositories::instance().options().notifier();
+    connect(notifier, &RepositoryNotifier::changed, this, &AppSettings::refresh);
+    connect(notifier, &RepositoryNotifier::reset, this, &AppSettings::refresh);
+}
+
+void AppSettings::refresh()
+{
+    const Options options = Repositories::instance().options().current();
+    const QString theme = normalizedTheme(options.theme);
+    const QString language = normalizedLanguage(options.language);
+    const QString alcoholMetering = normalizedAlcoholMetering(options.alcoholMetering);
+    if (theme != m_theme) {
+        m_theme = theme;
+        emit themeChanged();
     }
+    if (language != m_language) {
+        m_language = language;
+        emit languageChanged();
+    }
+    if (alcoholMetering != m_alcoholMetering) {
+        m_alcoholMetering = alcoholMetering;
+        emit alcoholMeteringChanged();
+    }
+    if (options.notifications != m_notifications) {
+        m_notifications = options.notifications;
+        emit notificationsChanged();
+    }
+}
+
+template<typename Change>
+bool AppSettings::store(const char *what, Change change)
+{
+    OptionsRepository &repository = Repositories::instance().options();
+    if (repository.isEmpty())
+        return true; // nothing to write to (the options were not loaded)
+    Options options = repository.current();
+    change(options);
+    if (repository.update(options))
+        return true;
+    qWarning("Cannot store the %s", what);
+    return false;
 }
 
 QString AppSettings::normalizedTheme(const QString &value)
@@ -72,10 +107,12 @@ void AppSettings::setTheme(const QString &theme)
     const QString value = normalizedTheme(theme);
     if (value == m_theme)
         return;
-    if (m_database && !m_database->setSetting(themeKey(), value))
-        qWarning("Cannot store the theme: %s", qPrintable(m_database->lastError()));
-    m_theme = value;
-    emit themeChanged();
+    store("theme", [&value](Options &options) { options.theme = value; });
+    // The write has already told the settings about the change (refresh())
+    if (m_theme != value) {
+        m_theme = value;
+        emit themeChanged();
+    }
 }
 
 void AppSettings::setLanguage(const QString &language)
@@ -83,10 +120,12 @@ void AppSettings::setLanguage(const QString &language)
     const QString value = normalizedLanguage(language);
     if (value == m_language)
         return;
-    if (m_database && !m_database->setSetting(languageKey(), value))
-        qWarning("Cannot store the language: %s", qPrintable(m_database->lastError()));
-    m_language = value;
-    emit languageChanged();
+    store("language", [&value](Options &options) { options.language = value; });
+    // The write has already told the settings about the change (refresh())
+    if (m_language != value) {
+        m_language = value;
+        emit languageChanged();
+    }
 }
 
 void AppSettings::setAlcoholMetering(const QString &alcoholMetering)
@@ -94,19 +133,21 @@ void AppSettings::setAlcoholMetering(const QString &alcoholMetering)
     const QString value = normalizedAlcoholMetering(alcoholMetering);
     if (value == m_alcoholMetering)
         return;
-    if (m_database && !m_database->setSetting(alcoholMeteringKey(), value))
-        qWarning("Cannot store the alcoholMetering: %s", qPrintable(m_database->lastError()));
-    m_alcoholMetering = value;
-    emit alcoholMeteringChanged();
+    store("alcoholMetering", [&value](Options &options) { options.alcoholMetering = value; });
+    // The write has already told the settings about the change (refresh())
+    if (m_alcoholMetering != value) {
+        m_alcoholMetering = value;
+        emit alcoholMeteringChanged();
+    }
 }
 
 void AppSettings::setNotifications(bool notifications)
 {
     if (notifications == m_notifications)
         return;
-    const QString value = notifications ? QStringLiteral("on") : QStringLiteral("off");
-    if (m_database && !m_database->setSetting(notificationsKey(), value))
-        qWarning("Cannot store the notifications: %s", qPrintable(m_database->lastError()));
-    m_notifications = notifications;
-    emit notificationsChanged();
+    store("notifications", [notifications](Options &options) { options.notifications = notifications; });
+    if (m_notifications != notifications) {
+        m_notifications = notifications;
+        emit notificationsChanged();
+    }
 }

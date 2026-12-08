@@ -3,20 +3,21 @@
 
 #include "locationmodel.h"
 
-#include "database.h"
-#include "databasemapping.h"
+#include "repositories.h"
 
 #include <algorithm>
 
-LocationModel::LocationModel(Database *database, QObject *parent)
+LocationModel::LocationModel(QObject *parent)
     : SelectableListModel(parent)
-    , m_database(database)
 {
     m_collator.setCaseSensitivity(Qt::CaseInsensitive);
+    reload();
 
-    m_locations = m_database->locations();
-    std::sort(m_locations.begin(), m_locations.end(),
-              [this](const Location &a, const Location &b) { return lessThan(a, b); });
+    RepositoryNotifier *notifier = Repositories::instance().locations().notifier();
+    connect(notifier, &RepositoryNotifier::added, this, &LocationModel::locationAdded);
+    connect(notifier, &RepositoryNotifier::changed, this, &LocationModel::locationChanged);
+    connect(notifier, &RepositoryNotifier::removed, this, &LocationModel::locationRemoved);
+    connect(notifier, &RepositoryNotifier::reset, this, &LocationModel::reload);
 }
 
 int LocationModel::rowCount(const QModelIndex &parent) const
@@ -68,18 +69,8 @@ qint64 LocationModel::add(const QString &name)
         return -1;
     Location location;
     location.name = name.trimmed();
-    location.id = m_database->insertLocation(location.name);
-    if (location.id < 0) {
-        qWarning("Cannot save the location: %s", qPrintable(m_database->lastError()));
-        return -1;
-    }
-
-    const int row = sortedRow(location);
-    beginInsertRows({}, row, row);
-    m_locations.insert(row, location);
-    endInsertRows();
-    emit countChanged();
-    return location.id;
+    // The model shows the new location when the repository notifies
+    return Repositories::instance().locations().add(location);
 }
 
 bool LocationModel::rename(qint64 id, const QString &name)
@@ -90,27 +81,78 @@ bool LocationModel::rename(qint64 id, const QString &name)
 
     Location location = m_locations.at(row);
     location.name = name.trimmed();
-    if (!m_database->updateLocation(location)) {
-        qWarning("Cannot save the location: %s", qPrintable(m_database->lastError()));
-        return false;
+    return Repositories::instance().locations().update(location);
+}
+
+void LocationModel::reload()
+{
+    QList<Location> locations;
+    QSet<qint64> ids;
+    for (const std::shared_ptr<const Location> &location : Repositories::instance().locations()) {
+        locations.append(*location);
+        ids.insert(location->id);
     }
+    std::sort(locations.begin(), locations.end(),
+              [this](const Location &a, const Location &b) { return lessThan(a, b); });
+
+    const int selected = selectedCount();
+    beginResetModel();
+    m_locations = locations;
+    keepSelected(ids);
+    endResetModel();
+    emit countChanged();
+    if (selectedCount() != selected)
+        emit selectionChanged();
+}
+
+void LocationModel::locationAdded(qint64 id)
+{
+    const std::shared_ptr<const Location> stored = Repositories::instance().locations().get(id);
+    if (!stored || indexOfId(id) >= 0)
+        return;
+    const int row = sortedRow(*stored);
+    beginInsertRows({}, row, row);
+    m_locations.insert(row, *stored);
+    endInsertRows();
+    emit countChanged();
+}
+
+void LocationModel::locationChanged(qint64 id)
+{
+    const std::shared_ptr<const Location> stored = Repositories::instance().locations().get(id);
+    const int row = indexOfId(id);
+    if (!stored || row < 0)
+        return;
 
     // The new name can move the location to another place of the list
-    const int newRow = sortedRow(location, row);
-    m_locations[row] = location;
+    const int newRow = sortedRow(*stored, row);
+    m_locations[row] = *stored;
     if (newRow != row) {
         if (!beginMoveRows({}, row, row, {}, newRow > row ? newRow + 1 : newRow)) {
             // Cannot happen for a valid move; the list is only re-sorted without the animation
             beginResetModel();
             m_locations.move(row, newRow);
             endResetModel();
-            return true;
+            return;
         }
         m_locations.move(row, newRow);
         endMoveRows();
     }
     emit dataChanged(index(newRow), index(newRow), {NameRole});
-    return true;
+}
+
+void LocationModel::locationRemoved(qint64 id)
+{
+    const int row = indexOfId(id);
+    if (row < 0)
+        return;
+    const bool wasSelected = forgetSelected(id);
+    beginRemoveRows({}, row, row);
+    m_locations.removeAt(row);
+    endRemoveRows();
+    emit countChanged();
+    if (wasSelected)
+        emit selectionChanged();
 }
 
 bool LocationModel::remove(qint64 id)
@@ -133,32 +175,21 @@ bool LocationModel::removeAll()
 
 bool LocationModel::removeRows(const QList<int> &rows)
 {
-    // One change: when a write fails nothing is deleted
-    if (!m_database->beginTransaction())
-        return false;
-    for (const int row : rows) {
-        if (!m_database->removeLocation(m_locations.at(row).id)) {
-            qWarning("Cannot delete the locations: %s", qPrintable(m_database->lastError()));
-            m_database->rollbackTransaction();
-            return false;
-        }
-    }
-    if (!m_database->commitTransaction()) {
-        m_database->rollbackTransaction();
-        return false;
-    }
+    Repositories &repositories = Repositories::instance();
+    QList<qint64> ids;
+    for (const int row : rows)
+        ids.append(m_locations.at(row).id);
 
-    bool wasSelected = false;
-    for (auto it = rows.crbegin(); it != rows.crend(); ++it) {
-        wasSelected |= forgetSelected(m_locations.at(*it).id);
-        beginRemoveRows({}, *it, *it);
-        m_locations.removeAt(*it);
-        endRemoveRows();
+    // One change: when a write fails nothing is deleted (the repository is read again). The model follows the
+    // notifications of the repository.
+    Repositories::Transaction transaction = repositories.transaction();
+    if (!transaction.isActive())
+        return false;
+    for (const qint64 id : ids) {
+        if (!repositories.locations().remove(id))
+            return false;
     }
-    emit countChanged();
-    if (wasSelected)
-        emit selectionChanged();
-    return true;
+    return transaction.commit();
 }
 
 QVariantMap LocationModel::get(int row) const
@@ -185,10 +216,8 @@ qint64 LocationModel::defaultLocationId() const
 {
     if (m_locations.isEmpty())
         return -1;
-    const std::optional<QString> stored = m_database->setting(DatabaseMapping::lastLocationKey());
-    bool ok = false;
-    const qint64 last = stored ? stored->toLongLong(&ok) : -1;
-    return ok && indexOfId(last) >= 0 ? last : m_locations.first().id;
+    const qint64 last = Repositories::instance().options().current().lastLocationId;
+    return indexOfId(last) >= 0 ? last : m_locations.first().id;
 }
 
 qint64 LocationModel::idAt(int row) const
