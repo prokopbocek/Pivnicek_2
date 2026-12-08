@@ -56,7 +56,7 @@ private slots:
 
     void beginCopiesTheBeerCheck()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
         QCOMPARE(f.editor.rowCount(), 1);
         QCOMPARE(f.editor.data(f.editor.index(0), CheckEditor::NameRole).toString(), QStringLiteral("Kozel"));
@@ -70,7 +70,7 @@ private slots:
 
     void thereIsNoDraftWithoutABeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -83,7 +83,7 @@ private slots:
 
     void theDraftChangesNothingBeforeApply()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.addItem(f.pilsner));
         QVERIFY(f.editor.setPrimary(1));
@@ -105,7 +105,7 @@ private slots:
 
     void theRulesOfTheBeerCheckHoldInTheDraft()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
 
         // One entry per item, no food, no unknown item
@@ -141,7 +141,7 @@ private slots:
 
     void anInvalidAverageBlocksApply()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.addItem(f.pilsner));
         for (const QString &text : {QString(), QStringLiteral("0"), QStringLiteral("1001"), QStringLiteral("abc"),
@@ -197,7 +197,7 @@ private slots:
 
     void choosingThePrimaryEntryBackIsNoChange()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         f.addEntry(f.wine, 1, {});
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.setPrimary(1));
@@ -210,7 +210,7 @@ private slots:
 
     void anAddedEntryHasCounterOneAndItsFirstRecordAtTheApply()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.addItem(f.pilsner));
         QCOMPARE(f.editor.changeSummary(), QStringList({QStringLiteral("Add: Pilsner")}));
@@ -232,7 +232,7 @@ private slots:
 
     void anAddedEntryCanBecomeThePrimaryEntry()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.addItem(f.wine));
         QVERIFY(f.editor.setPrimary(1));
@@ -249,7 +249,7 @@ private slots:
 
     void removingEntriesRemovesTheirRecordsAndChoosesTheFirstPrimary()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         const qint64 wine = f.addEntry(f.wine, 2, {f.now - 20 * minute, f.now - 10 * minute});
         const qint64 pilsner = f.addEntry(f.pilsner, 1, {f.now - 5 * minute});
 
@@ -272,7 +272,7 @@ private slots:
 
     void removingThePrimaryEntryInTheDraftPicksTheFirstOneAtTheApply()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         f.addEntry(f.wine, 2, {f.now - 20 * minute});
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.setPrimary(0));
@@ -285,7 +285,7 @@ private slots:
 
     void aRemovedItemCanBeAddedAgainAsANewEntry()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         f.addEntry(f.pilsner, 4, {f.now - 5 * minute});
         QVERIFY(f.editor.begin());
         QVERIFY(f.editor.remove(0));            // Kozel
@@ -341,7 +341,7 @@ private slots:
 
     void anUntouchedAverageIsNoOverride()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         QVERIFY(f.editor.begin());
         f.editor.setAverageText(QStringLiteral("10"));
         QVERIFY(!f.editor.hasChanges()); // the same value as shown
@@ -354,7 +354,7 @@ private slots:
 
     void theTotalAndTheAlcoholFollowTheEntries()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         const double promileBefore = f.controller.alcoholPromile();
         const double totalBefore = f.controller.beerTotal();
         QVERIFY(totalBefore > 0);
@@ -375,7 +375,7 @@ private slots:
 
     void theRemindersFollowThePrimaryEntry()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         // The reminders of the beers of the check: the last record of the primary entry + the average + the grace period
         const qint64 kozelLast = f.controller.lastBeerAt();
         QVERIFY(!Notifier::scheduledTimes().isEmpty());
@@ -397,7 +397,7 @@ private slots:
 
     void theEditWorksOnABeerCheckWithCounterZero()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -418,7 +418,7 @@ private slots:
 
     void applyFailsWithoutChangingAnythingWhenTheCheckEditIsInvalid()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         // An edit that breaks a rule of the beer check (a duplicate item) is refused as a whole
         CheckEdit edit;
         edit.averageMinutes = 99;
@@ -440,7 +440,7 @@ private slots:
 
     void thePickerDoesNotOfferTheItemsOfTheDraft()
     {
-        Fixture f(m_path);
+        Fixture f(Database::memoryPath());
         MenuItemModel items;
         MenuCategoryModel beers;
         beers.setMenuItemModel(&items);

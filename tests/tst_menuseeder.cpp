@@ -91,7 +91,7 @@ private slots:
 
     void freshDatabaseGetsTheFourteenItems()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(!TestHelpers::setting(db, MenuSeeder::seededSetting()));
@@ -161,7 +161,7 @@ private slots:
         QCOMPARE(MenuSeeder::items(QStringLiteral("cs")).first().name, QStringLiteral("Pilsner Urquell Velký"));
         QCOMPARE(MenuSeeder::items(QStringLiteral("cs")).size(), MenuSeeder::items(QStringLiteral("en")).size());
 
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(MenuSeeder::seed(QStringLiteral("en")));
@@ -279,8 +279,7 @@ private slots:
     void seededMenuIsOrderedLargeBeforeSmallInBothLanguages()
     {
         for (const QString &language : {QStringLiteral("cs"), QStringLiteral("en")}) {
-            QFile::remove(m_path);
-            Database db(m_path);
+            Database db(Database::memoryPath());
             QVERIFY(db.open());
             TestHelpers::RepositoriesScope repos(db);
             QVERIFY(MenuSeeder::seed(language));
@@ -306,7 +305,7 @@ private slots:
 
     void seededItemsAreOrdinaryItems()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
@@ -358,7 +357,7 @@ private slots:
 
     void rolledBackTransactionChangesNothing()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         {

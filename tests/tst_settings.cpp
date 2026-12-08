@@ -60,7 +60,7 @@ private slots:
 
     void defaultsAreSystem()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         AppSettings settings;
@@ -71,7 +71,7 @@ private slots:
 
     void alcoholMeteringFallsBackToContinuous()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(TestHelpers::setSetting(db, AppSettings::alcoholMeteringKey(), QStringLiteral("sometimes")));
@@ -109,7 +109,7 @@ private slots:
 
     void notificationsAreOnByDefault()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         AppSettings settings;
@@ -118,7 +118,7 @@ private slots:
 
     void anUnknownNotificationsValueMeansOn()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(TestHelpers::setSetting(db, AppSettings::notificationsKey(), QStringLiteral("maybe")));
@@ -203,7 +203,7 @@ private slots:
 
     void unknownStoredValuesFallBackToSystem()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(TestHelpers::setSetting(db, AppSettings::themeKey(), QStringLiteral("blue")));
@@ -215,7 +215,7 @@ private slots:
 
     void unknownValuesAreNotAccepted()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         AppSettings settings;
@@ -235,7 +235,7 @@ private slots:
 
     void settingsDoNotTouchTheMenuSeededFlag()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QVERIFY(TestHelpers::setSetting(db, QStringLiteral("menu_seeded"), QStringLiteral("1")));

@@ -74,7 +74,7 @@ private slots:
 
     void emptyAtStart()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
@@ -84,7 +84,7 @@ private slots:
 
     void aNewAndAnActiveSessionAreNotListed()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
@@ -103,7 +103,7 @@ private slots:
 
     void newestFirst()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 3, 10), CheckType::Standard);
@@ -118,7 +118,7 @@ private slots:
 
     void summaryOfABeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
@@ -145,7 +145,7 @@ private slots:
 
     void aBeerCheckCountsItsStandardEntriesBesideThePrimaryOne()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
@@ -171,7 +171,7 @@ private slots:
 
     void summaryOfABeerCheckWithoutABeer()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("No beer"), QDate(2026, 5, 1), CheckType::Beer);
@@ -185,7 +185,7 @@ private slots:
 
     void aDeletedBeerStaysInTheSummary()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
@@ -201,7 +201,7 @@ private slots:
 
     void summaryOfAStandardCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 withEntries = addClosedSession(db, QStringLiteral("Entries"), QDate(2026, 5, 2), CheckType::Standard);
@@ -232,7 +232,7 @@ private slots:
 
     void theSummaryTotalAddsPriceTimesCountOfTheCountedEntries()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Priced"), QDate(2026, 5, 2), CheckType::Standard);
@@ -274,7 +274,7 @@ private slots:
         QFETCH(QString, date);
         QFETCH(int, expected);
 
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
@@ -311,7 +311,7 @@ private slots:
 
     void anEmptyAddressIsAllowed()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
@@ -324,7 +324,7 @@ private slots:
 
     void editingTheDateReorders()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 a = addClosedSession(db, QStringLiteral("A"), QDate(2026, 1, 1), CheckType::Standard);
@@ -339,7 +339,7 @@ private slots:
 
     void invalidEditsAreRejected()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
@@ -358,7 +358,7 @@ private slots:
 
     void deleteRemovesTheDataWithTheSession()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 2), CheckType::Standard);
@@ -411,7 +411,7 @@ private slots:
     // Milestone 22: the selection of the selection mode (SPEC.MD 3.11.3)
     void nothingIsSelectedAtStart()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 1), CheckType::Standard);
@@ -425,7 +425,7 @@ private slots:
 
     void toggleSelectsAndDeselectsARow()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
@@ -460,7 +460,7 @@ private slots:
 
     void selectAllSelectsAndThenDeselectsAll()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         for (int i = 0; i < 4; ++i)
@@ -491,7 +491,7 @@ private slots:
 
     void selectAllOfAnEmptyListSelectsNothing()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         SessionModel model(&db);
@@ -504,7 +504,7 @@ private slots:
 
     void theSelectionSurvivesReSorting()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 older = addClosedSession(db, QStringLiteral("Older"), QDate(2026, 5, 1), CheckType::Standard);
@@ -519,7 +519,7 @@ private slots:
 
     void removeSelectedDeletesTheSelectedSessionsWithTheirData()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 4), CheckType::Standard);
@@ -562,7 +562,7 @@ private slots:
 
     void removeAllDeletesEveryClosedSession()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 first = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
@@ -589,7 +589,7 @@ private slots:
 
     void aDeletedSessionLeavesTheSelection()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 a = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
@@ -603,7 +603,7 @@ private slots:
 
     void reloadKeepsOnlyListedSessionsSelected()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 1), CheckType::Standard);
@@ -619,7 +619,7 @@ private slots:
 
     void selectingAndDeletingAmongTwoHundredSessions()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const int sessions = 200;
@@ -650,7 +650,7 @@ private slots:
 
     void closingTheCurrentSessionAddsItToTheList()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel check(&db);
@@ -690,7 +690,7 @@ private slots:
 
     void getReturnsTheRoles()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("S"), QDate(2026, 5, 1), CheckType::Standard);
@@ -708,7 +708,7 @@ private slots:
     // Milestone 19: the list with 200 closed sessions (half of them beer checks) loads and reloads quickly
     void twoHundredClosedSessionsLoadQuickly()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const int sessions = 200;

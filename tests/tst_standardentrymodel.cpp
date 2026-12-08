@@ -50,7 +50,7 @@ private slots:
 
     void theListHoldsTheEntriesExceptThePrimaryOne()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -78,7 +78,7 @@ private slots:
 
     void thePlusAndMinusCountTheStandardEntries()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -120,7 +120,7 @@ private slots:
 
     void theTotalAndTheAlcoholFollowTheStandardEntries()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -144,7 +144,7 @@ private slots:
 
     void aNewPrimaryEntryLeavesTheListAndTheOldOneJoinsIt()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -167,7 +167,7 @@ private slots:
 
     void theListIsEmptyForAStandardCheckAndAfterTheSessionEnds()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);

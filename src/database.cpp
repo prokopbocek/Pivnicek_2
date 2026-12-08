@@ -206,6 +206,11 @@ QString Database::defaultPath()
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/pivnicek.db");
 }
 
+QString Database::memoryPath()
+{
+    return QStringLiteral(":memory:");
+}
+
 int Database::latestSchemaVersion()
 {
     return static_cast<int>(migrations().size());
@@ -216,7 +221,7 @@ bool Database::open()
     if (isOpen())
         return true;
 
-    if (!QDir().mkpath(QFileInfo(m_path).absolutePath()))
+    if (m_path != memoryPath() && !QDir().mkpath(QFileInfo(m_path).absolutePath()))
         return fail(QStringLiteral("Cannot create directory for %1").arg(m_path));
 
     QSqlDatabase db = QSqlDatabase::contains(m_connectionName)

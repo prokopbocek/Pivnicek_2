@@ -170,7 +170,7 @@ private slots:
 
     void menuItemRoundTrip()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item item = beer();
@@ -190,7 +190,7 @@ private slots:
 
     void emptyValuesAreStoredAsNull()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = TestHelpers::addItem(beer()); // the default item has no price
@@ -208,7 +208,7 @@ private slots:
 
     void updateAndRemoveMenuItem()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = TestHelpers::addItem(beer());
@@ -226,7 +226,7 @@ private slots:
 
     void changingMissingMenuItemFails()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item item = beer();
@@ -237,7 +237,7 @@ private slots:
 
     void checkEntriesKeepInsertionOrder()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const QStringList names = {QStringLiteral("C"), QStringLiteral("A"), QStringLiteral("B")};
@@ -254,7 +254,7 @@ private slots:
 
     void checkEntriesAreRemovedFromTheMiddleWithoutReordering()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QList<qint64> ids;
@@ -277,7 +277,7 @@ private slots:
 
     void checkEntryCounter()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Entry entry;
@@ -294,7 +294,7 @@ private slots:
 
     void deletingMenuItemKeepsCheckSnapshot()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beer());
@@ -313,7 +313,7 @@ private slots:
 
     void editingMenuItemDoesNotChangeCheckSnapshot()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beer());
@@ -332,7 +332,7 @@ private slots:
 
     void theRecordsOfAnEntryAreKeptInOrderAndDeletedWithIt()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Entry entry;
@@ -355,7 +355,7 @@ private slots:
 
     void theRecordsOfASessionAreDeletedWithIt()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 checkId = startBeerCheck(db, beer(), 1);
@@ -370,7 +370,7 @@ private slots:
 
     void aBeerCheckHasItsBeerAsThePrimaryEntry()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beer(QStringLiteral("Kozel")));
@@ -411,7 +411,7 @@ private slots:
 
     void aBeerCheckWithoutAPrimaryEntryHasNoRecords()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         std::optional<Session> session = db.currentSession();
@@ -433,7 +433,7 @@ private slots:
 
     void aBeerCheckAcceptsOnlyBeerWineAndDrink()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 checkId = startBeerCheck(db, beer());
@@ -462,7 +462,7 @@ private slots:
 
     void aBeerCheckHasOneEntryPerItem()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 kozelId = TestHelpers::addItem(beer(QStringLiteral("Kozel")));
@@ -496,7 +496,7 @@ private slots:
 
     void theFirstEntryOfABeerCheckIsItsPrimaryEntry()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         std::optional<Session> session = db.currentSession();
@@ -522,7 +522,7 @@ private slots:
 
     void removingThePrimaryEntryMakesTheFirstEntryPrimary()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 checkId = startBeerCheck(db, *TestHelpers::item(TestHelpers::addItem(beer(QStringLiteral("A")))));
@@ -560,7 +560,7 @@ private slots:
 
     void theOrderOfTheEntriesDecidesTheNewPrimaryEntry()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 checkId = startBeerCheck(db, *TestHelpers::item(TestHelpers::addItem(beer(QStringLiteral("A")))));
@@ -581,7 +581,7 @@ private slots:
 
     void thePrimaryEntryMustBeAnEntryOfTheBeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 firstCheck = startBeerCheck(db, beer(QStringLiteral("A")));
@@ -609,7 +609,7 @@ private slots:
 
     void theLastBeerIsThePrimaryItemOfTheLastBeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 guestId = TestHelpers::firstGuest()->id;

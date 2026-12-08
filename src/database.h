@@ -29,10 +29,12 @@ public:
 
     // <AppDataLocation>/pivnicek.db
     static QString defaultPath();
+    // The path of a database that lives only in memory (it is gone when the connection closes)
+    static QString memoryPath();
     // Latest schema version this build understands
     static int latestSchemaVersion();
 
-    // Creates the directory and the file if needed, opens the database and migrates the schema.
+    // Creates the directory and the file if needed (not for memoryPath()), opens the database and migrates the schema.
     bool open();
     bool isOpen() const;
     QString path() const { return m_path; }

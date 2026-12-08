@@ -51,7 +51,7 @@ private slots:
 
     void startsEmpty()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -63,7 +63,7 @@ private slots:
 
     void rolesAreNamed()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -75,7 +75,7 @@ private slots:
 
     void addStoresTheTrimmedName()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -98,7 +98,7 @@ private slots:
 
     void locationsAreSortedByNameIgnoringCase()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -118,7 +118,7 @@ private slots:
 
     void emptyNameIsRejected()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -131,7 +131,7 @@ private slots:
 
     void duplicateNameIsRejectedIgnoringCase()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -147,7 +147,7 @@ private slots:
 
     void aLocationIsNotADuplicateOfItself()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -162,7 +162,7 @@ private slots:
 
     void renameChangesTheNameAndTheOrder()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -190,7 +190,7 @@ private slots:
 
     void renameKeepsTheCaseChangeOfTheSameName()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -201,7 +201,7 @@ private slots:
 
     void renameRejectsInvalidNames()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -217,7 +217,7 @@ private slots:
 
     void removeDeletesOneLocation()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -236,7 +236,7 @@ private slots:
 
     void aDeletedNameCanBeUsedAgain()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -247,7 +247,7 @@ private slots:
 
     void deletingALocationDoesNotChangeTheSessions()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -272,7 +272,7 @@ private slots:
 
     void toggleSelectsAndDeselectsARow()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -299,7 +299,7 @@ private slots:
 
     void selectAllSelectsAndThenDeselectsAll()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -321,7 +321,7 @@ private slots:
 
     void selectionSurvivesAReSortingAndFollowsTheLocation()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -337,7 +337,7 @@ private slots:
 
     void removeSelectedDeletesOnlyTheSelectedRows()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -359,7 +359,7 @@ private slots:
 
     void removeAllDeletesEverything()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;
@@ -478,7 +478,7 @@ private slots:
 
     void manyLocationsAreHandled()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         LocationModel model;

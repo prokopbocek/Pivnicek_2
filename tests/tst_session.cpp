@@ -185,7 +185,7 @@ private slots:
 
     void freshDatabaseHasOneGuestAndOneNewSession()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
@@ -282,7 +282,7 @@ private slots:
 
     void closingASessionCreatesANewOne()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 first = db.currentSession()->id;
@@ -314,7 +314,7 @@ private slots:
 
     void onlyOneSessionIsEverOpen()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         for (int i = 0; i < 3; ++i) {
@@ -336,7 +336,7 @@ private slots:
 
     void closingAndCreatingIsAtomicInsideATransaction()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 1);
@@ -357,7 +357,7 @@ private slots:
 
     void guestRoundTrip()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Guest guest = *TestHelpers::firstGuest();
@@ -391,7 +391,7 @@ private slots:
 
     void deletingASessionDeletesItsCheckAndEntriesOnly()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
@@ -425,7 +425,7 @@ private slots:
 
     void removingAMissingSessionFails()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
@@ -435,7 +435,7 @@ private slots:
 
     void deletingAMenuItemKeepsTheSnapshots()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
@@ -491,7 +491,7 @@ private slots:
 
     void lastBeerIsNothingForANewGuest()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
@@ -500,7 +500,7 @@ private slots:
 
     void lastBeerIsTheBeerOfTheLatestBeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 guestId = TestHelpers::firstGuest()->id;
@@ -536,7 +536,7 @@ private slots:
 
     void lastBeerIsNothingWhenItsItemWasDeleted()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 guestId = TestHelpers::firstGuest()->id;
@@ -558,7 +558,7 @@ private slots:
 
     void lastBeerIgnoresABeerCheckWithoutABeer()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 guestId = TestHelpers::firstGuest()->id;
@@ -576,7 +576,7 @@ private slots:
 
     void checkModelShowsTheEntriesOfTheCurrentCheckOnly()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
@@ -684,7 +684,7 @@ private slots:
 
     void controllerStartsInTheNewState()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -698,7 +698,7 @@ private slots:
 
     void renamingTheActiveSessionTrimsStoresAndKeepsTheRest()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -723,7 +723,7 @@ private slots:
 
     void renamingRejectsAnEmptyNameAndTheNewState()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -760,7 +760,7 @@ private slots:
 
     void startingAStandardCheckGivesTheSessionItsNameAndType()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -786,7 +786,7 @@ private slots:
 
     void startingWithALocationNamesTheSessionAfterIt()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -806,7 +806,7 @@ private slots:
 
     void startingWithoutALocationKeepsTheDateOnlyName()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -821,7 +821,7 @@ private slots:
 
     void startingABeerCheckWithALocation()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -838,7 +838,7 @@ private slots:
 
     void skippingAfterAnOkLeavesTheLastLocation()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -855,7 +855,7 @@ private slots:
 
     void startingWithAnUnknownLocationChangesNothing()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -871,7 +871,7 @@ private slots:
 
     void theChoiceOffersTheLastLocationOrTheFirstOne()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -914,7 +914,7 @@ private slots:
 
     void fullCycleNewStandardNewSession()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -987,7 +987,7 @@ private slots:
 
     void failedTransitionsChangeNothing()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1005,7 +1005,7 @@ private slots:
 
     void aNewSessionOnAnEmptyStandardCheckDeletesTheSession()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1033,7 +1033,7 @@ private slots:
 
     void aRowWithCounterZeroStillCountsAsAnEntry()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1053,7 +1053,7 @@ private slots:
 
     void aNewSessionOnABeerCheckWithoutABeerDeletesTheSession()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1081,7 +1081,7 @@ private slots:
 
     void aSessionWithAnEntryOrABeerIsClosedAsBefore()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1106,7 +1106,7 @@ private slots:
 
     void startingABeerCheckStoresTheBeerAsASnapshot()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1145,7 +1145,7 @@ private slots:
 
     void aStandardCheckIsNotABeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1194,7 +1194,7 @@ private slots:
 
     void aClosedBeerCheckKeepsItsCounterAndTheNextSessionIsNew()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1216,7 +1216,7 @@ private slots:
 
     void theBeerSelectionListsTheBeersOnly()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1248,7 +1248,7 @@ private slots:
 
     void theDefaultBeerIsTheLastBeerOfTheGuest()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1276,7 +1276,7 @@ private slots:
 
     void theBeerCheckOffersBeerDrinkAndWineAsItsPrimaryItem()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1322,7 +1322,7 @@ private slots:
 
     void theDefaultPrimaryItemIsTheLastOneOfAnyOfTheThreeCategories()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1348,7 +1348,7 @@ private slots:
 
     void aBeerCheckCanStartWithADrink()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1409,7 +1409,7 @@ private slots:
 
     void aBeerCheckWithAStandardEntryIsNotEmpty()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1440,7 +1440,7 @@ private slots:
 
     void theDefaultBeerSurvivesASessionThatWasDeletedForHavingNoBeer()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1468,7 +1468,7 @@ private slots:
 
     void aDeletedBeerDoesNotChangeTheRunningBeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         MenuItemModel items;
@@ -1521,7 +1521,7 @@ private slots:
 
     void theGlassInputsFollowTheRecordsAndTheGuest()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1551,7 +1551,7 @@ private slots:
 
     void theRemindersFollowTheBeerRecords()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1574,7 +1574,7 @@ private slots:
 
     void editingTheGuestSchedulesTheRemindersAgain()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1602,7 +1602,7 @@ private slots:
 
     void closingTheSessionCancelsTheReminders()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1670,7 +1670,7 @@ private slots:
 
     void theNotificationsSwitchControlsTheReminders()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1730,7 +1730,7 @@ private slots:
 
     void theAlcoholEstimateFollowsTheRecords()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1755,7 +1755,7 @@ private slots:
 
     void theAlcoholMeteringOfTheSettingsChangesTheEstimateAtOnce()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1830,7 +1830,7 @@ private slots:
 
     void theBeerCheckCopiesTheAverageOfTheGuestWhenItStarts()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1856,7 +1856,7 @@ private slots:
 
     void editingTheGuestDoesNotChangeARunningBeerCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1892,7 +1892,7 @@ private slots:
 
     void everyBeerGetsARecordWithTheCurrentTime()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1928,7 +1928,7 @@ private slots:
 
     void takingABeerBackDeletesTheLastRecord()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -1979,7 +1979,7 @@ private slots:
 
     void aCheckOfPhaseTwoHasNoRecordsAndStillWorks()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 3);
@@ -2000,7 +2000,7 @@ private slots:
 
     void theRecordsAreDeletedWithTheCheck()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -2178,7 +2178,7 @@ private slots:
 
     void theTallyHasTheMarksOfAllEntries()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -2216,7 +2216,7 @@ private slots:
 
     void aStandardCheckHasNoTallyMarks()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -2230,7 +2230,7 @@ private slots:
 
     void theTotalIsThePriceTimesTheBeers()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item item = beerItem(QStringLiteral("Kozel"));
@@ -2262,7 +2262,7 @@ private slots:
 
     void thereIsNoTotalWithoutAPositivePrice()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         CheckModel model(&db);
@@ -2290,7 +2290,7 @@ private slots:
 
     void aStandardCheckHasNoTotal()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item item = beerItem(QStringLiteral("Kozel"));
@@ -2305,7 +2305,7 @@ private slots:
 
     void aLaterEditOfThePriceDoesNotChangeTheTotal()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item item = beerItem(QStringLiteral("Kozel"));
@@ -2352,7 +2352,7 @@ private slots:
 
     void theTotalIsTheSumOverAllEntries()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item beer = beerItem(QStringLiteral("Kozel"));
@@ -2385,7 +2385,7 @@ private slots:
 
     void theStandardEntriesRaiseTheAlcoholConcentration()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         Item beer = beerItem(QStringLiteral("Kozel"));

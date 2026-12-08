@@ -135,7 +135,7 @@ private slots:
         else
             values.threshold = value;
 
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -144,7 +144,7 @@ private slots:
 
     void validateGender()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -161,7 +161,7 @@ private slots:
 
     void everythingWrongIsReportedTogether()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -175,7 +175,7 @@ private slots:
 
     void implicitGuestHasTheDefaults()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -200,7 +200,7 @@ private slots:
 
     void saveAndReadBack()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -224,7 +224,7 @@ private slots:
 
     void boundaryValuesAreStoredAsEntered()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -249,7 +249,7 @@ private slots:
 
     void invalidValuesAreReplacedByTheirDefaults()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -291,7 +291,7 @@ private slots:
 
     void onlyTheWrongValueIsReplaced()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -333,7 +333,7 @@ private slots:
 
     void guestIsTheOneOfTheCurrentSession()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -352,7 +352,7 @@ private slots:
 
     void theAverageIsOnlyTheDefaultOfTheGuest()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);
@@ -374,7 +374,7 @@ private slots:
 
     void theBeerRecordsDoNotChangeTheShownAverage()
     {
-        Database database(m_path);
+        Database database(Database::memoryPath());
         QVERIFY(database.open());
         TestHelpers::RepositoriesScope repos(database);
         GuestEditor editor(&database);

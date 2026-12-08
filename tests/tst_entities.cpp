@@ -147,7 +147,7 @@ private slots:
 
     void anItemSurvivesTheMapping()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = TestHelpers::addItem(kozel());
@@ -170,7 +170,7 @@ private slots:
 
     void anEntrySurvivesTheMappingWithItsAdditionTimes()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(kozel());
@@ -200,7 +200,7 @@ private slots:
 
     void aGuestASessionAndACheckSurviveTheMapping()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
 
@@ -256,7 +256,7 @@ private slots:
 
     void aLocationSurvivesTheMapping()
     {
-        Database db(m_path);
+        Database db(Database::memoryPath());
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = TestHelpers::addLocation(QStringLiteral("U Fleků"));

@@ -89,7 +89,8 @@ QString AboutInfo::freewareTerms() const
 QString AboutInfo::freewareTerms(const QString &language)
 {
     // FREEWARE.txt: a preamble, then for every language a heading and the text, each part separated by a line of '='
-    static const QRegularExpression separator(QStringLiteral("^={20,}[ \\t]*$"), QRegularExpression::MultilineOption);
+    // (the file may have CRLF line endings, as a Windows checkout has)
+    static const QRegularExpression separator(QStringLiteral("^={20,}[ \\t\\r]*$"), QRegularExpression::MultilineOption);
     const QStringList parts = readText(licenseDirectory() + QLatin1String("/FREEWARE.txt")).split(separator);
     const qsizetype index = language == QLatin1String("cs") ? 4 : 2;
     if (parts.size() <= index)
