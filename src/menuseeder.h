@@ -28,7 +28,7 @@ QList<Item> wineItems(const QString &language);
 
 // Inserts the items into the item repository (Repositories::instance()) when the flag is not set, then sets the flag in the
 // options, all in one transaction. A menu that already has
-// items (an upgraded Phase 1 installation) is left as it is and only gets the flags, and so does a menu in which the
+// items (and no flag) is left as it is and only gets the flags, and so does a menu in which the
 // user deleted the items. A menu that was seeded without the wine items gets the two wine items once (the second
 // flag), so deleted wine items do not come back. Returns false when a write failed (nothing is changed).
 bool seed(const QString &language);

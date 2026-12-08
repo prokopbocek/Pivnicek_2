@@ -3,7 +3,6 @@
 
 #include "database.h"
 #include "testhelpers.h"
-#include "legacyschema.h"
 #include "locationmodel.h"
 #include "sessionmodel.h"
 
@@ -404,7 +403,7 @@ private slots:
         QCOMPARE(TestHelpers::locations().size(), 1); // Alfa was not deleted
     }
 
-    // ---- persistence and the migration ----
+    // ---- persistence ----
 
     void locationsSurviveReopen()
     {
@@ -423,57 +422,6 @@ private slots:
         LocationModel model;
         QCOMPARE(names(model), (QStringList{QStringLiteral("Bukowski Bar"), QStringLiteral("U Fleků")}));
         QCOMPARE(model.selectedCount(), 0); // the selection is not stored
-    }
-
-    void migrationFromVersion3KeepsTheData()
-    {
-        qint64 sessionId = -1;
-        {
-            Database db(m_path);
-            QVERIFY(db.open());
-            TestHelpers::RepositoriesScope repos(db);
-            QVERIFY(db.latestSchemaVersion() >= 4);
-            Session session = *db.currentSession();
-            QVERIFY(session.start(CheckType::Standard, QDateTime(QDate(2026, 11, 15), QTime(20, 0))));
-            session.address = QStringLiteral("U Fleků");
-            QVERIFY(db.updateSession(session));
-            sessionId = session.id;
-            QVERIFY(TestHelpers::setSetting(db, QStringLiteral("theme"), QStringLiteral("dark")));
-        }
-
-        // Back to the schema of the previous release: no location table, version 3
-        {
-            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
-            raw.setDatabaseName(m_path);
-            QVERIFY(raw.open());
-            QSqlQuery query(raw);
-            QVERIFY(query.exec(QStringLiteral("DROP TABLE location")));
-            // ... the entries of the beer checks of version 9
-            QVERIFY(downgradeBeerChecksToVersion8(raw));
-            // ... the beer history of version 6
-            QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
-            // ... and the guest columns of versions 5 and 7
-            for (const char *column : {"height_cm", "avg_beer_minutes", "avg_edited_at", "beer_grace_minutes",
-                                       "sobriety_threshold"})
-                QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN %1").arg(QLatin1String(column))));
-            // ... and the average of the check of version 8
-            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_beer_minutes")));
-            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_edited_at")));
-            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 3")));
-            raw.close();
-        }
-        QSqlDatabase::removeDatabase(connectionName);
-
-        Database db(m_path);
-        QVERIFY(db.open());
-        TestHelpers::RepositoriesScope repos(db);
-        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-        QVERIFY(TestHelpers::locations().isEmpty());
-        QCOMPARE(db.session(sessionId)->address, QStringLiteral("U Fleků"));
-        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
-        LocationModel model;
-        QVERIFY(model.add(QStringLiteral("U Fleků")) > 0);
-        QCOMPARE(TestHelpers::locations().size(), 1);
     }
 
     void manyLocationsAreHandled()

@@ -19,114 +19,96 @@
 
 namespace {
 
-// Schema migrations. Entry i contains the statements that upgrade the schema from version i to i + 1.
+// The schema of version 7, the one of the first release (internal testing, milestone 35b). A new database is created with it;
+// the databases of the earlier versions (1-6, never released) are not supported. Never edit it: later changes are migrations.
+constexpr int baselineVersion = 7;
+
+const QStringList &baselineSchema()
+{
+    static const QStringList statements = {
+        QStringLiteral(
+            "CREATE TABLE menu_item ("
+            "    id        INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "    category  INTEGER NOT NULL,"   // 0 beer, 1 drink, 2 food, 3 wine
+            "    name      TEXT    NOT NULL,"
+            "    price     REAL,"               // NULL = empty
+            "    volume_ml INTEGER,"            // NULL for food
+            "    alcohol   REAL"                // percent, NULL for food
+            ")"),
+        QStringLiteral("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
+        QStringLiteral(
+            "CREATE TABLE guest ("
+            "    id                 INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "    name               TEXT    NOT NULL,"
+            "    age                INTEGER,"                    // NULL = not set
+            "    gender             INTEGER NOT NULL DEFAULT 0," // 1 male, 2 female
+            "    weight_kg          REAL,"                       // NULL = not set
+            "    height_cm          INTEGER,"
+            "    avg_beer_minutes   REAL,"
+            "    avg_edited_at      INTEGER,"
+            "    beer_grace_minutes INTEGER,"
+            "    sobriety_threshold REAL"
+            ")"),
+        QStringLiteral(
+            "CREATE TABLE session ("
+            "    id         INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "    name       TEXT,"
+            "    date       TEXT,"                   // yyyy-mm-dd
+            "    address    TEXT,"                   // the text of the location
+            "    state      INTEGER NOT NULL,"       // 0 new, 1 active, 2 closed
+            "    guest_id   INTEGER NOT NULL REFERENCES guest(id),"
+            "    started_at TEXT,"                   // ISO 8601
+            "    closed_at  TEXT"
+            ")"),
+        QStringLiteral(
+            "CREATE TABLE guest_check ("
+            "    id           INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "    session_id   INTEGER NOT NULL REFERENCES session(id) ON DELETE CASCADE,"
+            "    guest_id     INTEGER NOT NULL REFERENCES guest(id),"
+            "    type         INTEGER NOT NULL DEFAULT 0,"   // 0 unknown, 1 standard, 2 beer
+            // beer check: the chosen beer (a snapshot; the name is NULL until a beer is chosen)
+            "    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,"
+            "    category     INTEGER,"
+            "    name         TEXT,"
+            "    price        REAL,"
+            "    volume_ml    INTEGER,"
+            "    alcohol      REAL,"
+            "    beer_count   INTEGER NOT NULL DEFAULT 0"
+            ")"),
+        QStringLiteral("CREATE INDEX guest_check_session ON guest_check(session_id)"),
+        QStringLiteral(
+            "CREATE TABLE check_entry ("
+            "    id           INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,"
+            "    category     INTEGER NOT NULL,"  // snapshot of the item at the time of adding
+            "    name         TEXT    NOT NULL,"
+            "    price        REAL,"
+            "    volume_ml    INTEGER,"
+            "    alcohol      REAL,"
+            "    count        INTEGER NOT NULL DEFAULT 1,"
+            "    position     INTEGER NOT NULL,"  // row order on the check
+            "    check_id     INTEGER REFERENCES guest_check(id) ON DELETE CASCADE"
+            ")"),
+        QStringLiteral("CREATE INDEX check_entry_position ON check_entry(position)"),
+        QStringLiteral("CREATE INDEX check_entry_check ON check_entry(check_id)"),
+        QStringLiteral("CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)"),
+        QStringLiteral(
+            "CREATE TABLE beer_record ("
+            "    id       INTEGER PRIMARY KEY AUTOINCREMENT,"
+            "    check_id INTEGER NOT NULL REFERENCES guest_check(id) ON DELETE CASCADE,"
+            "    added_at INTEGER NOT NULL"   // milliseconds since the epoch, UTC
+            ")"),
+        QStringLiteral("CREATE INDEX beer_record_check ON beer_record(check_id)"),
+    };
+    return statements;
+}
+
+// Schema migrations after the baseline. Entry i contains the statements that upgrade the schema from version
+// baselineVersion + i to baselineVersion + i + 1.
 // Never edit an existing entry; add a new one instead (and the database keeps working after an app update).
 const QList<QStringList> &migrations()
 {
     static const QList<QStringList> steps = {
-        // 0 -> 1: initial schema
-        {
-            QStringLiteral(
-                "CREATE TABLE menu_item ("
-                "    id        INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    category  INTEGER NOT NULL,"   // 0 beer, 1 drink, 2 food, 3 wine
-                "    name      TEXT    NOT NULL,"
-                "    price     REAL,"               // NULL = empty
-                "    volume_ml INTEGER,"            // NULL for food
-                "    alcohol   REAL"                // percent, NULL for food
-                ")"),
-            QStringLiteral(
-                "CREATE TABLE check_entry ("
-                "    id           INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,"
-                "    category     INTEGER NOT NULL,"  // snapshot of the item at the time of adding
-                "    name         TEXT    NOT NULL,"
-                "    price        REAL,"
-                "    volume_ml    INTEGER,"
-                "    alcohol      REAL,"
-                "    count        INTEGER NOT NULL DEFAULT 1,"
-                "    position     INTEGER NOT NULL"   // row order on the check
-                ")"),
-            QStringLiteral("CREATE INDEX check_entry_position ON check_entry(position)"),
-        },
-        // 1 -> 2: key / value settings ('menu_seeded' now; 'theme' and 'language' later)
-        {
-            QStringLiteral("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
-        },
-        // 2 -> 3: guests, sessions and checks. The old entries have no check yet (check_id is NULL); the first start
-        // of this version (Database::ensureCurrentSession) puts them on the standard check of an active session.
-        {
-            QStringLiteral(
-                "CREATE TABLE guest ("
-                "    id        INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    name      TEXT    NOT NULL,"
-                "    age       INTEGER,"                  // NULL = not set
-                "    gender    INTEGER NOT NULL DEFAULT 0," // 0 not specified, 1 male, 2 female, 3 other
-                "    weight_kg REAL"                      // NULL = not set
-                ")"),
-            QStringLiteral(
-                "CREATE TABLE session ("
-                "    id         INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    name       TEXT,"
-                "    date       TEXT,"                   // yyyy-mm-dd
-                "    address    TEXT,"
-                "    state      INTEGER NOT NULL,"       // 0 new, 1 active, 2 closed
-                "    guest_id   INTEGER NOT NULL REFERENCES guest(id),"
-                "    started_at TEXT,"                   // ISO 8601
-                "    closed_at  TEXT"
-                ")"),
-            QStringLiteral(
-                "CREATE TABLE guest_check ("
-                "    id           INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    session_id   INTEGER NOT NULL REFERENCES session(id) ON DELETE CASCADE,"
-                "    guest_id     INTEGER NOT NULL REFERENCES guest(id),"
-                "    type         INTEGER NOT NULL DEFAULT 0,"   // 0 unknown, 1 standard, 2 beer
-                // beer check: the chosen beer (a snapshot; the name is NULL until a beer is chosen)
-                "    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,"
-                "    category     INTEGER,"
-                "    name         TEXT,"
-                "    price        REAL,"
-                "    volume_ml    INTEGER,"
-                "    alcohol      REAL,"
-                "    beer_count   INTEGER NOT NULL DEFAULT 0"
-                ")"),
-            QStringLiteral("CREATE INDEX guest_check_session ON guest_check(session_id)"),
-            QStringLiteral("ALTER TABLE check_entry ADD COLUMN check_id INTEGER REFERENCES guest_check(id) ON DELETE CASCADE"),
-            QStringLiteral("CREATE INDEX check_entry_check ON check_entry(check_id)"),
-        },
-        // 3 -> 4: locations (SPEC.MD 3.12). session.address stays and holds the text of the location.
-        {
-            QStringLiteral("CREATE TABLE location (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL)"),
-        },
-        // 4 -> 5: the new guest fields (SPEC.MD 3.13). The old rows are brought into the new ranges: a value that is
-        // empty or out of its range gets the default, the gender "not specified" and "other" become male. The
-        // literals are the Guest::default... values at the time of this migration; they must not follow later changes.
-        {
-            QStringLiteral("ALTER TABLE guest ADD COLUMN height_cm INTEGER"),
-            QStringLiteral("ALTER TABLE guest ADD COLUMN avg_beer_minutes REAL"),
-            QStringLiteral("ALTER TABLE guest ADD COLUMN avg_edited_at INTEGER"),
-            QStringLiteral("ALTER TABLE guest ADD COLUMN beer_grace_minutes INTEGER"),
-            QStringLiteral("UPDATE guest SET gender = 1 WHERE gender NOT IN (1, 2)"),
-            QStringLiteral("UPDATE guest SET age = 35 WHERE age IS NULL OR age < 18 OR age > 100"),
-            QStringLiteral("UPDATE guest SET weight_kg = 75 WHERE weight_kg IS NULL OR weight_kg < 40 OR weight_kg > 400"),
-            QStringLiteral("UPDATE guest SET height_cm = 180, avg_beer_minutes = 30, beer_grace_minutes = 10"),
-        },
-        // 5 -> 6: the beer history (SPEC.MD 3.14). Existing beer checks get no records.
-        {
-            QStringLiteral(
-                "CREATE TABLE beer_record ("
-                "    id       INTEGER PRIMARY KEY AUTOINCREMENT,"
-                "    check_id INTEGER NOT NULL REFERENCES guest_check(id) ON DELETE CASCADE,"
-                "    added_at INTEGER NOT NULL"   // milliseconds since the epoch, UTC
-                ")"),
-            QStringLiteral("CREATE INDEX beer_record_check ON beer_record(check_id)"),
-        },
-        // 6 -> 7: the sobriety threshold of the guest (SPEC.MD 3.19). The literal is Guest::defaultSobrietyThreshold
-        // at the time of this migration; it must not follow later changes.
-        {
-            QStringLiteral("ALTER TABLE guest ADD COLUMN sobriety_threshold REAL"),
-            QStringLiteral("UPDATE guest SET sobriety_threshold = 0.3"),
-        },
         // 7 -> 8: the average beer consumption time belongs to the beer check (SPEC.MD 3.14, Q37). An existing beer
         // check gets the values its guest has now; the other checks have none (the check copies them when it becomes
         // a beer check). The guest columns stay (avg_edited_at is no longer used).
@@ -213,7 +195,7 @@ QString Database::memoryPath()
 
 int Database::latestSchemaVersion()
 {
-    return static_cast<int>(migrations().size());
+    return baselineVersion + static_cast<int>(migrations().size());
 }
 
 bool Database::open()
@@ -253,31 +235,44 @@ int Database::schemaVersion() const
 
 bool Database::migrate()
 {
-    const int current = schemaVersion();
+    int current = schemaVersion();
     if (current < 0)
         return fail(QStringLiteral("Cannot read the schema version"));
     if (current > latestSchemaVersion())
         return fail(QStringLiteral("The database has schema version %1, this application supports up to %2")
                         .arg(current).arg(latestSchemaVersion()));
+    if (current > 0 && current < baselineVersion)
+        return fail(QStringLiteral("The database has schema version %1, this application supports from %2 up to %3")
+                        .arg(current).arg(baselineVersion).arg(latestSchemaVersion()));
 
     QSqlDatabase db = connection(m_connectionName);
-    for (int version = current; version < latestSchemaVersion(); ++version) {
+    // Runs the statements and sets the version in one transaction
+    const auto apply = [this, &db](const QStringList &statements, int version) {
         if (!db.transaction())
             return fail(db.lastError().text());
         bool ok = true;
-        for (const QString &statement : migrations().at(version)) {
+        for (const QString &statement : statements) {
             ok = execute(statement);
             if (!ok)
                 break;
         }
         // PRAGMA does not accept bound values
-        ok = ok && execute(QStringLiteral("PRAGMA user_version = %1").arg(version + 1));
+        ok = ok && execute(QStringLiteral("PRAGMA user_version = %1").arg(version));
         if (!ok) {
             db.rollback();
             return false;
         }
-        if (!db.commit())
-            return fail(db.lastError().text());
+        return db.commit() || fail(db.lastError().text());
+    };
+
+    if (current == 0) {
+        if (!apply(baselineSchema(), baselineVersion))
+            return false;
+        current = baselineVersion;
+    }
+    for (int version = current; version < latestSchemaVersion(); ++version) {
+        if (!apply(migrations().at(version - baselineVersion), version + 1))
+            return false;
     }
     return true;
 }
@@ -709,12 +704,6 @@ bool Database::ensureCurrentSession()
     if (openSessions > 0)
         return true;
 
-    // Entries without a check come from Phase 1; they exist only before the first session was ever created
-    const int sessionCount = count(QStringLiteral("SELECT COUNT(*) FROM session"));
-    const int oldEntries = sessionCount == 0 ? count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id IS NULL")) : 0;
-    if (sessionCount < 0 || oldEntries < 0)
-        return false;
-
     const bool ownTransaction = !m_inTransaction;
     if (ownTransaction && !beginTransaction())
         return false;
@@ -727,10 +716,6 @@ bool Database::ensureCurrentSession()
         session.guestId = guestId;
         Check check;
         check.guestId = guestId;
-        if (oldEntries > 0) {
-            session.start(CheckType::Standard, QDateTime::currentDateTime());
-            check.type = CheckType::Standard;
-        }
         session.id = insertSession(session);
         if (session.id < 0)
             return false;
@@ -738,14 +723,6 @@ bool Database::ensureCurrentSession()
         check.id = insertGuestCheck(check);
         if (check.id < 0)
             return false;
-
-        if (oldEntries > 0) {
-            QSqlQuery query(connection(m_connectionName));
-            query.prepare(QStringLiteral("UPDATE check_entry SET check_id = ? WHERE check_id IS NULL"));
-            query.addBindValue(check.id);
-            if (!query.exec())
-                return fail(query.lastError().text());
-        }
         return true;
     }();
     if (!ownTransaction)

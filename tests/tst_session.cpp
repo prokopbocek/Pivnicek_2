@@ -33,42 +33,6 @@ const QString connectionName = QStringLiteral("tst_session_fixture");
 
 const QDateTime evening(QDate(2026, 11, 15), QTime(20, 30));
 
-// Creates a database of schema version 2 (milestones 11-13), as the previous release wrote it: one item, a setting
-// and, when requested, a check with entries (which have no check_id yet).
-void createVersion2Database(const QString &path, bool withEntries)
-{
-    {
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
-        db.setDatabaseName(path);
-        QVERIFY(db.open());
-        QSqlQuery query(db);
-        QStringList statements = {
-            QStringLiteral("CREATE TABLE menu_item (id INTEGER PRIMARY KEY AUTOINCREMENT, category INTEGER NOT NULL, "
-                           "name TEXT NOT NULL, price REAL, volume_ml INTEGER, alcohol REAL)"),
-            QStringLiteral("CREATE TABLE check_entry (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                           "menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL, category INTEGER NOT NULL, "
-                           "name TEXT NOT NULL, price REAL, volume_ml INTEGER, alcohol REAL, "
-                           "count INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL)"),
-            QStringLiteral("CREATE INDEX check_entry_position ON check_entry(position)"),
-            QStringLiteral("CREATE TABLE setting (key TEXT PRIMARY KEY, value TEXT NOT NULL)"),
-            QStringLiteral("INSERT INTO setting (key, value) VALUES ('theme', 'dark')"),
-            QStringLiteral("INSERT INTO menu_item (category, name, price, volume_ml, alcohol) "
-                           "VALUES (0, 'Kozel', 40, 500, 4.0)"),
-        };
-        if (withEntries) {
-            statements << QStringLiteral("INSERT INTO check_entry (menu_item_id, category, name, price, volume_ml, "
-                                         "alcohol, count, position) VALUES (1, 0, 'Kozel', 40, 500, 4.0, 3, 1)")
-                       << QStringLiteral("INSERT INTO check_entry (menu_item_id, category, name, price, volume_ml, "
-                                         "alcohol, count, position) VALUES (NULL, 2, 'Guláš', NULL, NULL, NULL, 0, 2)");
-        }
-        statements << QStringLiteral("PRAGMA user_version = 2");
-        for (const QString &statement : statements)
-            QVERIFY2(query.exec(statement), qPrintable(query.lastError().text()));
-        db.close();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
-}
-
 Item beerItem(const QString &name)
 {
     Item item = Item::defaults();
@@ -189,7 +153,6 @@ private slots:
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-        QVERIFY(Database::latestSchemaVersion() >= 3);
 
         const std::optional<Guest> guest = TestHelpers::firstGuest();
         QVERIFY(guest);
@@ -601,83 +564,6 @@ private slots:
         model.setCheckId(firstCheck);
         QCOMPARE(model.rowCount(), 1);
         QCOMPARE(db.checkEntries(db.currentCheck()->id).size(), 2);
-    }
-
-    // ---- the upgrade from schema version 2 ----
-
-    void upgradeWithoutEntriesStartsWithANewSession()
-    {
-        createVersion2Database(m_path, false);
-        if (QTest::currentTestFailed())
-            return;
-        Database db(m_path);
-        QVERIFY(db.open());
-        TestHelpers::RepositoriesScope repos(db);
-        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-        QCOMPARE(db.sessions().size(), 1);
-        QCOMPARE(db.currentSession()->state, SessionState::New);
-        QCOMPARE(db.currentCheck()->type, CheckType::Unknown);
-        QVERIFY(db.checkEntries(db.currentCheck()->id).isEmpty());
-        // the old data is intact
-        QCOMPARE(TestHelpers::items().size(), 1);
-        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
-    }
-
-    void upgradeWithEntriesMakesThemTheStandardCheckOfAnActiveSession()
-    {
-        createVersion2Database(m_path, true);
-        if (QTest::currentTestFailed())
-            return;
-        const QDate before = QDate::currentDate();
-        Database db(m_path);
-        QVERIFY(db.open());
-        TestHelpers::RepositoriesScope repos(db);
-        const QDate after = QDate::currentDate();
-        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-
-        QCOMPARE(db.sessions().size(), 1);
-        const Session session = *db.currentSession();
-        QCOMPARE(session.state, SessionState::Active);
-        QVERIFY(session.date == before || session.date == after);
-        QCOMPARE(session.name, Session::defaultName(session.date)); // named by the date of the upgrade
-        QVERIFY(session.startedAt.isValid());
-
-        const Check check = *db.currentCheck();
-        QCOMPARE(check.type, CheckType::Standard);
-        QCOMPARE(check.sessionId, session.id);
-        QCOMPARE(check.guestId, TestHelpers::firstGuest()->id);
-        const QList<Entry> entries = db.checkEntries(check.id);
-        QCOMPARE(entries.size(), 2);
-        QCOMPARE(entries.at(0).item.name, QStringLiteral("Kozel"));
-        QCOMPARE(entries.at(0).count, 3);
-        QCOMPARE(entries.at(0).itemId, qint64(1));
-        QCOMPARE(entries.at(1).item.name, QStringLiteral("Guláš"));
-        QCOMPARE(entries.at(1).count, 0);
-        QCOMPARE(TestHelpers::items().size(), 1);
-        QCOMPARE(TestHelpers::setting(db, QStringLiteral("theme")), std::optional<QString>(QStringLiteral("dark")));
-
-        // a second start does not change anything
-        Database again(m_path);
-        QVERIFY(again.open());
-        QCOMPARE(again.sessions().size(), 1);
-        QCOMPARE(again.currentSession()->id, session.id);
-        QCOMPARE(again.checkEntries(check.id).size(), 2);
-    }
-
-    void checkModelWorksAfterTheUpgrade()
-    {
-        createVersion2Database(m_path, true);
-        if (QTest::currentTestFailed())
-            return;
-        Database db(m_path);
-        QVERIFY(db.open());
-        TestHelpers::RepositoriesScope repos(db);
-        CheckModel model(&db);
-        QCOMPARE(model.rowCount(), 2);
-        QCOMPARE(model.data(model.index(0, 0), CheckModel::CountRole).toInt(), 3);
-        QVERIFY(model.increment(0));
-        QVERIFY(model.decrement(1)); // 0 -> the entry is removed
-        QCOMPARE(model.rowCount(), 1);
     }
 
     // ---- the life cycle on the check screen (SessionController) ----
@@ -2047,51 +1933,6 @@ private slots:
         QCOMPARE(TestHelpers::primaryEntry(db, db.currentCheck())->count, 1);
         QCOMPARE(controller.beerHistory()->count(), 1);
         QCOMPARE(changed.size(), 0);
-    }
-
-    void upgradeFromVersion5GivesTheBeerChecksNoRecords()
-    {
-        qint64 checkId = -1;
-        {
-            Database db(m_path);
-            QVERIFY(db.open());
-            TestHelpers::RepositoriesScope repos(db);
-            QVERIFY(Database::latestSchemaVersion() >= 6);
-            startBeerCheck(db, beerItem(QStringLiteral("Kozel")), 4);
-            if (QTest::currentTestFailed())
-                return;
-            checkId = db.currentCheck()->id;
-        }
-        // Back to the schema of the previous release: no beer_record table and no sobriety threshold (version 7),
-        // version 5
-        {
-            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
-            raw.setDatabaseName(m_path);
-            QVERIFY(raw.open());
-            QSqlQuery query(raw);
-            QVERIFY(downgradeBeerChecksToVersion8(raw));
-            QVERIFY(query.exec(QStringLiteral("DROP TABLE beer_record")));
-            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest DROP COLUMN sobriety_threshold")));
-            // ... and the average of the check of version 8
-            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_beer_minutes")));
-            QVERIFY(query.exec(QStringLiteral("ALTER TABLE guest_check DROP COLUMN avg_edited_at")));
-            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 5")));
-            raw.close();
-        }
-        QSqlDatabase::removeDatabase(connectionName);
-
-        Database db(m_path);
-        QVERIFY(db.open());
-        TestHelpers::RepositoriesScope repos(db);
-        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-        QCOMPARE(db.currentCheck()->id, checkId);
-        QCOMPARE(TestHelpers::primaryEntry(db, db.currentCheck())->count, 4);
-        QVERIFY(db.beerRecordTimes(checkId).isEmpty());
-        CheckModel model(&db);
-        SessionController controller(&db, &model);
-        QVERIFY(controller.addBeer());
-        QCOMPARE(controller.beerCount(), 5);
-        QCOMPARE(db.beerRecordTimes(checkId).size(), 1);
     }
 
     // ---- migration 7 -> 8: the average beer consumption time of the check (milestone 35f) ----

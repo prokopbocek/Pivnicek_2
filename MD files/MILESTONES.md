@@ -13,7 +13,7 @@ Every milestone ends in a working, committed state and follows these rules:
 - new files carry the copyright notice (SPEC 2.2); new UI text exists in Czech and English (SPEC 2.1, guarded by `tst_translations`);
 - unit tests for the logic and a check on the emulator; both ABIs build; all tests of earlier milestones keep passing;
 - the licence rules of SPEC 2.5 hold;
-- schema changes are new migrations, never edits of old ones (SPEC 3.10), each tested with a fixture database of the previous version.
+- schema changes are new migrations, never edits of old ones (SPEC 3.10), each tested with a fixture database of the previous version (the schema of version 7, the first release, is the baseline of a new database; older versions are not supported).
 
 When a milestone is finished: mark it `[x] done` below, move its description with its *Implementation Notes* to
 `MILESTONES_ARCHIVE.md` and keep only the table row here. (Exception: the sub-milestones 35q1–35v1 only mark their row; see the rules of 35o–35v.)

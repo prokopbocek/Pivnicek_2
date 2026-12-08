@@ -46,7 +46,6 @@ confirmed by the author before the milestones 35o–35v were started. In the *Se
 | Q12 | Beer check details | Long press on the counter (or "−") removes the last mark after a confirmation; when the area is full all marks shrink together, no overlap; the gesture thresholds of 3.8; a visible "+" button as the alternative; the beer is chosen once. | 3.8 |
 | Q13 | Editing a closed session | Name, date and location; the content is shown read-only; delete with a confirmation. | 3.9 |
 | Q14 | Guest fields | Ranges and defaults of 3.13; only the name is mandatory. | 3.13 |
-| Q17 | Upgrade from Phase 1 | The old check becomes the standard check of an active session named by the date of the upgrade; an empty check → *new session* state. | 3.7 |
 | Q18 | Freeware terms | The text of 3.6, no contact address. | 3.6 |
 | Q19 | "A session with zero items" | Zero **entries** (rows) of a standard check, or zero beers of a beer check (an entry with counter 0 still counts). Such a session is deleted, not closed. | 3.11 |
 | Q20 | Big before small | By the size word at the end of the name (*Velký/Velká/Large*, *Malý/Malá/Small*); sort by category, base name, large before small. No size word → by name. | 3.11 |

@@ -14,12 +14,6 @@
 
 namespace {
 
-qint64 currentCheckId(const Database &db)
-{
-    const std::optional<Check> check = db.currentCheck();
-    return check ? check->id : -1;
-}
-
 const QString connectionName = QStringLiteral("tst_menuseeder_fixture");
 
 Item findItem(const QList<Item> &items, const QString &name)
@@ -29,35 +23,6 @@ Item findItem(const QList<Item> &items, const QString &name)
             return item;
     }
     return {};
-}
-
-// Creates a database of schema version 1 (Phase 1) with one item and one check entry, as the previous release wrote it.
-void createPhase1Database(const QString &path)
-{
-    {
-        QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connectionName);
-        db.setDatabaseName(path);
-        QVERIFY(db.open());
-        QSqlQuery query(db);
-        const QStringList statements = {
-            QStringLiteral("CREATE TABLE menu_item (id INTEGER PRIMARY KEY AUTOINCREMENT, category INTEGER NOT NULL, "
-                           "name TEXT NOT NULL, price REAL, volume_ml INTEGER, alcohol REAL)"),
-            QStringLiteral("CREATE TABLE check_entry (id INTEGER PRIMARY KEY AUTOINCREMENT, "
-                           "menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL, category INTEGER NOT NULL, "
-                           "name TEXT NOT NULL, price REAL, volume_ml INTEGER, alcohol REAL, "
-                           "count INTEGER NOT NULL DEFAULT 1, position INTEGER NOT NULL)"),
-            QStringLiteral("CREATE INDEX check_entry_position ON check_entry(position)"),
-            QStringLiteral("INSERT INTO menu_item (category, name, price, volume_ml, alcohol) "
-                           "VALUES (0, 'Kozel', 40, 500, 4.0)"),
-            QStringLiteral("INSERT INTO check_entry (menu_item_id, category, name, price, volume_ml, alcohol, count, "
-                           "position) VALUES (1, 0, 'Kozel', 40, 500, 4.0, 3, 1)"),
-            QStringLiteral("PRAGMA user_version = 1"),
-        };
-        for (const QString &statement : statements)
-            QVERIFY2(query.exec(statement), qPrintable(query.lastError().text()));
-        db.close();
-    }
-    QSqlDatabase::removeDatabase(connectionName);
 }
 
 // Turns a database seeded by this version into the one of the previous release: the wine items and the wine flag
@@ -314,29 +279,6 @@ private slots:
         const qint64 id = findItem(TestHelpers::items(), QStringLiteral("Steak")).id;
         QVERIFY(model.updateItem(id, ItemCategory::Food, QStringLiteral("Svíčková"), 189, QVariant(), QVariant()));
         QCOMPARE(findItem(TestHelpers::items(), QStringLiteral("Svíčková")).price, std::optional<double>(189.0));
-    }
-
-    void upgradeFromPhase1KeepsTheItemsAndIsNotSeeded()
-    {
-        createPhase1Database(m_path);
-        if (QTest::currentTestFailed())
-            return;
-
-        Database db(m_path);
-        QVERIFY(db.open());
-        TestHelpers::RepositoriesScope repos(db);
-        QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
-        QVERIFY(Database::latestSchemaVersion() >= 2);
-        // The migration 1 -> 2 keeps the old data
-        QCOMPARE(TestHelpers::items().size(), 1);
-        QCOMPARE(db.checkEntries(currentCheckId(db)).size(), 1);
-        QCOMPARE(db.checkEntries(currentCheckId(db)).first().count, 3);
-
-        QVERIFY(MenuSeeder::seed(QStringLiteral("cs")));
-        QCOMPARE(TestHelpers::items().size(), 1);
-        QCOMPARE(TestHelpers::items().first().name, QStringLiteral("Kozel"));
-        QVERIFY(TestHelpers::setting(db, MenuSeeder::seededSetting())); // it got the flags
-        QVERIFY(TestHelpers::setting(db, MenuSeeder::wineSeededSetting()));
     }
 
     void settingsAreStoredAndReplaced()

@@ -168,6 +168,26 @@ private slots:
         QVERIFY(!db.lastError().isEmpty());
     }
 
+    void rejectsDatabaseOlderThanTheFirstRelease()
+    {
+        const QString name = QStringLiteral("tst-older-schema");
+        {
+            QSqlDatabase raw = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), name);
+            raw.setDatabaseName(m_path);
+            QVERIFY(raw.open());
+            QSqlQuery query(raw);
+            QVERIFY(query.exec(QStringLiteral("CREATE TABLE menu_item (id INTEGER PRIMARY KEY)")));
+            QVERIFY(query.exec(QStringLiteral("PRAGMA user_version = 6")));
+        }
+        QSqlDatabase::removeDatabase(name);
+
+        Database db(m_path);
+        expectWarning();
+        QVERIFY(!db.open());
+        QVERIFY(!db.isOpen());
+        QVERIFY(!db.lastError().isEmpty());
+    }
+
     void menuItemRoundTrip()
     {
         Database db(Database::memoryPath());

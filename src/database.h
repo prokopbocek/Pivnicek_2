@@ -14,7 +14,7 @@
 
 #include <optional>
 
-// SQLite storage: the connection, the migrations, the transactions and the generic statements the repositories are built on
+// SQLite storage: the connection, the schema and its migrations, the transactions and the generic statements the repositories are built on
 // (the configuration entities: Repositories), and the SQL of the runtime entities (sessions, checks and entries; they move
 // to repositories later). Every write is committed immediately unless a transaction is active. The schema is versioned with
 // PRAGMA user_version.
@@ -34,7 +34,8 @@ public:
     // Latest schema version this build understands
     static int latestSchemaVersion();
 
-    // Creates the directory and the file if needed (not for memoryPath()), opens the database and migrates the schema.
+    // Creates the directory and the file if needed (not for memoryPath()), opens the database and creates or migrates the
+    // schema. A database older than the first release (schema version 7) is refused.
     bool open();
     bool isOpen() const;
     QString path() const { return m_path; }
@@ -83,7 +84,7 @@ public:
     qint64 insertEntryRecord(qint64 entryId, qint64 addedAt);
     // The times of the records of the entry in the order in which they were added (oldest first)
     QList<qint64> entryRecordTimes(qint64 entryId) const;
-    // Deletes the last record of the entry; succeeds when there is none (migrated and Phase 1 entries have none)
+    // Deletes the last record of the entry; succeeds when there is none (a migrated entry has none)
     bool removeLastEntryRecord(qint64 entryId);
 
     // Sessions (by id). Returns the new id, or -1 on failure
@@ -98,8 +99,7 @@ public:
     // The session that is not closed (there is exactly one after open())
     std::optional<Session> currentSession() const;
     // Creates the guest (if there is none) and a session in the New state with one check of type Unknown when no
-    // session is open. Called by open(), so there is always a current session. On the first start after the upgrade
-    // from Phase 1 the old entries become the standard check of an Active session named by the date of the upgrade.
+    // session is open. Called by open(), so there is always a current session.
     // Runs inside the open transaction, if there is one.
     bool ensureCurrentSession();
 

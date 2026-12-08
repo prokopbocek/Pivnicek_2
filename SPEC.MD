@@ -375,9 +375,6 @@ several guests / checks per session, but the user interface offers only one.
   in the new session state, where there is nothing to close.) The closed session, its check and
   its entries are kept (3.9); only a session without any entry is deleted instead (3.11).
 - **Closed sessions** are listed in the Sessions screen (3.9), where they can be edited or deleted.
-- **Upgrade from the first version:** the entries of the existing check are kept: they become the standard check of an active
-  session (named by the date of the upgrade). If the old check is empty, the application starts in the new session
-  state (Q17).
 
 ### 3.8 Beer check
 
@@ -444,7 +441,8 @@ not listed; both check types) and, when it is greater than 0, the **total** of t
 ### 3.10 Persistence
 
 SQLite (`QSQLITE`) in `QStandardPaths::AppDataLocation`; every change is written immediately; the schema is versioned (`PRAGMA user_version`, currently
-**9**) with migrations that are never edited, only added. The tables, the SQL of every version and the keys of the `setting` table are in
+**9**): a new database gets the schema of version 7 (the first release, internal testing) and then the migrations to the current version; the databases of the
+earlier versions (1–6) are not supported and are refused. Migrations are never edited, only added. The tables, the SQL of every version and the keys of the `setting` table are in
 **`MD files/DATABASE.md`**.
 
 ### 3.11 Sessions: empty sessions, selection mode, item order
@@ -512,7 +510,7 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
 | Field | Default | Range | Notes |
 |-------|---------|-------|-------|
 | Name | "Guest" / "Host" | not empty | |
-| Gender | male | male / female | **two radio buttons** (existing guests with another value became *male* in migration 5) |
+| Gender | male | male / female | **two radio buttons** |
 | Age | 35 | 18 – 100 years | whole number |
 | Weight | 75 kg | 40 – 400 kg | decimal comma and point |
 | **Height** | 180 cm | 140 – 220 cm | whole number |
@@ -524,8 +522,6 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
   non-numeric field counts as not passing; there is no error text and no blocking). The dialog then stays open and shows the
   replaced values with the info line "Values out of range were reset to the defaults." so that the user sees what happened;
   pressing *Save* again leaves it (Q22).
-- **Upgrade:** a guest saved by an earlier version keeps every value that is inside the range; every other value (empty, out of
-  range) becomes the default (migration 5, 3.10).
 - The age and the weight now matter: together with the gender and the height they are the inputs of the alcohol
   concentration (3.15).
 
@@ -779,8 +775,7 @@ Source: `Docs/3.4_pivnicek_phase_3_sobirety_threshold.txt`. The decisions that i
 
 1. **Sobriety threshold** *(Czech: práh střízlivosti)*. A field of the guest dialog (3.13): the alcohol concentration
    in **per mille** that counts as sober, default **0.3**, minimum **0**, maximum **1**, a decimal (comma and point are
-   accepted; the replace-by-default rule of 3.13 applies). It is stored per guest (`guest.sobriety_threshold`, migration 7,
-   3.10). The **sober time estimate** (3.15) is calculated **toward this value**: the time until the concentration falls to
+   accepted; the replace-by-default rule of 3.13 applies). It is stored per guest (`guest.sobriety_threshold`, 3.10). The **sober time estimate** (3.15) is calculated **toward this value**: the time until the concentration falls to
    the threshold, `hoursToSober = max(0, (concentration − threshold) / β)`; at or below the threshold the guest counts as
    sober ("Sober" / "Střízlivý"). The **alcohol concentration display** shows the real value, not reduced by the
    threshold (Q33).
