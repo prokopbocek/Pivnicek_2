@@ -3,6 +3,7 @@
 
 #include "checkeditor.h"
 
+#include "beercheckrulesservice.h"
 #include "beerrecord.h"
 #include "repositories.h"
 #include "variantconversion.h"
@@ -110,9 +111,7 @@ QList<int> CheckEditor::itemIds() const
 
 bool CheckEditor::containsItem(qint64 menuItemId) const
 {
-    return menuItemId >= 0
-        && std::any_of(m_entries.cbegin(), m_entries.cend(),
-                       [menuItemId](const Entry &entry) { return entry.itemId == menuItemId; });
+    return BeerCheckRulesService::containsItem(m_entries, menuItemId);
 }
 
 bool CheckEditor::begin()
@@ -161,8 +160,7 @@ bool CheckEditor::setPrimary(int row)
 bool CheckEditor::addItem(qint64 menuItemId)
 {
     const std::shared_ptr<const Item> item = Repositories::instance().items().get(menuItemId);
-    // The rules of the beer check (SPEC.MD 3.8): no food, one entry per item
-    if (!item || item->category == ItemCategory::Food || containsItem(menuItemId))
+    if (!item || !BeerCheckRulesService::canAddItem(m_entries, *item))
         return false;
 
     Entry entry = Entry::fromItem(*item);
@@ -178,16 +176,12 @@ bool CheckEditor::addItem(qint64 menuItemId)
 
 bool CheckEditor::remove(int row)
 {
-    if (row < 0 || row >= m_entries.size() || m_entries.size() <= 1)
+    if (row < 0 || row >= m_entries.size() || !BeerCheckRulesService::canRemoveEntry(m_entries.size()))
         return false;
 
     beginRemoveRows({}, row, row);
     m_entries.removeAt(row);
-    // Removing the primary entry makes the first entry the primary one
-    if (row == m_primaryRow)
-        m_primaryRow = 0;
-    else if (row < m_primaryRow)
-        --m_primaryRow;
+    m_primaryRow = BeerCheckRulesService::primaryRowAfterRemoval(m_primaryRow, row);
     endRemoveRows();
     emit dataChanged(index(0), index(static_cast<int>(m_entries.size()) - 1), {PrimaryRole});
     emit countChanged();

@@ -3,7 +3,6 @@
 
 #include "entryrepository.h"
 
-#include "checkrepository.h"
 #include "database.h"
 #include "databasemapping.h"
 #include "databasewritescope.h"
@@ -68,38 +67,6 @@ void EntryRepository::forgetItem(qint64 itemId)
         refresh(entry);
 }
 
-namespace {
-
-// A beer check accepts only these categories (SPEC.MD 3.8)
-bool isBeerCheckCategory(ItemCategory::Value category)
-{
-    return category == ItemCategory::Beer || category == ItemCategory::Wine || category == ItemCategory::Drink;
-}
-
-} // namespace
-
-const Check *EntryRepository::beerCheck(qint64 checkId) const
-{
-    const CheckRepository::Pointer check = m_checks ? m_checks->get(checkId) : CheckRepository::Pointer();
-    return check && check->type == CheckType::Beer ? check.get() : nullptr;
-}
-
-bool EntryRepository::acceptsEntry(const Check *check, const Entry &entry, qint64 exceptEntryId) const
-{
-    if (!check)
-        return true;
-    if (!isBeerCheckCategory(entry.item.category))
-        return m_database->fail(QStringLiteral("A beer check accepts only the categories beer, wine and drink"));
-    // An item that was deleted has no id any more and cannot be compared
-    if (entry.itemId < 0)
-        return true;
-    for (const Pointer &other : ofCheck(check->id)) {
-        if (other->itemId == entry.itemId && other->id != exceptEntryId)
-            return m_database->fail(QStringLiteral("The item is on the beer check already"));
-    }
-    return true;
-}
-
 bool EntryRepository::insertTime(qint64 entryId, qint64 time)
 {
     QSqlQuery query = m_database->prepare(DatabaseMapping::entryTimeInsert());
@@ -123,10 +90,6 @@ qint64 EntryRepository::storeInsert(const Entry &entity)
         m_database->fail(QStringLiteral("An entry belongs to a check"));
         return -1;
     }
-    const Check *check = beerCheck(entity.checkId);
-    if (!acceptsEntry(check, entity))
-        return -1;
-
     DatabaseWriteScope scope(*m_database);
     if (!scope.isValid())
         return -1;
@@ -135,14 +98,6 @@ qint64 EntryRepository::storeInsert(const Entry &entity)
     const qint64 id = m_database->runInsert(insert);
     if (id < 0)
         return -1;
-    if (check && check->primaryEntryId < 0) {
-        // The first entry of a beer check is its primary entry
-        QSqlQuery primary = m_database->prepare(QStringLiteral("UPDATE guest_check SET primary_entry_id = ? WHERE id = ?"));
-        primary.addBindValue(id);
-        primary.addBindValue(entity.checkId);
-        if (!m_database->run(primary))
-            return -1;
-    }
     for (const qint64 time : entity.additionTimes) {
         if (!insertTime(id, time))
             return -1;
@@ -159,9 +114,6 @@ bool EntryRepository::storeUpdate(const Entry &entity)
         return m_database->fail(QStringLiteral("Entry %1 cannot move to another check").arg(entity.id));
     if (entity.count < 0)
         return m_database->fail(QStringLiteral("The counter cannot be negative"));
-    if ((entity.itemId != stored->itemId || entity.item.category != stored->item.category)
-        && !acceptsEntry(beerCheck(entity.checkId), entity, entity.id))
-        return false;
 
     DatabaseWriteScope scope(*m_database);
     if (!scope.isValid())
@@ -192,11 +144,6 @@ bool EntryRepository::storeRemove(qint64 id)
 {
     if (!m_database)
         return false;
-    const Pointer stored = get(id);
-    const Check *check = beerCheck(stored->checkId);
-    if (check && ofCheck(check->id).size() <= 1)
-        return m_database->fail(QStringLiteral("The last entry of a beer check cannot be removed"));
-
     DatabaseWriteScope scope(*m_database);
     if (!scope.isValid())
         return false;
@@ -204,16 +151,6 @@ bool EntryRepository::storeRemove(qint64 id)
     remove.addBindValue(id);
     if (!m_database->runChange(remove, QStringLiteral("Check entry %1").arg(id)))
         return false;
-    if (check && check->primaryEntryId == id) {
-        // Removing the primary entry makes the first entry of the check the primary one
-        QSqlQuery next = m_database->prepare(QStringLiteral(
-            "UPDATE guest_check SET primary_entry_id = "
-            "(SELECT id FROM check_entry WHERE check_id = ? ORDER BY position, id LIMIT 1) WHERE id = ?"));
-        next.addBindValue(stored->checkId);
-        next.addBindValue(stored->checkId);
-        if (!m_database->run(next))
-            return false;
-    }
     return scope.commit();
 }
 
@@ -224,10 +161,4 @@ void EntryRepository::prepareStored(Entry &entity)
     query.addBindValue(entity.id);
     if (m_database->run(query) && query.next())
         entity.position = query.value(0).toInt();
-}
-
-void EntryRepository::afterChange(const Entry &entity)
-{
-    if (m_checks)
-        m_checks->refreshPrimary(entity.checkId);
 }

@@ -83,6 +83,12 @@ bool closeCurrentSession(Database &db)
     return session && session->close(evening.addSecs(3600)) && TestHelpers::updateSession(*session) && TestHelpers::ensureCurrentSession();
 }
 
+// A write that the rules of the beer check refuse (BeerCheckRulesService)
+void expectRuleWarning()
+{
+    QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^BeerCheckRulesService: .*")));
+}
+
 void expectWarning()
 {
     QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
@@ -464,7 +470,7 @@ private slots:
         entry.item.name = QStringLiteral("Cola");
         QVERIFY(TestHelpers::insertCheckEntry(checkId, entry) > 0);
         TestHelpers::setItem(entry, food());
-        expectWarning();
+        expectRuleWarning();
         QCOMPARE(TestHelpers::insertCheckEntry(checkId, entry), qint64(-1));
         QCOMPARE(TestHelpers::checkEntryCount(checkId), 3);
 
@@ -490,11 +496,11 @@ private slots:
 
         Entry entry;
         TestHelpers::setItem(entry, *TestHelpers::item(kozelId)); // the primary item again
-        expectWarning();
+        expectRuleWarning();
         QCOMPARE(TestHelpers::insertCheckEntry(checkId, entry), qint64(-1));
         TestHelpers::setItem(entry, *TestHelpers::item(wineId));
         QVERIFY(TestHelpers::insertCheckEntry(checkId, entry) > 0);
-        expectWarning();
+        expectRuleWarning();
         QCOMPARE(TestHelpers::insertCheckEntry(checkId, entry), qint64(-1));
         QCOMPARE(TestHelpers::checkEntryCount(checkId), 2);
 
@@ -570,7 +576,7 @@ private slots:
         const qint64 d = TestHelpers::insertCheckEntry(checkId, entry);
         QVERIFY(TestHelpers::removeCheckEntry(a));
         QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, d);
-        expectWarning();
+        expectRuleWarning();
         QVERIFY(!TestHelpers::removeCheckEntry(d));
         QCOMPARE(TestHelpers::checkEntryCount(checkId), 1);
         QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, d);

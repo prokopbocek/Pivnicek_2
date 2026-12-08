@@ -3,6 +3,7 @@
 
 #include "sessionmodel.h"
 
+#include "checkcalculationservice.h"
 #include "repositories.h"
 #include "variantconversion.h"
 
@@ -221,15 +222,13 @@ QVariantList SessionModel::entries(qint64 id) const
 
 double SessionModel::total(qint64 id) const
 {
-    double total = 0;
     const int row = indexOfId(id);
     if (row < 0)
-        return total;
-    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(m_rows.at(row).checkId)) {
-        if (entry->count > 0 && entry->item.price && *entry->item.price > 0)
-            total += *entry->item.price * entry->count;
-    }
-    return total;
+        return 0;
+    QList<Entry> entries;
+    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(m_rows.at(row).checkId))
+        entries.append(*entry);
+    return CheckCalculationService::total(entries);
 }
 
 void SessionModel::reload()

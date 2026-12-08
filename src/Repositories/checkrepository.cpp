@@ -39,15 +39,6 @@ CheckRepository::Pointer CheckRepository::of(qint64 sessionId, qint64 guestId) c
     return Pointer();
 }
 
-std::optional<Check> CheckRepository::readStored(qint64 id) const
-{
-    QSqlQuery query = m_database->prepare(DatabaseMapping::checkSelect() + QStringLiteral(" WHERE id = ?"));
-    query.addBindValue(id);
-    if (!m_database->run(query) || !query.next())
-        return std::nullopt;
-    return DatabaseMapping::readCheck(query);
-}
-
 bool CheckRepository::writePrimaryEntry(qint64 checkId, qint64 entryId)
 {
     QSqlQuery query = m_database->prepare(QStringLiteral(
@@ -63,16 +54,6 @@ bool CheckRepository::writePrimaryEntry(qint64 checkId, qint64 entryId)
     if (query.numRowsAffected() != 1)
         return m_database->fail(QStringLiteral("Entry %1 is not an entry of the beer check %2").arg(entryId).arg(checkId));
     return true;
-}
-
-void CheckRepository::refreshPrimary(qint64 checkId)
-{
-    const Pointer stored = get(checkId);
-    if (!m_database || !stored)
-        return;
-    const std::optional<Check> check = readStored(checkId);
-    if (check && check->primaryEntryId != stored->primaryEntryId)
-        refresh(*check);
 }
 
 void CheckRepository::discardOfSession(qint64 sessionId)
@@ -119,6 +100,6 @@ bool CheckRepository::storeRemove(qint64 id)
 
 void CheckRepository::prepareStored(Check &entity)
 {
-    // The primary entry is given by the first entry of a beer check, never by the caller of add()
+    // The primary entry is chosen by BeerCheckRulesService when the first entry is added, never by the caller of add()
     entity.primaryEntryId = -1;
 }

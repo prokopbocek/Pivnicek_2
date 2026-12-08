@@ -34,7 +34,6 @@ Repositories *installedInstance = nullptr;
 Repositories::Repositories(RepositoryTransactionHook *hook)
     : m_hook(hook)
 {
-    m_entries.setChecks(&m_checks);
     // What the database does by itself when a row is deleted (the foreign keys), the repositories do in memory
     QObject::connect(m_sessions.notifier(), &RepositoryNotifier::removed, m_checks.notifier(),
                      [this](qint64 sessionId) { m_checks.discardOfSession(sessionId); });

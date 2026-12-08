@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Prokop Bocek. All rights reserved.
 // This file was created by Prokop Bocek.
 
+#include "beercheckrulesservice.h"
 #include "database.h"
 #include "repositories.h"
 #include "testhelpers.h"
@@ -13,7 +14,7 @@
 #include <memory>
 
 // The repositories of the runtime data (milestone 35r1, Q54 and Q56) on a temporary database file: the sessions, the checks and
-// the entries with their addition times, the rules of the beer check, the notifications and the transactions over several
+// the entries with their addition times, the notifications and the transactions over several
 // repositories. A database written through the repositories is the "database written by the previous build".
 
 namespace {
@@ -514,165 +515,7 @@ private slots:
         QVERIFY(stored()->entries().get(id)->additionTimes.isEmpty());
     }
 
-    // ---- EntryRepository: the rules of the beer check (SPEC 3.8) ----
-
-    void aBeerCheckAcceptsOnlyBeerWineAndDrink()
-    {
-        const qint64 checkId = beerCheck();
-        EntryRepository &entries = m_repos->entries();
-        QVERIFY(addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("Beer"))) > 0);
-        QVERIFY(addBeerEntry(checkId, itemOf(ItemCategory::Wine, QStringLiteral("Wine"))) > 0);
-        QVERIFY(addBeerEntry(checkId, itemOf(ItemCategory::Drink, QStringLiteral("Drink"))) > 0);
-
-        QSignalSpy added(entries.notifier(), &RepositoryNotifier::added);
-        Entry food = Entry::fromItem(itemOf(ItemCategory::Food, QStringLiteral("Food")), 1);
-        food.checkId = checkId;
-        expectWarning();
-        QCOMPARE(entries.add(food), qint64(-1));
-        QCOMPARE(entries.ofCheck(checkId).size(), 3);
-        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 3);
-        QCOMPARE(added.count(), 0);
-    }
-
-    void aBeerCheckHasOneEntryPerItem()
-    {
-        const qint64 checkId = beerCheck();
-        const qint64 kozel = TestHelpers::addItem(itemOf(ItemCategory::Beer, QStringLiteral("Kozel")));
-        Entry entry = Entry::fromItem(*TestHelpers::item(kozel), 1);
-        entry.checkId = checkId;
-        QVERIFY(m_repos->entries().add(entry) > 0);
-        expectWarning();
-        QCOMPARE(m_repos->entries().add(entry), qint64(-1));
-        QCOMPARE(m_repos->entries().ofCheck(checkId).size(), 1);
-        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
-
-        // A standard check takes the same item again
-        const qint64 standard = standardCheck();
-        Entry again = Entry::fromItem(*TestHelpers::item(kozel), 1);
-        again.checkId = standard;
-        QVERIFY(m_repos->entries().add(again) > 0);
-        QVERIFY(m_repos->entries().add(again) > 0);
-    }
-
-    void aDeletedItemDoesNotBlockTheBeerCheck()
-    {
-        const qint64 checkId = beerCheck();
-        // Two entries made from items that were deleted have no id to compare
-        QVERIFY(addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("Gone 1"))) > 0);
-        QVERIFY(addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("Gone 2"))) > 0);
-        QCOMPARE(m_repos->entries().ofCheck(checkId).size(), 2);
-    }
-
-    void theFirstEntryOfABeerCheckIsThePrimaryEntry()
-    {
-        const qint64 checkId = beerCheck();
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, qint64(-1));
-        QSignalSpy changed(m_repos->checks().notifier(), &RepositoryNotifier::changed);
-
-        const qint64 first = addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("A")));
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, first);
-        QCOMPARE(changed.count(), 1);
-
-        const qint64 second = addBeerEntry(checkId, itemOf(ItemCategory::Wine, QStringLiteral("B")));
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QVERIFY(second > first);
-        QCOMPARE(changed.count(), 1); // the primary entry did not change
-    }
-
-    void aStandardCheckHasNoPrimaryEntry()
-    {
-        const qint64 checkId = standardCheck();
-        addStandardEntry(checkId, QStringLiteral("A"), 1);
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, qint64(-1));
-    }
-
-    void removingThePrimaryEntryMakesTheFirstEntryPrimary()
-    {
-        const qint64 checkId = beerCheck();
-        const qint64 first = addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("A")));
-        const qint64 second = addBeerEntry(checkId, itemOf(ItemCategory::Wine, QStringLiteral("B")));
-        const qint64 third = addBeerEntry(checkId, itemOf(ItemCategory::Drink, QStringLiteral("C")));
-        Check copy = *m_repos->checks().get(checkId);
-        copy.primaryEntryId = third;
-        QVERIFY(m_repos->checks().update(copy));
-
-        QSignalSpy checkChanged(m_repos->checks().notifier(), &RepositoryNotifier::changed);
-        QVERIFY(m_repos->entries().remove(third));
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, first);
-        QCOMPARE(checkChanged.count(), 1);
-
-        // Removing an entry that is not the primary one leaves the primary entry alone
-        QVERIFY(m_repos->entries().remove(second));
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(checkChanged.count(), 1);
-
-        // and the first of the remaining entries takes over when the primary entry goes
-        const qint64 fourth = addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("D")));
-        QVERIFY(m_repos->entries().remove(first));
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, fourth);
-    }
-
-    void theLastEntryOfABeerCheckCannotBeRemoved()
-    {
-        const qint64 checkId = beerCheck();
-        const qint64 only = addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("A")));
-        QSignalSpy removed(m_repos->entries().notifier(), &RepositoryNotifier::removed);
-        expectWarning();
-        QVERIFY(!m_repos->entries().remove(only));
-        QVERIFY(m_repos->entries().get(only));
-        QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, only);
-        QCOMPARE(removed.count(), 0);
-        QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
-    }
-
-    void aStandardCheckLetsTheLastEntryGo()
-    {
-        const qint64 id = addStandardEntry(standardCheck(), QStringLiteral("A"), 1);
-        QVERIFY(m_repos->entries().remove(id));
-    }
-
-    void anEntryCannotTakeAnItemThatIsOnTheBeerCheckAlready()
-    {
-        const qint64 checkId = beerCheck();
-        const qint64 kozel = TestHelpers::addItem(itemOf(ItemCategory::Beer, QStringLiteral("Kozel")));
-        const qint64 pilsner = TestHelpers::addItem(itemOf(ItemCategory::Beer, QStringLiteral("Pilsner")));
-        Entry a = Entry::fromItem(*TestHelpers::item(kozel), 1);
-        a.checkId = checkId;
-        Entry b = Entry::fromItem(*TestHelpers::item(pilsner), 1);
-        b.checkId = checkId;
-        const qint64 first = m_repos->entries().add(a);
-        const qint64 second = m_repos->entries().add(b);
-        QVERIFY(first > 0 && second > 0);
-
-        Entry copy = *m_repos->entries().get(second);
-        copy.itemId = kozel;
-        copy.item = *TestHelpers::item(kozel);
-        expectWarning();
-        QVERIFY(!m_repos->entries().update(copy));
-        QCOMPARE(m_repos->entries().get(second)->itemId, pilsner);
-        QCOMPARE(TestHelpers::checkEntries(checkId).at(1).itemId, pilsner);
-
-        // The reference to the item can be cut, then the same item can be added again (the check editing dialog)
-        Entry forgotten = *m_repos->entries().get(first);
-        forgotten.itemId = -1;
-        QVERIFY(m_repos->entries().update(forgotten));
-        QCOMPARE(m_repos->entries().get(first)->itemId, qint64(-1));
-        QCOMPARE(m_repos->entries().get(first)->item.name, QStringLiteral("Kozel"));
-        QVERIFY(m_repos->entries().add(a) > 0);
-    }
-
-    void anEntryOfABeerCheckKeepsItsCategoryRules()
-    {
-        const qint64 checkId = beerCheck();
-        const qint64 id = addBeerEntry(checkId, itemOf(ItemCategory::Beer, QStringLiteral("A")));
-        Entry copy = *m_repos->entries().get(id);
-        copy.item.category = ItemCategory::Food;
-        expectWarning();
-        QVERIFY(!m_repos->entries().update(copy));
-        QCOMPARE(m_repos->entries().get(id)->item.category, ItemCategory::Beer);
-    }
+    // ---- EntryRepository: integrity (the rules of the beer check are tested in tst_beercheckrules) ----
 
     void anEntryCannotMoveToAnotherCheckOrGetANegativeCounter()
     {
@@ -1086,7 +929,7 @@ private:
     {
         Entry entry = Entry::fromItem(item, 1);
         entry.checkId = checkId;
-        return m_repos->entries().add(entry);
+        return BeerCheckRulesService::addEntry(*m_repos, entry);
     }
 
     QTemporaryDir m_dir;

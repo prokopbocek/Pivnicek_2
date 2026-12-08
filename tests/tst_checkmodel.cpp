@@ -317,7 +317,7 @@ private slots:
         CheckModel check;
         QCOMPARE(names(check), (QStringList{QStringLiteral("Kozel")})); // the primary entry is a row like the others
         const auto refused = [] {
-            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^Database: .*")));
+            QTest::ignoreMessage(QtWarningMsg, QRegularExpression(QStringLiteral("^BeerCheckRulesService: .*")));
         };
         refused();
         QVERIFY(!check.addMenuItem(m_kozel)); // one entry per item

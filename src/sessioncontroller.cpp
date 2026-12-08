@@ -8,7 +8,9 @@
 #include "beerhistorymodel.h"
 #include "beermarks.h"
 #include "primaryitemmodel.h"
+#include "beercheckrulesservice.h"
 #include "beerrecord.h"
+#include "checkcalculationservice.h"
 #include "checkmodel.h"
 #include "repositories.h"
 #include "notifier.h"
@@ -66,7 +68,7 @@ bool SessionController::startBeerCheck(qint64 menuItemId, qint64 locationId)
 {
     const std::shared_ptr<const Item> beer = Repositories::instance().items().get(menuItemId);
     // A beer check accepts beer, wine and drink (SPEC.MD 3.8); the item becomes its primary entry
-    if (!beer || beer->category == ItemCategory::Food)
+    if (!beer || !BeerCheckRulesService::acceptsCategory(beer->category))
         return false;
     return start(CheckType::Beer, *beer, locationId);
 }
@@ -132,41 +134,14 @@ bool SessionController::applyCheckEdit(const CheckEdit &edit)
         return false;
     QScopedValueRollback<bool> writing(m_writing, true); // reloadEntries() reads the result
     const bool ok = [&] {
-        // An entry that is removed no longer stands in the way of adding the same item again
-        for (const qint64 id : edit.removedEntryIds) {
-            const std::shared_ptr<const Entry> removed = repositories.entries().get(id);
-            if (!removed)
-                return false;
-            Entry forgotten = *removed;
-            forgotten.itemId = -1;
-            if (!repositories.entries().update(forgotten))
-                return false;
-        }
-        qint64 primary = edit.primaryEntryId;
-        for (int i = 0; i < edit.addedItems.size(); ++i) {
-            Entry entry = Entry::fromItem(edit.addedItems.at(i));
-            entry.checkId = m_check->id;
-            entry.additionTimes.append(now);
-            const qint64 id = repositories.entries().add(entry);
-            if (id < 0)
-                return false;
-            if (i == edit.primaryAddedIndex)
-                primary = id;
-        }
-        // The primary entry is chosen before the removal, so that the removal of the old one does not choose for us
-        const std::shared_ptr<const Check> check = repositories.checks().get(m_check->id);
-        if (primary < 0 || !check)
+        BeerCheckRulesService::EntryChanges changes;
+        changes.removedEntryIds = edit.removedEntryIds;
+        changes.addedItems = edit.addedItems;
+        changes.primaryEntryId = edit.primaryEntryId;
+        changes.primaryAddedIndex = edit.primaryAddedIndex;
+        changes.additionTime = now;
+        if (!BeerCheckRulesService::applyChanges(repositories, m_check->id, changes))
             return false;
-        if (primary != check->primaryEntryId) {
-            Check changed = *check;
-            changed.primaryEntryId = primary;
-            if (!repositories.checks().update(changed))
-                return false;
-        }
-        for (const qint64 id : edit.removedEntryIds) {
-            if (!repositories.entries().remove(id))
-                return false;
-        }
         if (!edit.averageMinutes)
             return true;
         Check changed = *repositories.checks().get(m_check->id);
@@ -307,7 +282,7 @@ AlcoholCalculationService::AlcoholMetering SessionController::metering() const
 
 void SessionController::updateEntries()
 {
-    double total = 0;
+    QList<Entry> allEntries;
     QList<Entry> standardEntries;
     QList<int> markCategories;
     QList<qint64> markSeeds;
@@ -321,8 +296,7 @@ void SessionController::updateEntries()
             markSeeds.append(entry.id);
             markCounts.append(entry.count);
             markTimes.append(entry.additionTimes);
-            if (entry.item.price && *entry.item.price > 0)
-                total += *entry.item.price * entry.count;
+            allEntries.append(entry);
             // The primary entry is the beer of the estimate; the others count in full
             if (entry.id == m_check->primaryEntryId) {
                 m_primary = entry;
@@ -331,7 +305,7 @@ void SessionController::updateEntries()
             standardEntries.append(entry);
         }
     }
-    m_beerTotal = total;
+    m_beerTotal = CheckCalculationService::total(allEntries);
     m_tallyMarks = BeerMarks::marks(markCategories, markSeeds, markCounts, markTimes);
     m_standardEntries = standardEntries;
 }
@@ -393,7 +367,7 @@ bool SessionController::start(CheckType type, const std::optional<Item> &beer, q
     Entry primary = beer ? Entry::fromItem(*beer, 0) : Entry();
     primary.checkId = check.id;
     if (!repositories.sessions().update(session) || !repositories.checks().update(check)
-        || (beer && repositories.entries().add(primary) < 0)
+        || (beer && BeerCheckRulesService::addEntry(repositories, primary) < 0)
         || ((locationId >= 0 || beer) && !repositories.options().update(options))) {
         qWarning("Cannot start the session"); // the transaction is rolled back
         return false;
@@ -498,5 +472,5 @@ bool SessionController::writeEntry(const Entry &entry)
 {
     // The check model announces the change as well: this controller updates itself once, when the write is done
     QScopedValueRollback<bool> writing(m_writing, true);
-    return Repositories::instance().entries().update(entry);
+    return BeerCheckRulesService::updateEntry(Repositories::instance(), entry);
 }

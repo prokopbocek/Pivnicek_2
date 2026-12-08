@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include "beercheckrulesservice.h"
 #include "beerrecord.h"
 #include "database.h"
 #include "databasemapping.h"
@@ -205,16 +206,16 @@ inline qint64 insertCheckEntry(qint64 checkId, const Entry &entry)
 {
     Entry added = entry;
     added.checkId = checkId;
-    return Repositories::instance().entries().add(added);
+    return BeerCheckRulesService::addEntry(Repositories::instance(), added);
 }
-inline bool removeCheckEntry(qint64 id) { return Repositories::instance().entries().remove(id); }
+inline bool removeCheckEntry(qint64 id) { return BeerCheckRulesService::removeEntry(Repositories::instance(), id); }
 inline bool setCheckEntryCount(qint64 id, int count)
 {
     std::optional<Entry> found = entry(id);
     if (!found)
         return false;
     found->count = count;
-    return Repositories::instance().entries().update(*found);
+    return BeerCheckRulesService::updateEntry(Repositories::instance(), *found);
 }
 // Cuts the reference of the entry to its configured item (its values stay)
 inline bool forgetEntryItem(qint64 entryId)
@@ -223,7 +224,7 @@ inline bool forgetEntryItem(qint64 entryId)
     if (!found)
         return false;
     found->itemId = -1;
-    return Repositories::instance().entries().update(*found);
+    return BeerCheckRulesService::updateEntry(Repositories::instance(), *found);
 }
 // The addition times of the entry, oldest first
 inline QList<qint64> entryRecordTimes(qint64 entryId)
@@ -238,7 +239,7 @@ inline qint64 insertEntryRecord(qint64 entryId, qint64 addedAt)
     if (!found)
         return -1;
     found->additionTimes.append(addedAt);
-    return Repositories::instance().entries().update(*found) ? found->additionTimes.size() : -1;
+    return BeerCheckRulesService::updateEntry(Repositories::instance(), *found) ? found->additionTimes.size() : -1;
 }
 // Deletes the last addition time; succeeds when there is none
 inline bool removeLastEntryRecord(qint64 entryId)
@@ -247,7 +248,7 @@ inline bool removeLastEntryRecord(qint64 entryId)
     if (!found || found->additionTimes.isEmpty())
         return true;
     found->additionTimes.removeLast();
-    return Repositories::instance().entries().update(*found);
+    return BeerCheckRulesService::updateEntry(Repositories::instance(), *found);
 }
 
 // The beer records of a check are the addition times of its primary entry

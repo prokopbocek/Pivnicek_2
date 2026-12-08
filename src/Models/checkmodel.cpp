@@ -3,6 +3,7 @@
 
 #include "checkmodel.h"
 
+#include "beercheckrulesservice.h"
 #include "repositories.h"
 #include "variantconversion.h"
 
@@ -91,7 +92,7 @@ bool CheckModel::addMenuItem(qint64 menuItemId)
     Entry entry = Entry::fromItem(*item);
     entry.checkId = m_checkId;
     entry.additionTimes.append(QDateTime::currentMSecsSinceEpoch());
-    return Repositories::instance().entries().add(entry) >= 0;
+    return BeerCheckRulesService::addEntry(Repositories::instance(), entry) >= 0;
 }
 
 bool CheckModel::increment(int row)
@@ -113,7 +114,7 @@ bool CheckModel::decrement(int row)
 
 bool CheckModel::remove(int row)
 {
-    return row >= 0 && row < m_entries.size() && Repositories::instance().entries().remove(m_entries.at(row)->id);
+    return row >= 0 && row < m_entries.size() && BeerCheckRulesService::removeEntry(Repositories::instance(), m_entries.at(row)->id);
 }
 
 void CheckModel::reload()
@@ -196,5 +197,5 @@ bool CheckModel::setCounter(int row, int count)
     else if (!entry.additionTimes.isEmpty())
         entry.additionTimes.removeLast();
     entry.count = count;
-    return Repositories::instance().entries().update(entry);
+    return BeerCheckRulesService::updateEntry(Repositories::instance(), entry);
 }
