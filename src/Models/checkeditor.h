@@ -33,8 +33,10 @@ class CheckEditor : public QAbstractListModel
     Q_PROPERTY(QList<int> itemIds READ itemIds NOTIFY draftChanged FINAL)
 
 public:
+    // The common roles of an entry shown by EntryDisplay (the same names as CheckModel)
     enum Role {
-        CategoryRole = Qt::UserRole + 1,
+        IdRole = Qt::UserRole + 1, // the id of the entry of the check; -1 for an entry added in the draft
+        CategoryRole,
         NameRole,
         VolumeMlRole,
         AlcoholRole,

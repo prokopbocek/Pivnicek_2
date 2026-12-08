@@ -75,8 +75,8 @@ public:
     // The session at the given row as a map with the role names as keys (empty when out of range)
     Q_INVOKABLE QVariantMap get(int row) const;
     Q_INVOKABLE int indexOfId(qint64 id) const;
-    // The summary of the check of the session: its entries as maps {name, category, volumeMl, alcohol, count}, in the order of
-    // the check, of both check types; an entry with the counter 0 is left out
+    // The summary of the check of the session: its entries as maps with the common roles of an entry (entryId, category, name,
+    // volumeMl, alcohol, count, primary), in the order of the check, of both check types; an entry with the counter 0 is left out
     Q_INVOKABLE QVariantList entries(qint64 id) const;
     // The total price of the check of the session: the sum of price × count over its entries, an entry without a price (or
     // with a price of 0 or less) counting 0

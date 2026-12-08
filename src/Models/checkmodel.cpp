@@ -24,6 +24,18 @@ CheckModel::CheckModel(QObject *parent)
     connect(notifier, &RepositoryNotifier::changed, this, &CheckModel::entryChanged);
     connect(notifier, &RepositoryNotifier::removed, this, &CheckModel::entryRemoved);
     connect(notifier, &RepositoryNotifier::reset, this, &CheckModel::reload);
+
+    // The primary entry is a property of the check
+    RepositoryNotifier *checkNotifier = Repositories::instance().checks().notifier();
+    connect(checkNotifier, &RepositoryNotifier::changed, this, [this](qint64 checkId) {
+        if (checkId == m_checkId)
+            refreshPrimary();
+    });
+    connect(checkNotifier, &RepositoryNotifier::removed, this, [this](qint64 checkId) {
+        if (checkId == m_checkId)
+            refreshPrimary();
+    });
+    connect(checkNotifier, &RepositoryNotifier::reset, this, &CheckModel::refreshPrimary);
 }
 
 int CheckModel::rowCount(const QModelIndex &parent) const
@@ -53,6 +65,8 @@ QVariant CheckModel::data(const QModelIndex &index, int role) const
         return VariantConversion::toVariant(entry.item.alcohol);
     case CountRole:
         return entry.count;
+    case PrimaryRole:
+        return entry.id == m_primaryEntryId;
     default:
         return {};
     }
@@ -69,6 +83,7 @@ QHash<int, QByteArray> CheckModel::roleNames() const
         {VolumeMlRole, "volumeMl"},
         {AlcoholRole, "alcohol"},
         {CountRole, "count"},
+        {PrimaryRole, "primary"},
     };
 }
 
@@ -121,6 +136,8 @@ void CheckModel::reload()
 {
     beginResetModel();
     m_entries = Repositories::instance().entries().ofCheck(m_checkId);
+    const std::shared_ptr<const Check> check = Repositories::instance().checks().get(m_checkId);
+    m_primaryEntryId = check ? check->primaryEntryId : -1;
     endResetModel();
     emit countChanged();
 }
@@ -132,6 +149,21 @@ int CheckModel::rowOfEntry(qint64 entryId) const
             return row;
     }
     return -1;
+}
+
+void CheckModel::refreshPrimary()
+{
+    const std::shared_ptr<const Check> check = Repositories::instance().checks().get(m_checkId);
+    const qint64 primaryEntryId = check ? check->primaryEntryId : -1;
+    if (primaryEntryId == m_primaryEntryId)
+        return;
+    const qint64 previous = m_primaryEntryId;
+    m_primaryEntryId = primaryEntryId;
+    for (const qint64 entryId : {previous, primaryEntryId}) {
+        const int row = rowOfEntry(entryId);
+        if (row >= 0)
+            emit dataChanged(index(row), index(row), {PrimaryRole});
+    }
 }
 
 void CheckModel::entryAdded(qint64 entryId)

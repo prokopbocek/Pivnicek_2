@@ -143,6 +143,29 @@ private slots:
         QCOMPARE(entries.at(0).toMap().value(QStringLiteral("count")).toInt(), 12);
     }
 
+    void theSummaryEntriesHaveTheCommonRolesOfAnEntry()
+    {
+        // The keys EntryDisplay reads (milestone 35u1, Q60)
+        Database db(Database::memoryPath());
+        QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
+        const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
+        Check check = *TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id);
+        QVERIFY(TestHelpers::storeBeerCheck(check, beerItem(QStringLiteral("Pilsner Urquell Velký")), 2));
+
+        SessionModel model;
+        const QVariantList entries = model.entries(id);
+        QCOMPARE(entries.size(), 1);
+        const QVariantMap entry = entries.at(0).toMap();
+        QCOMPARE(QStringList(entry.keys()),
+                 (QStringList{QStringLiteral("alcohol"), QStringLiteral("category"), QStringLiteral("count"),
+                              QStringLiteral("entryId"), QStringLiteral("name"), QStringLiteral("primary"),
+                              QStringLiteral("volumeMl")}));
+        QCOMPARE(entry.value(QStringLiteral("entryId")).toLongLong(), TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id)->primaryEntryId);
+        QCOMPARE(entry.value(QStringLiteral("primary")).toBool(), true);
+        QCOMPARE(entry.value(QStringLiteral("count")).toInt(), 2);
+    }
+
     void aBeerCheckCountsItsStandardEntriesBesideThePrimaryOne()
     {
         Database db(Database::memoryPath());

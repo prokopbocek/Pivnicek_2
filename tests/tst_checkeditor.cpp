@@ -54,6 +54,22 @@ private slots:
     }
     void cleanup() { QFile::remove(m_path); }
 
+    void theRolesAreTheCommonRolesOfAnEntry()
+    {
+        // The roles EntryDisplay reads (milestone 35u1, Q60), by their names
+        Fixture f(Database::memoryPath());
+        QVERIFY(f.editor.begin());
+        const QHash<int, QByteArray> roles = f.editor.roleNames();
+        const QByteArrayList names = roles.values();
+        for (const char *name : {"entryId", "category", "name", "volumeMl", "alcohol", "count", "primary"})
+            QVERIFY2(names.contains(name), name);
+        QCOMPARE(roles.value(CheckEditor::IdRole), QByteArray("entryId"));
+        QCOMPARE(f.editor.data(f.editor.index(0), CheckEditor::IdRole).toLongLong(), f.kozelEntry);
+        // An entry added in the draft has no id yet
+        QVERIFY(f.editor.addItem(f.pilsner));
+        QCOMPARE(f.editor.data(f.editor.index(1), CheckEditor::IdRole).toLongLong(), qint64(-1));
+    }
+
     void beginCopiesTheBeerCheck()
     {
         Fixture f(Database::memoryPath());

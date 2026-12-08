@@ -26,6 +26,8 @@ ItemDelegate {
     // False when the owner does not remove entries: a long press does nothing and "-" is disabled at counter 0 (the list of
     // the standard entries under the primary entry of a beer check, SPEC.MD 3.14)
     property bool removable: true
+    // False where the category is known from the context (the beer check)
+    property bool showIcon: true
 
     signal incrementRequested()
     signal decrementRequested()
@@ -63,6 +65,7 @@ ItemDelegate {
             name: root.name
             volumeMl: root.volumeMl
             alcohol: root.alcohol
+            showIcon: root.showIcon
             Layout.fillWidth: true
         }
 

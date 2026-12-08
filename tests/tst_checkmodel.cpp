@@ -361,6 +361,49 @@ private slots:
         QCOMPARE(check.rowCount(), 1);
     }
 
+    void theRolesAreTheCommonRolesOfAnEntry()
+    {
+        // The roles EntryDisplay reads (milestone 35u1, Q60), by their names
+        CheckModel check;
+        const QHash<int, QByteArray> roles = check.roleNames();
+        const QByteArrayList names = roles.values();
+        for (const char *name : {"entryId", "category", "name", "volumeMl", "alcohol", "count", "primary"})
+            QVERIFY2(names.contains(name), name);
+        QCOMPARE(roles.value(CheckModel::IdRole), QByteArray("entryId"));
+        QCOMPARE(roles.value(CheckModel::PrimaryRole), QByteArray("primary"));
+
+        // A standard check has no primary entry
+        QVERIFY(check.addMenuItem(m_kozel));
+        QCOMPARE(check.data(check.index(0), CheckModel::PrimaryRole).toBool(), false);
+    }
+
+    void thePrimaryRoleFollowsThePrimaryEntryOfABeerCheck()
+    {
+        std::optional<Session> session = TestHelpers::currentSession();
+        QVERIFY(session->start(CheckType::Beer, QDateTime::currentDateTime()));
+        QVERIFY(TestHelpers::updateSession(*session));
+        Check beerCheck = *TestHelpers::currentCheck();
+        beerCheck.type = CheckType::Beer;
+        QVERIFY(TestHelpers::storeBeerCheck(beerCheck, *TestHelpers::item(m_kozel), 0));
+
+        CheckModel check;
+        QVERIFY(check.addMenuItem(m_cola));
+        const auto primary = [&check](int row) { return check.data(check.index(row), CheckModel::PrimaryRole).toBool(); };
+        QVERIFY(primary(0));
+        QVERIFY(!primary(1));
+
+        // Another primary entry: both rows are announced
+        QSignalSpy changed(&check, &QAbstractItemModel::dataChanged);
+        Check edited = *TestHelpers::currentCheck();
+        edited.primaryEntryId = check.data(check.index(1), CheckModel::IdRole).toLongLong();
+        QVERIFY(m_repos->repositories().checks().update(edited));
+        QVERIFY(!primary(0));
+        QVERIFY(primary(1));
+        QCOMPARE(changed.count(), 2);
+        for (const QList<QVariant> &arguments : changed)
+            QCOMPARE(arguments.at(2).value<QList<int>>(), QList<int>{CheckModel::PrimaryRole});
+    }
+
     void theModelFollowsTheEntryRepository()
     {
         CheckModel check;

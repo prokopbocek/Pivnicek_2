@@ -381,6 +381,19 @@
     </message>
 </context>
 <context>
+    <name>EntryDisplay</name>
+    <message>
+        <location filename="../qml/EntryDisplay.qml" line="135"/>
+        <source>Total: %1</source>
+        <translation>Total: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryDisplay.qml" line="138"/>
+        <source>Total</source>
+        <translation>Total</translation>
+    </message>
+</context>
+<context>
     <name>EntryGlass</name>
     <message>
         <location filename="../qml/EntryGlass.qml" line="52"/>

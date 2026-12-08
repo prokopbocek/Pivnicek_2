@@ -172,6 +172,7 @@ qt_add_qml_module(pivnicek
         qml/NewSessionView.qml
         qml/CheckTypeButton.qml
         qml/EntryRow.qml
+        qml/EntryDisplay.qml
         qml/ConfirmDialog.qml
         qml/Icons.qml
         qml/Style.qml

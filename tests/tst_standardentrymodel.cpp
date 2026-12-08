@@ -76,6 +76,28 @@ private slots:
         QCOMPARE(list->primaryEntryId(), controller.primaryEntryId());
     }
 
+    void theListHasTheCommonRolesOfAnEntry()
+    {
+        // The roles EntryDisplay reads (milestone 35u1, Q60), by their names
+        Database db(Database::memoryPath());
+        QVERIFY(db.open());
+        TestHelpers::RepositoriesScope repos(db);
+        CheckModel model;
+        SessionController controller(&model);
+        StandardEntryModel *list = controller.standardEntries();
+        QVERIFY(controller.startBeerCheck(insertItem(db, ItemCategory::Beer, QStringLiteral("Kozel"))));
+        QVERIFY(model.addMenuItem(insertItem(db, ItemCategory::Wine, QStringLiteral("Red wine"))));
+
+        const QByteArrayList names = list->roleNames().values();
+        for (const char *name : {"entryId", "category", "name", "volumeMl", "alcohol", "count", "primary"})
+            QVERIFY2(names.contains(name), name);
+        QCOMPARE(list->rowCount(), 1);
+        const QModelIndex row = list->index(0, 0);
+        QCOMPARE(list->data(row, CheckModel::IdRole).toLongLong(), model.data(model.index(1), CheckModel::IdRole).toLongLong());
+        QCOMPARE(list->data(row, CheckModel::PrimaryRole).toBool(), false); // the primary entry is not on the list
+        QCOMPARE(model.data(model.index(0), CheckModel::PrimaryRole).toBool(), true);
+    }
+
     void thePlusAndMinusCountTheStandardEntries()
     {
         Database db(Database::memoryPath());

@@ -210,12 +210,20 @@ QVariantList SessionModel::entries(qint64 id) const
     const int row = indexOfId(id);
     if (row < 0)
         return result;
-    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(m_rows.at(row).checkId)) {
+    const qint64 checkId = m_rows.at(row).checkId;
+    const std::shared_ptr<const Check> check = Repositories::instance().checks().get(checkId);
+    for (const std::shared_ptr<const Entry> &entry : Repositories::instance().entries().ofCheck(checkId)) {
         if (entry->count <= 0)
             continue;
-        QVariantMap map = VariantConversion::toVariantMap(entry->item, entry->itemId);
-        map.insert(QStringLiteral("count"), entry->count);
-        result.append(map);
+        result.append(QVariantMap{
+            {QStringLiteral("entryId"), entry->id},
+            {QStringLiteral("category"), static_cast<int>(entry->item.category)},
+            {QStringLiteral("name"), entry->item.name},
+            {QStringLiteral("volumeMl"), VariantConversion::toVariant(entry->item.volumeMl)},
+            {QStringLiteral("alcohol"), VariantConversion::toVariant(entry->item.alcohol)},
+            {QStringLiteral("count"), entry->count},
+            {QStringLiteral("primary"), check && entry->id == check->primaryEntryId},
+        });
     }
     return result;
 }

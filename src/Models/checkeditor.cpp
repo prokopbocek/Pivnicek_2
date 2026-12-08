@@ -29,6 +29,8 @@ QVariant CheckEditor::data(const QModelIndex &index, int role) const
         return {};
     const Entry &entry = m_entries.at(index.row());
     switch (role) {
+    case IdRole:
+        return entry.id;
     case CategoryRole:
         return static_cast<int>(entry.item.category);
     case NameRole:
@@ -49,6 +51,7 @@ QVariant CheckEditor::data(const QModelIndex &index, int role) const
 QHash<int, QByteArray> CheckEditor::roleNames() const
 {
     return {
+        {IdRole, "entryId"}, // not "id": that is a reserved word in QML delegates
         {CategoryRole, "category"},
         {NameRole, "name"},
         {VolumeMlRole, "volumeMl"},

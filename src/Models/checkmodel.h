@@ -11,7 +11,8 @@
 
 #include <memory>
 
-// The entries of one check (the check of the current session), in the order they were added. It shows the entries of the entry
+// The entries of one check (the check of the current session), in the order they were added. The roles are the common roles of
+// an entry shown by EntryDisplay (entryId, category, name, volumeMl, alcohol, count, primary). It shows the entries of the entry
 // repository and follows its notifications. Every change is written through the repository at once, with the addition record of
 // the entry (SPEC.MD 3.14): a new entry and every "+" make one, "-" deletes the last.
 class CheckModel : public QAbstractListModel
@@ -31,6 +32,7 @@ public:
         VolumeMlRole,
         AlcoholRole,
         CountRole,
+        PrimaryRole, // whether the entry is the primary entry of its (beer) check
     };
     Q_ENUM(Role)
 
@@ -60,10 +62,13 @@ signals:
 private:
     bool setCounter(int row, int count);
     int rowOfEntry(qint64 entryId) const;
+    // Reads the primary entry of the check again and announces the PrimaryRole of the rows that changed
+    void refreshPrimary();
     void entryAdded(qint64 entryId);
     void entryChanged(qint64 entryId);
     void entryRemoved(qint64 entryId);
 
     qint64 m_checkId = -1;
+    qint64 m_primaryEntryId = -1;
     QList<std::shared_ptr<const Entry>> m_entries;
 };

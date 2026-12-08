@@ -83,7 +83,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35s1 | Phase 4.2 refactoring: pure calculation services | [x] done |
 | 35s2 | Phase 4.2 refactoring: `BeerCheckRulesService` and cleanup | [x] done |
 | 35t | Open checks reflect the configuration | [x] done |
-| 35u1 | EntryDisplay: unified model roles and the component | [ ] open |
+| 35u1 | EntryDisplay: unified model roles and the component | [x] done |
 | 35u2 | EntryDisplay: main screens | [ ] open |
 | 35u3 | EntryDisplay: dialogs and removal of the old QML | [ ] open |
 | 35v1 | Phase 4.2 polish: code, tests and emulator verification | [ ] open |
