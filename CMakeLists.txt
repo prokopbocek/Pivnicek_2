@@ -106,6 +106,13 @@ set(PIVNICEK_CORE_SOURCES
     src/Repositories/guestrepository.cpp
     src/Repositories/locationrepository.h
     src/Repositories/locationrepository.cpp
+    src/Repositories/sessionrepository.h
+    src/Repositories/sessionrepository.cpp
+    src/Repositories/checkrepository.h
+    src/Repositories/checkrepository.cpp
+    src/Repositories/entryrepository.h
+    src/Repositories/entryrepository.cpp
+    src/Repositories/databasewritescope.h
 )
 list(TRANSFORM PIVNICEK_CORE_SOURCES PREPEND "${CMAKE_CURRENT_SOURCE_DIR}/")
 

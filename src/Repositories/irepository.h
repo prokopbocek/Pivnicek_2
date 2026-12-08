@@ -79,7 +79,10 @@ public:
             return -1;
         T stored = entity;
         stored.id = id;
-        m_entities[id] = std::make_shared<const T>(std::move(stored));
+        prepareStored(stored);
+        const Pointer added = std::make_shared<const T>(std::move(stored));
+        m_entities[id] = added;
+        afterChange(*added);
         emit m_notifier.added(id);
         return id;
     }
@@ -89,7 +92,9 @@ public:
     {
         if (!contains(entity.id) || !storeUpdate(entity))
             return false;
-        m_entities[entity.id] = std::make_shared<const T>(entity);
+        const Pointer changed = std::make_shared<const T>(entity);
+        m_entities[entity.id] = changed;
+        afterChange(*changed);
         emit m_notifier.changed(entity.id);
         return true;
     }
@@ -99,7 +104,9 @@ public:
     {
         if (!contains(id) || !storeRemove(id))
             return false;
+        const Pointer removed = m_entities[id];
         m_entities.erase(id);
+        afterChange(*removed);
         emit m_notifier.removed(id);
         return true;
     }
@@ -113,6 +120,13 @@ protected:
     virtual bool storeUpdate(const T &entity) = 0;
     virtual bool storeRemove(qint64 id) = 0;
 
+    // Completes a new entity with what the storage assigned to it (its id is set already, e.g. the position of a row); called by
+    // add() before the entity is kept
+    virtual void prepareStored(T &) {}
+    // Called by add(), update() and remove() after the content changed and before the notification (for remove() with the
+    // entity that is gone): the place to keep another repository in step
+    virtual void afterChange(const T &) {}
+
     // For loading the stored content at the start (no write, no notification): replaces the whole content
     template<typename Container>
     void setContent(const Container &entities)
@@ -120,6 +134,22 @@ protected:
         m_entities.clear();
         for (const T &entity : entities)
             m_entities[entity.id] = std::make_shared<const T>(entity);
+    }
+
+    // For keeping the content in step with a change that the storage made by itself (a cascade, a reference that was cleared):
+    // no write; the entity of that id is replaced (nothing happens when there is none) and `changed` is notified
+    void refresh(const T &entity)
+    {
+        if (!contains(entity.id))
+            return;
+        m_entities[entity.id] = std::make_shared<const T>(entity);
+        emit m_notifier.changed(entity.id);
+    }
+    // The same for an entity that the storage deleted by itself: no write; `removed` is notified
+    void discard(qint64 id)
+    {
+        if (m_entities.erase(id) != 0)
+            emit m_notifier.removed(id);
     }
 
 private:

@@ -4,10 +4,13 @@
 #pragma once
 
 #include "categoryrepository.h"
+#include "checkrepository.h"
+#include "entryrepository.h"
 #include "guestrepository.h"
 #include "itemrepository.h"
 #include "locationrepository.h"
 #include "optionsrepository.h"
+#include "sessionrepository.h"
 
 #include <QString>
 
@@ -29,8 +32,10 @@ public:
 
 // The holder of the repositories and their global instance (Q57). The production code uses instance(); a test installs its
 // own Repositories with a ScopedInstance (or setInstance) and removes it afterwards. C++ only: QML reaches the data through
-// the models and the controllers. It owns the repositories of the configuration (the runtime ones are added by a later
-// milestone) and loads them eagerly from the database (Q56).
+// the models and the controllers. It owns the repositories of the configuration and of the runtime data (sessions, checks and
+// entries) and loads them eagerly from the database (Q56). It also keeps them in step where the database changes more than the
+// repository was asked to: removing a session drops its checks and their entries, removing a check drops its entries, removing
+// an item clears the reference of the entries made from it.
 class Repositories
 {
 public:
@@ -73,7 +78,7 @@ public:
         Repositories *m_previous;
     };
 
-    explicit Repositories(RepositoryTransactionHook *hook = nullptr) : m_hook(hook) {}
+    explicit Repositories(RepositoryTransactionHook *hook = nullptr);
     Repositories(const Repositories &) = delete;
     Repositories &operator=(const Repositories &) = delete;
 
@@ -93,6 +98,9 @@ public:
     OptionsRepository &options() { return m_options; }
     GuestRepository &guests() { return m_guests; }
     LocationRepository &locations() { return m_locations; }
+    SessionRepository &sessions() { return m_sessions; }
+    CheckRepository &checks() { return m_checks; }
+    EntryRepository &entries() { return m_entries; }
 
     // The default name of a guest in the language of the application (the stored language option, else the system language)
     QString defaultGuestName() const;
@@ -116,4 +124,7 @@ private:
     OptionsRepository m_options;
     GuestRepository m_guests;
     LocationRepository m_locations;
+    SessionRepository m_sessions;
+    CheckRepository m_checks;
+    EntryRepository m_entries;
 };

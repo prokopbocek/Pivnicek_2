@@ -151,6 +151,13 @@ QString entryInsert()
         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, (SELECT COALESCE(MAX(position), 0) + 1 FROM check_entry WHERE check_id = ?))");
 }
 
+QString entryUpdate()
+{
+    return QStringLiteral(
+        "UPDATE check_entry SET menu_item_id = ?, category = ?, name = ?, price = ?, volume_ml = ?, alcohol = ?, count = ? "
+        "WHERE id = ?");
+}
+
 Entry readEntry(const QSqlQuery &query)
 {
     Entry entry;
@@ -172,11 +179,24 @@ void bindEntry(QSqlQuery &query, const Entry &entry)
     query.addBindValue(entry.checkId); // the position: the next one of the check
 }
 
+void bindEntryUpdate(QSqlQuery &query, const Entry &entry)
+{
+    query.addBindValue(idToSql(entry.itemId));
+    bindItemValues(query, entry.item);
+    query.addBindValue(entry.count);
+    query.addBindValue(entry.id);
+}
+
 QString entryTimesSelect()
 {
     return QStringLiteral(
         "SELECT entry_id, added_at FROM entry_record "
         "WHERE entry_id IN (SELECT id FROM check_entry WHERE check_id = ?) ORDER BY id");
+}
+
+QString entryTimesAllSelect()
+{
+    return QStringLiteral("SELECT entry_id, added_at FROM entry_record ORDER BY id");
 }
 
 QString entryTimeInsert()
@@ -267,6 +287,11 @@ QString sessionUpdate()
         "WHERE id = ?");
 }
 
+QString sessionDelete()
+{
+    return QStringLiteral("DELETE FROM session WHERE id = ?");
+}
+
 Session readSession(const QSqlQuery &query)
 {
     Session session;
@@ -307,6 +332,11 @@ QString checkInsert()
 QString checkUpdate()
 {
     return QStringLiteral("UPDATE guest_check SET type = ?, avg_beer_minutes = ?, avg_edited_at = ? WHERE id = ?");
+}
+
+QString checkDelete()
+{
+    return QStringLiteral("DELETE FROM guest_check WHERE id = ?");
 }
 
 Check readCheck(const QSqlQuery &query)

@@ -411,24 +411,26 @@ qint64 Database::insertEntryRow(qint64 checkId, const Entry &entry)
     return query.lastInsertId().toLongLong();
 }
 
+bool Database::acceptsEntry(const std::optional<Check> &check, const Entry &entry, qint64 exceptEntryId) const
+{
+    if (!check || check->type != CheckType::Beer)
+        return true;
+    if (!isBeerCheckCategory(entry.item.category))
+        return fail(QStringLiteral("A beer check accepts only the categories beer, wine and drink"));
+    // An item that was deleted has no id any more and cannot be compared
+    if (entry.itemId >= 0
+        && count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1 AND menu_item_id = %2 AND id <> %3")
+                     .arg(check->id).arg(entry.itemId).arg(exceptEntryId)) != 0)
+        return fail(QStringLiteral("The item is on the beer check already"));
+    return true;
+}
+
 qint64 Database::insertCheckEntry(qint64 checkId, const Entry &entry)
 {
     const std::optional<Check> check = guestCheck(checkId);
     const bool beerCheck = check && check->type == CheckType::Beer;
-    if (beerCheck) {
-        if (!isBeerCheckCategory(entry.item.category)) {
-            fail(QStringLiteral("A beer check accepts only the categories beer, wine and drink"));
-            return -1;
-        }
-        // An item that was deleted has no id any more and cannot be compared
-        if (entry.itemId >= 0
-            && count(QStringLiteral("SELECT COUNT(*) FROM check_entry WHERE check_id = %1 AND menu_item_id = %2")
-                         .arg(checkId).arg(entry.itemId)) != 0) {
-            fail(QStringLiteral("The item is on the beer check already"));
-            return -1;
-        }
-    }
-
+    if (!acceptsEntry(check, entry))
+        return -1;
     const bool ownTransaction = beerCheck && !m_inTransaction;
     if (ownTransaction && !beginTransaction())
         return -1;

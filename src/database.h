@@ -60,6 +60,10 @@ public:
     int checkEntryCount(qint64 checkId) const;
     // The sum of the counters of all entries of a check, -1 on failure
     int checkCounterTotal(qint64 checkId) const;
+    // The rules of a beer check for an entry (SPEC.MD 3.8): only the categories beer, wine and drink and one entry per item.
+    // True for an entry of another check; false (recorded in lastError()) when the entry breaks a rule. `exceptEntryId` is the
+    // entry that is being changed (it does not count as a duplicate of itself).
+    bool acceptsEntry(const std::optional<Check> &check, const Entry &entry, qint64 exceptEntryId = -1) const;
     // Appends an entry at the end of the check. Returns the new id, or -1 on failure. A beer check (SPEC.MD 3.8) accepts only
     // the categories beer, wine and drink and one entry per item (a duplicate is refused); its first entry becomes the primary
     // entry. A standard check accepts everything.

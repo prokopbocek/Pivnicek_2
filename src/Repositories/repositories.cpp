@@ -30,6 +30,19 @@ Repositories *installedInstance = nullptr;
 
 } // namespace
 
+Repositories::Repositories(RepositoryTransactionHook *hook)
+    : m_hook(hook)
+{
+    m_entries.setChecks(&m_checks);
+    // What the database does by itself when a row is deleted (the foreign keys), the repositories do in memory
+    QObject::connect(m_sessions.notifier(), &RepositoryNotifier::removed, m_checks.notifier(),
+                     [this](qint64 sessionId) { m_checks.discardOfSession(sessionId); });
+    QObject::connect(m_checks.notifier(), &RepositoryNotifier::removed, m_entries.notifier(),
+                     [this](qint64 checkId) { m_entries.discardOfCheck(checkId); });
+    QObject::connect(m_items.notifier(), &RepositoryNotifier::removed, m_entries.notifier(),
+                     [this](qint64 itemId) { m_entries.forgetItem(itemId); });
+}
+
 Repositories::Transaction::Transaction(Transaction &&other) noexcept
     : m_owner(std::exchange(other.m_owner, nullptr))
 {
@@ -111,6 +124,9 @@ void Repositories::reload()
     m_options.load(*m_database);
     m_guests.load(*m_database);
     m_locations.load(*m_database);
+    m_sessions.load(*m_database);
+    m_checks.load(*m_database);
+    m_entries.load(*m_database);
 }
 
 QString Repositories::defaultGuestName() const

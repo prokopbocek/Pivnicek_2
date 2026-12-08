@@ -46,10 +46,13 @@ void bindItem(QSqlQuery &query, const Item &item);
 // entryTimesSelect() and written with entryTimeInsert(); the position of a new entry is the next one of its check.
 QString entrySelect();
 QString entryInsert();
+QString entryUpdate(); // the item, its values and the counter (the check and the position do not change); WHERE id = ?
 Entry readEntry(const QSqlQuery &query);
 void bindEntry(QSqlQuery &query, const Entry &entry);
+void bindEntryUpdate(QSqlQuery &query, const Entry &entry); // the values of the update, then the id
 // The times of the entries of the check (? = check id): entry id, time; in the order of the additions
 QString entryTimesSelect();
+QString entryTimesAllSelect();   // the same for all the entries
 QString entryTimeInsert();       // entry id, time
 QString entryTimesOfEntrySelect(); // the times of one entry (? = entry id), oldest first
 QString entryLastTimeDelete();   // ? = entry id
@@ -66,6 +69,7 @@ void bindGuest(QSqlQuery &query, const Guest &guest);
 QString sessionSelect();
 QString sessionInsert();
 QString sessionUpdate();
+QString sessionDelete(); // ? = id; the checks of the session and their entries go with it (cascade)
 Session readSession(const QSqlQuery &query);
 void bindSession(QSqlQuery &query, const Session &session);
 
@@ -73,6 +77,7 @@ void bindSession(QSqlQuery &query, const Session &session);
 QString checkSelect();
 QString checkInsert();
 QString checkUpdate();
+QString checkDelete(); // ? = id; its entries go with it (cascade)
 Check readCheck(const QSqlQuery &query);
 void bindCheck(QSqlQuery &query, const Check &check);       // the values of the insert
 void bindCheckUpdate(QSqlQuery &query, const Check &check); // the values of the update, then the id
