@@ -16,7 +16,7 @@ Every milestone ends in a working, committed state and follows these rules:
 - schema changes are new migrations, never edits of old ones (SPEC 3.10), each tested with a fixture database of the previous version.
 
 When a milestone is finished: mark it `[x] done` below, move its description with its *Implementation Notes* to
-`MILESTONES_ARCHIVE.md` and keep only the table row here.
+`MILESTONES_ARCHIVE.md` and keep only the table row here. (Exception: the sub-milestones 35q1–35v1 only mark their row; see the rules of 35o–35v.)
 
 ## Overview
 
@@ -75,19 +75,26 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35n | Phase 4 polish and verification | [x] done |
 | 35o | Phase 4.2 refactoring: folder structure | [x] done |
 | 35p | Phase 4.2 refactoring: entity classes | [x] done |
-| 35q | Phase 4.2 refactoring: repositories of the configuration entities | [ ] open |
-| 35r | Phase 4.2 refactoring: repositories of the runtime entities | [ ] open |
-| 35s | Phase 4.2 refactoring: services | [ ] open |
+| 35q1 | Phase 4.2 refactoring: core `IRepository<T>` and `Repositories` | [ ] open |
+| 35q2 | Phase 4.2 refactoring: configuration repositories | [ ] open |
+| 35q3 | Phase 4.2 refactoring: wire configuration models, clean `Database` | [ ] open |
+| 35r1 | Phase 4.2 refactoring: runtime repositories | [ ] open |
+| 35r2 | Phase 4.2 refactoring: wire runtime models | [ ] open |
+| 35s1 | Phase 4.2 refactoring: pure calculation services | [ ] open |
+| 35s2 | Phase 4.2 refactoring: `BeerCheckRulesService` and cleanup | [ ] open |
 | 35t | Open checks reflect the configuration | [ ] open |
-| 35u | EntryDisplay | [ ] open |
-| 35v | Phase 4.2 polish and verification | [ ] open |
+| 35u1 | EntryDisplay: unified model roles and the component | [ ] open |
+| 35u2 | EntryDisplay: main screens | [ ] open |
+| 35u3 | EntryDisplay: dialogs and removal of the old QML | [ ] open |
+| 35v1 | Phase 4.2 polish: code, tests and emulator verification | [ ] open |
+| 35v2 | Phase 4.2 polish: final documentation sync | [ ] open |
 
 The release (milestone 36) is **optional**: for now the application is only released for internal testing. It is described in the section
 *Optional milestones* below.
 
 ## Open milestones
 
-### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35n, all done) and the refactoring (35o–35v)
+### Phase 4: drinks, wine and the multi-entry beer check (milestones 35c–35n, all done) and the refactoring (35o–35v2)
 
 Sources: `Docs/4.0_pivnicek_phase_4_drinks.txt` (35c–35l), `Docs/4.1_pivnicek_phase_4_UI_reduction.txt` (35m) and `Docs/4.2_pivnicek_phase_4_refactoring.txt` (35o–35v, described in the
 section *Phase 4.2: refactoring* below). The questions that interpret the first one, **Q36–Q42** in
@@ -95,73 +102,108 @@ section *Phase 4.2: refactoring* below). The questions that interpret the first 
 The interpretations made in 35m (**Q43–Q47**) and those of the refactoring document (**Q48–Q61**) were **confirmed by the author** and are in `MD files/DECISIONS_RESOLVED.md`. The milestones are numbered 35c–35v so that the (optional) release
 stays milestone 36. Implement them **in this order** (each one builds on the previous; one milestone per session). Until a milestone is
 done, `SPEC.MD` keeps describing the old behaviour; the milestone that finishes a behaviour replaces the text of `SPEC.MD` (and
-`DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4).
+`DATABASE.md`, `MENU_PRESETS.md`, the architecture tree of section 4). **Exception:** the sub-milestones 35q1–35u3 of Phase 4.2 do not touch the documentation; 35v2 does it for all of them.
 
 ### Phase 4.2: refactoring (milestones 35o–35v)
 
 Source: `Docs/4.2_pivnicek_phase_4_refactoring.txt`. It restructures the code (folders, entities, repositories, services) and adds one UI component (`EntryDisplay`). It changes **one behaviour**: open checks follow the
 configuration (35t), which replaces key decision 1 of `DECISIONS_RESOLVED.md` ("entries store a snapshot of the item"). Everything else keeps the behaviour of `SPEC.MD` exactly.
 
-**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o and 35p (done) and 35q–35s are pure refactoring steps (no change of behaviour, no schema
-change, the schema stays at version 9); every step ends in a building, working application with all unit tests passing. 35t is the only change of behaviour. 35u builds the new UI component on the final models, 35v verifies
-everything again. One milestone per session; the confirmed interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS_RESOLVED.md`.
+**Order.** 35n (the verification of 4.0 / 4.1, done) fixed a verified baseline and the upgrade test that the refactoring is then measured against. 35o and 35p (done) and 35q1–35s2 are pure refactoring steps (no change of behaviour, no schema
+change, the schema stays at version 9); every step ends in a building, working application with all unit tests passing. 35t is the only change of behaviour. 35u1–35u3 build the new UI component on the final models and wire it, 35v1 verifies
+everything again and 35v2 synchronises the documentation. 35q–35v were split into the atomic sub-milestones of the table (one architectural layer or a small set of files each). One (sub-)milestone per session; the confirmed interpretations behind the milestones are Q48–Q61 in `MD files/DECISIONS_RESOLVED.md`.
 
 **Rules for all of 35o–35v:**
 
 - Qt modules, licences and permissions do not change (`CMakeLists.txt` `target_link_libraries` stays; SPEC 2.5 holds). No new UI text is expected; if some appears it exists in Czech and English (SPEC 2.1).
 - The tests of earlier milestones keep their meaning: when an API they call moves, the test is moved to the new API (it tests the same behaviour); no test is dropped without an equivalent. The QML parts have no unit tests, so each
-  milestone that touches QML is checked on the emulator and with `qmllint`.
+  sub-milestone that touches QML is checked on the emulator and with `qmllint`.
 - The classes are not renamed gratuitously: the new names of the author's document are used (`Check`, `Item`, `Entry`, `Options`, `CheckCalculationService`, `AlcoholCalculationService`, `IRepository`, `EntryDisplay`); the QML-visible names
-  (`ItemCategory`, `CheckModel`, …) stay unless the milestone says otherwise.
-- Each milestone updates `SPEC.MD` (section 4 *Architecture* and whatever else it changes), `MD files/DATABASE.md` (only the notes about the access layer) and replaces the milestone number in the *Section* column of its questions (Q48–Q61) in `DECISIONS_RESOLVED.md` by the `SPEC.MD` section.
+  (`ItemCategory`, `CheckModel`, …) stay unless the sub-milestone says otherwise.
+- **Documentation is deferred.** The intermediate sub-milestones (**35q1 through 35u3**, including 35t) must **NOT** update `SPEC.MD`, `MD files/DATABASE.md` or `MD files/DECISIONS_RESOLVED.md` (and not the *Section* column of Q48–Q61); until 35v2 they keep describing the
+  state before the refactoring (35t's behaviour included). An intermediate sub-milestone only marks its own row `[x] done` in the table of `MILESTONES.md`; its description stays in this section (it is the source of detail for the later steps) and all descriptions of
+  35q1–35v1 are moved to `MILESTONES_ARCHIVE.md` by 35v2. **All documentation updates are done in 35v2** (`SPEC.MD`, `DATABASE.md`, `DECISIONS_RESOLVED.md`, `Docs/ACCEPTANCE.MD`).
+- **Atomic steps.** Every sub-milestone is one session, touches one architectural layer or a small set of files, ends in a building application (both ABIs) with all unit tests passing, and is not started before the previous one is done (order: 35q1, 35q2, 35q3, 35r1, 35r2,
+  35s1, 35s2, 35t, 35u1, 35u2, 35u3, 35v1, 35v2).
 
-#### Milestone 35q – Repositories of the configuration entities
+#### Milestone 35q1 – Core `IRepository<T>` and `Repositories`
+
+The generic core only: **no SQL, no change of the application** (no model, controller or `Database` code is touched).
 
 - `src/Repositories/irepository.h`: the class template **`IRepository<T>`** (Q56) with the entities in a `std::map<qint64, std::shared_ptr<const T>>` ordered by id; `get(id)` returns `std::shared_ptr<const T>` (null when missing), the content can be iterated
   (`begin()` / `end()`, range-for over the entities), `add(entity)` returns the new id, **`update(copy)`** replaces the entity of that id and `remove(id)` deletes it. Reading is `const` only: an entity is changed by taking a copy,
   changing the copy and calling `update`. **Every `add` / `update` / `remove` writes to the database first** (through the mapping of 35p) and changes the map only when the write succeeded (it returns `false` otherwise, the content is unchanged). The storage
   is a protected virtual hook set implemented per entity, so the template itself knows no SQL. The change notification (a template cannot be a `QObject`) is a non-template `RepositoryNotifier` with the signals `added(id)`, `changed(id)`, `removed(id)` that every
   repository owns; the models connect to it.
-- **`Repositories`** (`src/Repositories/repositories.{h,cpp}`): the holder of one instance of every repository and the **global instance** `Repositories::instance()` (Q57); production code uses it, a test installs its own on a temporary database
-  (`Repositories::setInstance` / a scoped helper) and removes it afterwards. It is C++ only, QML reaches the data through models and controllers. `Repositories::transaction()` is a RAII scope that groups the writes of several repositories into one atomic
-  change (no nesting), as `Database::beginTransaction` does today.
-- Repositories of this milestone: `ItemRepository` (the menu), `CategoryRepository` (read-only, filled in code, no table, Q52), `OptionsRepository` (the one `Options` entity stored in the `setting` table by the mapping; its fields: theme, language, alcohol
-  metering, notifications, the id of the last used location, the id of the last beer item and the two seeding flags; Q51), `GuestRepository`, `LocationRepository`. They load everything when the application starts (Q56).
-- `MenuItemModel`, `MenuCategoryModel`, `PrimaryItemModel`, `LocationModel`, `AppSettings`, `GuestEditor`, `MenuSeeder` and the item / location / guest / options part of `SessionController` read through the repositories and write through `update` of a copy;
-  the SQL of these entities leaves `Database`, which keeps the connection, the migrations, the transactions and the generic statements.
+- **`Repositories`** (`src/Repositories/repositories.{h,cpp}`): the holder of the repositories and the **global instance** `Repositories::instance()` (Q57); production code uses it, a test installs its own (`Repositories::setInstance` / a scoped helper) and removes it
+  afterwards. It is C++ only, QML reaches the data through models and controllers. In this step it holds no concrete repository yet (they are added by 35q2 and 35r1). `Repositories::transaction()` is a RAII scope that groups the writes of several repositories into one atomic
+  change (no nesting), as `Database::beginTransaction` does today; it works on a small abstract transaction hook, so that a fake storage can implement it in the tests and the production implementation (delegating to `Database`) can be installed later.
 
-**Acceptance:** unit tests for the template (add / get / update with a copy / remove / iteration / a failing write leaves the content unchanged / notifications) with a fake storage, for each repository with a database file, and for `Repositories::transaction()`;
-the existing tests of the models, the settings, the guest, the locations and the seeder pass on the new API; both ABIs build; on the emulator the menu, the guest dialog, the settings and the locations work and survive a restart; the start of the
+**Acceptance:** unit tests with a **fake storage** (no database): the template (add / get / update with a copy / remove / iteration in id order / a failing write leaves the content unchanged / notifications), `Repositories::instance` / `setInstance` / the scoped helper,
+`Repositories::transaction()` (commit, rollback, no nesting); both ABIs build; all earlier tests pass unchanged (nothing else changed).
+
+#### Milestone 35q2 – Configuration repositories
+
+The repositories of the configuration entities with their SQLite tests. **The existing models, controllers and the `Database` SQL stay untouched** (the repositories exist beside them and are not used by the application yet).
+
+- Repositories of this milestone, each on `IRepository<T>` and the mapping of 35p: `ItemRepository` (the menu), `CategoryRepository` (read-only, filled in code, no table, Q52), `OptionsRepository` (the one `Options` entity stored in the `setting` table by the mapping; its fields: theme, language, alcohol
+  metering, notifications, the id of the last used location, the id of the last beer item and the two seeding flags; Q51), `GuestRepository`, `LocationRepository`. They load everything when the application starts (Q56) — `Repositories` owns them and loads them eagerly.
+- The production transaction hook of 35q1 is connected to `Database`.
+
+**Acceptance:** unit tests of each repository on a temporary database file (add / get / update / remove, loading of an existing schema-9 database, notifications, a failing write leaves the content unchanged; `OptionsRepository` reads and writes the `setting` rows exactly as `Database` does today; `CategoryRepository` content);
+`Repositories::transaction()` over the real database; the schema stays at version 9; both ABIs build; all earlier tests pass unchanged.
+
+#### Milestone 35q3 – Wire configuration models and clean `Database`
+
+- `MenuItemModel`, `MenuCategoryModel`, `PrimaryItemModel`, `LocationModel`, `AppSettings`, `GuestEditor`, `MenuSeeder` and the item / location / guest / options part of `SessionController` read through the repositories and write through `update` of a copy (the models refresh from the `RepositoryNotifier` signals).
+- The SQL of these entities leaves `Database`, which keeps the connection, the migrations, the transactions and the generic statements (the SQL of the runtime entities stays until 35r2).
+
+**Acceptance:** the existing tests of the models, the settings, the guest, the locations and the seeder pass on the new API; both ABIs build; on the emulator the menu, the guest dialog, the settings and the locations work and survive a restart; the start of the
 application is not noticeably slower (the repositories are loaded eagerly).
 
-#### Milestone 35r – Repositories of the runtime entities
+#### Milestone 35r1 – Runtime repositories
 
-- `SessionRepository`, `CheckRepository` and `EntryRepository` (the addition times of an entry are part of it and are written through the mapping: a new tail is inserted, a removed tail deleted; Q54) on `IRepository<T>`. The rules that `Database` enforced for the entries
-  of a beer check (only beer / wine / drink, one entry per item, the first entry is the primary entry, removing the primary entry makes the first entry primary, the last entry cannot be removed; SPEC 3.8) move to the service of 35s; until then they are
-  called from the repository through the same code, unchanged. The session life cycle stays in `Session` / `SessionController` (the facade of QML), which now works with the repositories.
+The repositories only; **the models and `SessionController` stay untouched** (the repositories exist beside the old access, not used by the application yet).
+
+- `SessionRepository`, `CheckRepository` and `EntryRepository` on `IRepository<T>` and the mapping of 35p. The addition times of an entry are part of the `Entry` and are written through the mapping: a new tail is inserted, a removed tail deleted (Q54).
+- The rules that `Database` enforced for the entries of a beer check (only beer / wine / drink, one entry per item, the first entry is the primary entry, removing the primary entry makes the first entry primary, the last entry cannot be removed; SPEC 3.8) are called from
+  the repository through the same code, unchanged, until 35s2 moves them to `BeerCheckRulesService`. The session life cycle stays in `Session` / `SessionController` (the facade of QML).
+- Registered in `Repositories` and loaded with it (Q56).
+
+**Acceptance:** unit tests of each repository on a temporary database file (add / get / update / remove, the addition times of an entry, the rules above, notifications, a failing write leaves the content unchanged, a transaction over several repositories); a database written by the previous build is read
+unchanged and the schema version stays 9; both ABIs build; all earlier tests pass unchanged.
+
+#### Milestone 35r2 – Wire runtime models
+
 - `CheckModel`, `StandardEntryModel`, `CheckEditor`, `BeerHistoryModel`, `SessionModel` and `SessionController` read through the repositories (the check of the active session, its entries, its closed sessions) and write through `update` of a copy; every operation
   that wrote several tables in one transaction (`applyCheckEdit`, starting / closing a session, deleting a session with its checks and entries) uses `Repositories::transaction()`. The models refresh from the `RepositoryNotifier` signals.
 - `Database` no longer contains any entity-specific method: only the connection, the migrations (never edited), the transactions and the generic execution used by the mapping.
 
-**Acceptance:** all tests of the database, session, check, check editor, session model and standard entry model are moved to the repositories and pass; a database written by the previous build is read unchanged and the schema version stays 9; on the emulator
+**Acceptance:** all tests of the database, session, check, check editor, session model and standard entry model are moved to the repositories and pass; a database written by the previous build is read unchanged and the schema version stays 9; both ABIs build; on the emulator
 a full session (start, beers, entries, the editing dialog, closing, the session dialog, deleting) works and survives killing the process in each state.
 
-#### Milestone 35s – Services
+#### Milestone 35s1 – Pure calculation services
 
-- `src/Services/`: stateless classes (no members, no global access: everything they need is passed in) for the business functionality:
-  - **`CheckCalculationService`**: the total of a check (the sum over its entries of `price × count`, an entry without a price counting 0; SPEC 3.17 rule 9) — replaces the places that each sum the entries today (the beer check total of `SessionController`,
-    the total of `SessionModel::total`, Q45);
-  - **`AlcoholCalculationService`**: the formula of SPEC 3.15 (the current `AlcoholCalculator`, same numbers, taking the `Entry` and `Guest` entities);
-  - **`BeerCheckRulesService`**: the rules of the beer check listed in 35r, moved out of the repository code (they work on the repositories passed to them, inside a transaction);
-  - the existing pure logic is moved under the same rule: the average beer consumption time (from `beerrecord`), the reminder schedule (`reminderschedule`); they are renamed `…Service` only where that fits (Q58). `BeerFill`, `BeerMarks`, `SwipeRecogniser` are presentation helpers and stay in `src/`.
-- `SessionController`, `CheckEditor` and the models call the services; no formula or business rule is left in a model, a repository or QML.
+`src/Services/`: **stateless** classes (no members, no global access: everything they need is passed in), each with unit tests. No behaviour changes; callers are changed only as far as the move of an existing class requires.
 
-**Acceptance:** the unit tests of the alcohol calculation, the average, the reminders and the total (new: an entry without a price, price 0, several entries, an empty check) pass unchanged in their numbers; the rules of the beer check have tests for each rule
-(including refusing a duplicate item, food, removing the last entry); on the emulator the alcohol concentration, the sober time, the total, the reminders and the check editing dialog behave as before.
+- **`CheckCalculationService`**: the total of a check (the sum over its entries of `price × count`, an entry without a price counting 0; SPEC 3.17 rule 9). New; it replaces the places that each sum the entries today (the beer check total of `SessionController`,
+  the total of `SessionModel::total`, Q45) — the replacement itself is done by 35s2.
+- **`AlcoholCalculationService`**: the formula of SPEC 3.15 (the current `AlcoholCalculator`, same numbers, taking the `Entry` and `Guest` entities).
+- the existing pure logic is moved under the same rule: the **average beer consumption time** (from `beerrecord`) and the **reminder schedule** (`reminderschedule`); they are renamed `…Service` only where that fits (Q58). `BeerFill`, `BeerMarks`, `SwipeRecogniser` are presentation helpers and stay in `src/`.
+
+**Acceptance:** the unit tests of the alcohol calculation, the average and the reminders pass unchanged in their numbers (moved to the new classes); new tests of the total (an entry without a price, price 0, several entries, an empty check); both ABIs build; all earlier tests pass.
+
+#### Milestone 35s2 – `BeerCheckRulesService` and cleanup
+
+- **`BeerCheckRulesService`** (`src/Services/`): the rules of the beer check listed in 35r1 (only beer / wine / drink, one entry per item, the first entry is the primary entry, removing the primary entry makes the first entry primary, the last entry cannot be removed), moved out of the repository code (they work on
+  the repositories passed to them, inside a transaction). The repositories keep only storage.
+- `SessionController`, `CheckEditor` and the models call all the services (35s1 and this one); `CheckCalculationService` replaces every sum of entries; no formula or business rule is left in a model, a repository or QML.
+
+**Acceptance:** the rules of the beer check have a test for each rule (including refusing a duplicate item, food, removing the last entry, removing the primary entry); all earlier tests pass in their numbers; both ABIs build; on the emulator the alcohol concentration, the sober time, the total, the reminders and the check editing dialog behave as before.
 
 #### Milestone 35t – Open checks reflect the configuration
 
-The one change of behaviour of Phase 4.2 (Q48–Q50). It replaces key decision 1 of `DECISIONS_RESOLVED.md`, SPEC 3.1 / 3.8 / 3.14 where they say "snapshot", and the notes of `DATABASE.md`.
+The one change of behaviour of Phase 4.2 (Q48–Q50). It replaces key decision 1 of `DECISIONS_RESOLVED.md`, SPEC 3.1 / 3.8 / 3.14 where they say "snapshot", and the notes of `DATABASE.md` — **those documents are rewritten by 35v2**, not by this milestone (see the rules above).
 
 - **Open check = the check of a session that is not closed** (the *new session* and *active* states, SPEC 2.4). Its entries show the **current** name, price, category, volume and alcohol of the item they refer to by `itemId`: editing an item in the menu configuration screen
   changes the entry on the check screen, in the beer check (the name, the volume and the alcohol of the primary entry, the alcohol concentration and the sober time, the total) and in the check editing dialog at once. The models refresh from the
@@ -172,22 +214,26 @@ The one change of behaviour of Phase 4.2 (Q48–Q50). It replaces key decision 1
   an earlier version, a migrated entry) keeps its stored values; the data of an existing database needs no migration (the snapshot columns exist since version 1).
 - Unchanged on purpose (Q50): the average beer consumption time of the check (Q37, copied from the guest when the beer check starts), the category of an existing item (it cannot be changed, Q46, so the glass and the marks never change under an open check), the addition
   records and the tally; the rule "one entry per item" works on `itemId`. An edit of the volume or the alcohol of an item changes the alcohol calculation of the open check retroactively (all its counted beers); an edit of the price changes its total.
-- `SPEC.MD`, `DECISIONS_RESOLVED.md` (key decision 1 rewritten: the snapshot note added with the confirmation of Q48 is replaced by the final text), `DATABASE.md` and the confirmation text of deleting an item (if it promises that checks keep the item) are updated.
+- The confirmation text of deleting an item (if it promises that checks keep the item) is updated in the code (Czech and English); `SPEC.MD`, `DECISIONS_RESOLVED.md` (key decision 1 rewritten: the snapshot note added with the confirmation of Q48 is replaced by the final text) and `DATABASE.md` are left to 35v2.
 
 **Acceptance:** unit tests: editing an item changes the entry, the total and the alcohol estimate of an open check; closing freezes the five values and a later edit / delete does not change the closed session; deleting an item used by an open check keeps the entry; an upgrade
 from an existing database (open check with entries whose item was edited after they were added: they now show the current item; closed sessions unchanged). On the emulator: edit the price of an item on a running standard check and a running beer check, close the session, edit the item again, open the
 session dialog.
 
-#### Milestone 35u – EntryDisplay
+#### Milestone 35u1 – Unified model roles and `EntryDisplay.qml`
 
+The component and the roles only; **no screen uses `EntryDisplay` yet** (the screens are wired by 35u2 and 35u3).
+
+- **Common roles (Q60).** `CheckModel`, `StandardEntryModel`, `CheckEditor` and the model of the closed summary get the same role names of an entry: `entryId`, `category`, `name`, `volumeMl`, `alcohol`, `count`, `primary`. The QML that reads these models today is changed to the new role names so that
+  every screen keeps working unchanged.
 - **`EntryDisplay`** (`qml/EntryDisplay.qml`, uses the shared row delegate of `EntryRow`): the one component that shows entries wherever entries are shown (Q60): the standard check screen, the unfolded list of the standard entries of the beer check, the list of the check editing
   dialog and the summary of a session in the session dialog. (The primary entry row with the glass of the beer check area is one row of the same delegate, and the tally is not a list of entries: both stay, Q60.)
-- It shows a list of entries (the model is any model with the common roles of an entry: `entryId`, `category`, `name`, `volumeMl`, `alcohol`, `count`, `primary`; `CheckModel`, `StandardEntryModel`, `CheckEditor` and the model of the closed summary get the same role names), highlights the primary entry
+- It shows a list of entries (the model is any model with the common roles above), highlights the primary entry
   when there is one, and shows the check total when the option says so. It **has no scrollbar and does not scroll** (a column of rows, its height is its content, Q61): the parent (a `Flickable`) scrolls, keeping the rules of SPEC 3.3 (no bounce, moves only when the entries do not fit, scrolls to the entry that was just added).
   It reports the touches as signals (`entryClicked`, `entryLongPressed`, `incrementRequested`, `decrementRequested`, `addRequested`, each with the entry id).
 - **Modes are not an enum.** The behaviour is controlled by independent options, each a `bool` property (Q59): `readOnly` (no "+" / "−" buttons), `removable` ("−" at 0 and the long press remove the entry), `noFood` (the picker offers beer, drinks and wine only), `uniqueItems` (one entry per item, the picker hides the
   items already present), `highlightPrimary`, `selectablePrimary` (a touch makes the entry primary), `showCategoryIcon`, `showAddButton` (the empty row with the big "+" that opens the item picker), `hideEmptyEntries` (counter 0 not listed), `showTotal`. The three modes are
-  only combinations, set by the screens, which must keep today's behaviour:
+  only combinations, set by the screens (35u2 and 35u3), which must keep today's behaviour:
 
   | Option | Standard check | Beer check (the list under the primary entry) | Closed check | Check editing dialog |
   |--------|----------------|-----------------------------------------------|--------------|----------------------|
@@ -200,21 +246,47 @@ session dialog.
   | `hideEmptyEntries` | no | no | yes | no |
   | `showTotal` | **no** (SPEC 3.17, key decision 4) | no (`BeerTotal` stays on the tally) | yes (Q45) | no |
 
-  The business rules behind `noFood` and `uniqueItems` are enforced by the service of 35s, not by the component.
-- `CheckScreen`, `StandardEntryList`, `CheckEditDialog` and the summary in `SessionDialog` use `EntryDisplay` (their own list code and the duplicated row code of the summary are removed); `EntryRow` becomes an internal part of it.
+  The business rules behind `noFood` and `uniqueItems` are enforced by the services of 35s, not by the component.
 
-**Acceptance:** `qmllint` clean; on the emulator every screen above behaves exactly as in `Docs/ACCEPTANCE.MD` (the list of the standard check with "+", "−", long press, the big "+" and the picker; the folding list of the beer check with its fold rules; the editing dialog with the highlight, the touch to
-choose the primary entry, the long press to remove, the big "+"; the session summary with the counters and the total); long lists scroll through the parent only, with no bounce; the screens look the same in both themes, both languages, portrait and landscape.
+**Acceptance:** `qmllint` clean (including the new file, registered in the `qt_add_qml_module` of `CMakeLists.txt`); the unit tests of the models pass on the new role names; both ABIs build; on the emulator every existing screen still looks and behaves exactly as before (the component is not used yet).
 
-#### Milestone 35v – Phase 4.2 polish and verification
+#### Milestone 35u2 – `EntryDisplay` on the main screens
+
+- `CheckScreen` and `StandardEntryList` use `EntryDisplay` (the columns *Standard check* and *Beer check (the list under the primary entry)* of the table in 35u1); their own list code is removed. The parent `Flickable` scrolls, keeping the rules of SPEC 3.3 (no bounce, moves only when the entries do not fit, scrolls to the entry that was just added).
+
+**Acceptance:** `qmllint` clean; on the emulator both screens behave exactly as in `Docs/ACCEPTANCE.MD` (the list of the standard check with "+", "−", long press, the big "+" and the picker; the folding list of the beer check with its fold rules); long lists scroll through the parent only, with no bounce;
+the screens look the same in both themes, both languages, portrait and landscape; both ABIs build; all unit tests pass.
+
+#### Milestone 35u3 – `EntryDisplay` in the dialogs and removal of the old QML
+
+- `CheckEditDialog` and the summary in `SessionDialog` use `EntryDisplay` (the columns *Check editing dialog* and *Closed check* of the table in 35u1); their own list code and the duplicated row code of the summary are removed; `EntryRow` becomes an internal part of `EntryDisplay`.
+- The obsolete QML row / list code is deleted (nothing outside `EntryDisplay` draws an entry row any more, except the primary entry row of the beer check area and the tally, Q60).
+
+**Acceptance:** `qmllint` clean; on the emulator the dialogs behave exactly as in `Docs/ACCEPTANCE.MD` (the editing dialog with the highlight, the touch to
+choose the primary entry, the long press to remove, the big "+"; the session summary with the counters and the total); long lists scroll through the parent only, with no bounce; the dialogs look the same in both themes, both languages, portrait and landscape; both ABIs build; all unit tests pass.
+
+#### Milestone 35v1 – Code, tests and emulator verification
+
+No documentation is changed here (that is 35v2).
 
 - All unit tests pass, both ABIs build, `qmllint` is clean; the repositories, the services and the entities have no leftover of the old access layer (`Database` has no entity-specific method; no model reads the database directly; no business rule outside `Services/`).
+- A review of the comments in the code that still name the old classes (`GuestCheck`, `MenuItemData`, `AlcoholCalculator`, `Database::…`) and their correction.
 - **Regression pass** of everything that 35n verified (the baseline) on the emulator, and the **upgrade test** again: install the 35n package, create data (beer check with entries and records, standard check, closed sessions, changed settings), install this build over it: nothing is lost,
   the open check follows the menu, the closed sessions are unchanged, the reminders still work, killing the process in every state loses nothing.
-- Final rewrite of `SPEC.MD` (section 2.4 terminology: *Menu* is the content of the item repository, *open / closed check*, *Options*; section 4 architecture and the test list; no leftover of the "snapshot" text), `DATABASE.md`, `DECISIONS_RESOLVED.md` (the *Section* column of Q36–Q42 and Q48–Q61 points to `SPEC.MD` sections instead of milestone numbers; key decision 1 is rewritten), update of `Docs/ACCEPTANCE.MD` for 35o–35u, a
-  review of the comments in the code that still name the old classes (`GuestCheck`, `MenuItemData`, `AlcoholCalculator`, `Database::…`).
 
-**Acceptance:** the application behaves as `SPEC.MD` says (including 35t), `SPEC.MD`, `DATABASE.md` and `DECISIONS_RESOLVED.md` describe exactly the code, and the folder structure, entities, repositories, services and `EntryDisplay` are the ones of `Docs/4.2_pivnicek_phase_4_refactoring.txt`.
+**Acceptance:** all unit tests pass on both ABIs, `qmllint` is clean, the regression pass and the upgrade test are done on the emulator with the result noted in the commit message / the notes of the milestone; the folder structure, entities, repositories, services and `EntryDisplay` are the ones of `Docs/4.2_pivnicek_phase_4_refactoring.txt`.
+
+#### Milestone 35v2 – Final documentation sync
+
+The only milestone of Phase 4.2 that changes the documentation; it describes the final code, including everything that 35q1–35u3 left undocumented. No code changes.
+
+- `SPEC.MD`: section 2.4 terminology (*Menu* is the content of the item repository, *open / closed check*, *Options*); section 4 architecture and the test list; the "snapshot" text of 3.1 / 3.8 / 3.14 replaced by the behaviour of 35t (no leftover of the "snapshot" text).
+- `MD files/DATABASE.md`: the notes about the access layer and the notes about the snapshot columns (35t).
+- `MD files/DECISIONS_RESOLVED.md`: the *Section* column of Q36–Q42 and Q48–Q61 points to `SPEC.MD` sections instead of milestone numbers; key decision 1 is rewritten (the snapshot note added with the confirmation of Q48 is replaced by the final text).
+- `Docs/ACCEPTANCE.MD`: updated for 35o–35u.
+- The descriptions of 35q1–35v1 (with their *Implementation Notes*) are moved to `MILESTONES_ARCHIVE.md`; only the table rows stay.
+
+**Acceptance:** `SPEC.MD`, `DATABASE.md`, `DECISIONS_RESOLVED.md` and `Docs/ACCEPTANCE.MD` describe exactly the code and the behaviour of the application (including 35t); no milestone number is left in the *Section* column of Q36–Q61.
 
 ## Optional milestones
 
