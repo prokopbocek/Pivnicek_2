@@ -21,7 +21,7 @@ Pane {
     property real maximumHeight: 300
 
     padding: 0
-    height: root.unfolded ? Math.min(root.maximumHeight, entryList.contentHeight) : 0
+    height: root.unfolded ? Math.min(root.maximumHeight, entryDisplay.height) : 0
     // Invisible while folded; the list is laid out as soon as it unfolds, so its height is known at once
     visible: root.unfolded || root.height > 0
     Material.elevation: 4
@@ -38,30 +38,33 @@ Pane {
         anchors.fill: parent
         clip: true
 
-        ListView {
-            id: entryList
+        Flickable {
+            id: flickable
 
             width: parent.width
             height: root.maximumHeight
-            model: root.entries
+            contentWidth: width
+            contentHeight: entryDisplay.height
             // No bounce; the list moves only when the entries do not fit
             boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > root.height
+            interactive: flickable.contentHeight > root.height
 
             ScrollBar.vertical: ScrollBar {
-                policy: entryList.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                policy: flickable.interactive ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
             }
 
-            Accessible.role: Accessible.List
-            Accessible.name: qsTr("Other entries")
+            EntryDisplay {
+                id: entryDisplay
 
-            delegate: EntryRow {
-                id: entry
-
-                width: ListView.view.width
+                width: flickable.contentWidth
+                model: root.entries
+                // The entries are counted but never removed here
                 removable: false
-                onIncrementRequested: root.entries.increment(entry.index)
-                onDecrementRequested: root.entries.decrement(entry.index)
+
+                Accessible.name: qsTr("Other entries")
+
+                onIncrementRequested: (entryId, row) => root.entries.increment(row)
+                onDecrementRequested: (entryId, row) => root.entries.decrement(row)
             }
         }
     }
