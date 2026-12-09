@@ -42,7 +42,7 @@ private slots:
         m_scope = std::make_unique<TestHelpers::RepositoriesScope>(*m_db);
         m_repos = &m_scope->repositories();
         const Session session = *TestHelpers::currentSession();
-        m_checkId = TestHelpers::guestCheckOf(session.id, session.guestId)->id;
+        m_checkId = TestHelpers::checkOf(session.id, session.guestId)->id;
     }
     void cleanup()
     {
@@ -152,7 +152,7 @@ private slots:
 
         const qint64 first = add(checkId, itemOf(ItemCategory::Beer, QStringLiteral("A")));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, first);
+        QCOMPARE(TestHelpers::checkById(checkId)->primaryEntryId, first);
         QCOMPARE(changed.count(), 1);
 
         const qint64 second = add(checkId, itemOf(ItemCategory::Wine, QStringLiteral("B")));
@@ -188,7 +188,7 @@ private slots:
         QSignalSpy checkChanged(m_repos->checks().notifier(), &RepositoryNotifier::changed);
         QVERIFY(BeerCheckRulesService::removeEntry(*m_repos, third));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, first);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, first);
+        QCOMPARE(TestHelpers::checkById(checkId)->primaryEntryId, first);
         QCOMPARE(checkChanged.count(), 1);
 
         // Removing an entry that is not the primary one leaves the primary entry alone
@@ -200,7 +200,7 @@ private slots:
         const qint64 fourth = add(checkId, itemOf(ItemCategory::Beer, QStringLiteral("D")));
         QVERIFY(BeerCheckRulesService::removeEntry(*m_repos, first));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, fourth);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, fourth);
+        QCOMPARE(TestHelpers::checkById(checkId)->primaryEntryId, fourth);
     }
 
     void theLastEntryOfABeerCheckCannotBeRemoved()
@@ -288,7 +288,7 @@ private slots:
         QCOMPARE(entries.first()->itemId, pilsner);
         QCOMPARE(entries.first()->additionTimes, (QList<qint64>{1234}));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, entries.first()->id);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, entries.first()->id);
+        QCOMPARE(TestHelpers::checkById(checkId)->primaryEntryId, entries.first()->id);
         QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
     }
 

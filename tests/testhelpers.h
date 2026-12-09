@@ -133,12 +133,12 @@ inline bool updateSession(const Session &session) { return Repositories::instanc
 inline bool removeSession(qint64 id) { return Repositories::instance().sessions().remove(id); }
 inline bool ensureCurrentSession() { return Repositories::instance().ensureCurrentSession(); }
 
-inline std::optional<Check> guestCheck(qint64 id)
+inline std::optional<Check> checkById(qint64 id)
 {
     const std::shared_ptr<const Check> found = Repositories::instance().checks().get(id);
     return found ? std::optional<Check>(*found) : std::nullopt;
 }
-inline std::optional<Check> guestCheckOf(qint64 sessionId, qint64 guestId)
+inline std::optional<Check> checkOf(qint64 sessionId, qint64 guestId)
 {
     const std::shared_ptr<const Check> found = Repositories::instance().checks().of(sessionId, guestId);
     return found ? std::optional<Check>(*found) : std::nullopt;
@@ -148,11 +148,11 @@ inline std::optional<Check> currentCheck()
     const std::shared_ptr<const Check> found = Repositories::instance().currentCheck();
     return found ? std::optional<Check>(*found) : std::nullopt;
 }
-inline qint64 insertGuestCheck(const Check &check) { return Repositories::instance().checks().add(check); }
+inline qint64 insertCheck(const Check &check) { return Repositories::instance().checks().add(check); }
 // Writes the type and the average beer consumption time (the primary entry is changed by setPrimaryEntry)
-inline bool updateGuestCheck(const Check &check)
+inline bool updateCheck(const Check &check)
 {
-    const std::optional<Check> stored = guestCheck(check.id);
+    const std::optional<Check> stored = checkById(check.id);
     if (!stored)
         return false;
     Check changed = *stored;
@@ -163,7 +163,7 @@ inline bool updateGuestCheck(const Check &check)
 }
 inline bool setPrimaryEntry(qint64 checkId, qint64 entryId)
 {
-    std::optional<Check> check = guestCheck(checkId);
+    std::optional<Check> check = checkById(checkId);
     if (!check)
         return false;
     check->primaryEntryId = entryId;
@@ -172,7 +172,7 @@ inline bool setPrimaryEntry(qint64 checkId, qint64 entryId)
 // Writes the average of a beer check with the time of the override
 inline bool setCheckAverage(qint64 checkId, double minutes, qint64 editedAt)
 {
-    std::optional<Check> check = guestCheck(checkId);
+    std::optional<Check> check = checkById(checkId);
     if (!check || check->type != CheckType::Beer)
         return false;
     check->avgBeerMinutes = minutes;
@@ -254,7 +254,7 @@ inline bool removeLastEntryRecord(qint64 entryId)
 // The beer records of a check are the addition times of its primary entry
 inline qint64 primaryEntryId(qint64 checkId)
 {
-    const std::optional<Check> check = guestCheck(checkId);
+    const std::optional<Check> check = checkById(checkId);
     return check ? check->primaryEntryId : -1;
 }
 inline QList<qint64> beerRecordTimes(qint64 checkId)
@@ -275,7 +275,7 @@ inline bool removeLastBeerRecord(qint64 checkId)
 // Writes the counter of the primary entry of a beer check
 inline bool setBeerCount(qint64 checkId, int count)
 {
-    const std::optional<Check> check = guestCheck(checkId);
+    const std::optional<Check> check = checkById(checkId);
     return check && check->type == CheckType::Beer && check->primaryEntryId >= 0 && setCheckEntryCount(check->primaryEntryId, count);
 }
 
@@ -298,7 +298,7 @@ inline void setItem(Entry &entry, const Item &item)
 // its counter is written. Returns false when something could not be written.
 inline bool storeBeerCheck(Check &check, const Item &item, int count)
 {
-    if (!updateGuestCheck(check))
+    if (!updateCheck(check))
         return false;
     if (check.primaryEntryId >= 0)
         return setCheckEntryCount(check.primaryEntryId, count);

@@ -48,7 +48,7 @@ private slots:
         m_repos->load(*m_db);
         m_scope = std::make_unique<Repositories::ScopedInstance>(*m_repos); // for TestHelpers
         m_session = *TestHelpers::currentSession();
-        m_check = *TestHelpers::guestCheckOf(m_session.id, m_session.guestId);
+        m_check = *TestHelpers::checkOf(m_session.id, m_session.guestId);
     }
     void cleanup()
     {
@@ -272,9 +272,9 @@ private slots:
         const qint64 id = checks.add(check);
         QVERIFY(id > m_check.id);
         QCOMPARE(checks.get(id)->primaryEntryId, qint64(-1));
-        QCOMPARE(TestHelpers::guestCheck(id)->type, CheckType::Standard);
-        QCOMPARE(TestHelpers::guestCheck(id)->avgBeerMinutes, 35.0);
-        QCOMPARE(TestHelpers::guestCheck(id)->avgEditedAt, std::optional<qint64>(4242));
+        QCOMPARE(TestHelpers::checkById(id)->type, CheckType::Standard);
+        QCOMPARE(TestHelpers::checkById(id)->avgBeerMinutes, 35.0);
+        QCOMPARE(TestHelpers::checkById(id)->avgEditedAt, std::optional<qint64>(4242));
 
         Check copy = *checks.get(id);
         copy.type = CheckType::Beer;
@@ -282,13 +282,13 @@ private slots:
         copy.avgEditedAt = std::nullopt;
         QVERIFY(checks.update(copy));
         QCOMPARE(checks.get(id)->type, CheckType::Beer);
-        QCOMPARE(TestHelpers::guestCheck(id)->type, CheckType::Beer);
-        QCOMPARE(TestHelpers::guestCheck(id)->avgBeerMinutes, 50.0);
-        QVERIFY(!TestHelpers::guestCheck(id)->avgEditedAt);
+        QCOMPARE(TestHelpers::checkById(id)->type, CheckType::Beer);
+        QCOMPARE(TestHelpers::checkById(id)->avgBeerMinutes, 50.0);
+        QVERIFY(!TestHelpers::checkById(id)->avgEditedAt);
 
         QVERIFY(checks.remove(id));
         QVERIFY(!checks.get(id));
-        QVERIFY(!TestHelpers::guestCheck(id));
+        QVERIFY(!TestHelpers::checkById(id));
     }
 
     void aNewCheckHasNoPrimaryEntryWhateverTheCallerPassed()
@@ -326,7 +326,7 @@ private slots:
         copy.primaryEntryId = second;
         QVERIFY(m_repos->checks().update(copy));
         QCOMPARE(m_repos->checks().get(checkId)->primaryEntryId, second);
-        QCOMPARE(TestHelpers::guestCheck(checkId)->primaryEntryId, second);
+        QCOMPARE(TestHelpers::checkById(checkId)->primaryEntryId, second);
         QCOMPARE(changed.count(), 1);
     }
 
@@ -871,7 +871,7 @@ private slots:
 
         // The check with the highest id wins
         const qint64 secondCheck = addCheck(addSession(), CheckType::Beer);
-        Check second = *TestHelpers::guestCheck(secondCheck);
+        Check second = *TestHelpers::checkById(secondCheck);
         QVERIFY(TestHelpers::storeBeerCheck(second, *TestHelpers::item(wine), 1));
         QCOMPARE(m_repos->lastBeerItemId(guestId), std::optional<qint64>(wine));
 

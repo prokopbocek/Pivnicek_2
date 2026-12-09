@@ -5,7 +5,7 @@
 
 #include <QString>
 
-// A location: the name of a pub (or another place), SPEC.MD 3.12. Plain data; the Database stores it. The location of a
+// A location: the name of a pub (or another place), SPEC.MD 3.12. Plain data; its repository stores it. The location of a
 // session is stored as text in the session, so a location can be edited or deleted without changing any session.
 struct Location
 {

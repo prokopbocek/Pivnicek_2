@@ -16,7 +16,7 @@ enum class SessionState {
     Closed = 2, // closed by "New session"; kept, can be edited or deleted
 };
 
-// A whole event in the pub (one evening) with its state machine. Plain data; the Database stores it.
+// A whole event in the pub (one evening) with its state machine. Plain data; its repository stores it.
 struct Session
 {
     qint64 id = -1; // -1 = not stored yet

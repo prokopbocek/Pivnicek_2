@@ -73,7 +73,7 @@ qint64 startStandardCheck(Database &db)
     if (!check)
         return -1;
     check->type = CheckType::Standard;
-    return TestHelpers::updateGuestCheck(*check) ? check->id : -1;
+    return TestHelpers::updateCheck(*check) ? check->id : -1;
 }
 
 // Closes the current session and creates the next one
@@ -417,7 +417,7 @@ private slots:
         // Writing the check again does not add an entry or change the primary one
         Check again = check;
         again.avgBeerMinutes = 40;
-        QVERIFY(TestHelpers::updateGuestCheck(again));
+        QVERIFY(TestHelpers::updateCheck(again));
         QCOMPARE(TestHelpers::checkEntries(checkId).size(), 1);
         QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, check.primaryEntryId);
         QCOMPARE(TestHelpers::currentCheck()->avgBeerMinutes, 40.0);
@@ -445,7 +445,7 @@ private slots:
         QVERIFY(TestHelpers::updateSession(*session));
         Check check = *TestHelpers::currentCheck();
         check.type = CheckType::Beer;
-        QVERIFY(TestHelpers::updateGuestCheck(check));
+        QVERIFY(TestHelpers::updateCheck(check));
         QCOMPARE(TestHelpers::currentCheck()->primaryEntryId, qint64(-1));
         QVERIFY(TestHelpers::beerRecordTimes(check.id).isEmpty());
         QVERIFY(TestHelpers::removeLastBeerRecord(check.id));
@@ -528,7 +528,7 @@ private slots:
         QVERIFY(TestHelpers::updateSession(*session));
         Check check = *TestHelpers::currentCheck();
         check.type = CheckType::Beer;
-        QVERIFY(TestHelpers::updateGuestCheck(check));
+        QVERIFY(TestHelpers::updateCheck(check));
 
         Entry entry;
         TestHelpers::setItem(entry, *TestHelpers::item(TestHelpers::addItem(beer(QStringLiteral("Kozel")))));
@@ -709,7 +709,7 @@ private slots:
             emptyCheck = currentCheckId(db);
             Check empty = *TestHelpers::currentCheck();
             empty.type = CheckType::Beer;
-            QVERIFY(TestHelpers::updateGuestCheck(empty));
+            QVERIFY(TestHelpers::updateCheck(empty));
         }
         // Back to the schema of version 8
         {
@@ -738,7 +738,7 @@ private slots:
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
 
         // The beer check with records: one primary entry with the counter, the snapshot and the records
-        const std::optional<Check> recorded = TestHelpers::guestCheck(recordedCheck);
+        const std::optional<Check> recorded = TestHelpers::checkById(recordedCheck);
         QVERIFY(recorded);
         QCOMPARE(recorded->type, CheckType::Beer);
         QVERIFY(recorded->primaryEntryId > 0);
@@ -757,7 +757,7 @@ private slots:
         QCOMPARE(TestHelpers::beerRecordTimes(recordedCheck), times);
 
         // Beers without records stay without records
-        const std::optional<Check> plain = TestHelpers::guestCheck(plainCheck);
+        const std::optional<Check> plain = TestHelpers::checkById(plainCheck);
         QVERIFY(plain && plain->primaryEntryId > 0);
         QCOMPARE(TestHelpers::checkEntries(plainCheck).first().count, 2);
         QCOMPARE(TestHelpers::checkEntries(plainCheck).first().item.name, QStringLiteral("Budvar"));
@@ -765,7 +765,7 @@ private slots:
         QVERIFY(TestHelpers::beerRecordTimes(plainCheck).isEmpty());
 
         // The standard check keeps its entries and has no primary entry and no records
-        const std::optional<Check> standard = TestHelpers::guestCheck(standardCheck);
+        const std::optional<Check> standard = TestHelpers::checkById(standardCheck);
         QVERIFY(standard);
         QCOMPARE(standard->primaryEntryId, qint64(-1));
         const QList<Entry> rows = TestHelpers::checkEntries(standardCheck);
@@ -775,7 +775,7 @@ private slots:
         QVERIFY(TestHelpers::entryRecordTimes(rows.at(0).id).isEmpty());
 
         // A beer check without a beer has no entry and no primary entry
-        const std::optional<Check> empty = TestHelpers::guestCheck(emptyCheck);
+        const std::optional<Check> empty = TestHelpers::checkById(emptyCheck);
         QVERIFY(empty);
         QCOMPARE(empty->type, CheckType::Beer);
         QCOMPARE(empty->primaryEntryId, qint64(-1));
@@ -786,7 +786,7 @@ private slots:
         TestHelpers::setItem(entry, *TestHelpers::item(kozelId));
         const qint64 added = TestHelpers::insertCheckEntry(emptyCheck, entry);
         QVERIFY(added > 0);
-        QCOMPARE(TestHelpers::guestCheck(emptyCheck)->primaryEntryId, added);
+        QCOMPARE(TestHelpers::checkById(emptyCheck)->primaryEntryId, added);
         QCOMPARE(TestHelpers::lastBeer(TestHelpers::firstGuest()->id)->id, kozelId);
     }
 

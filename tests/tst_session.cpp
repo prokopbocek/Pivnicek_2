@@ -47,7 +47,7 @@ void startBeerCheck(Database &db, const Item &beer, int count)
     QVERIFY(session);
     QVERIFY(session->start(CheckType::Beer, evening));
     QVERIFY(TestHelpers::updateSession(*session));
-    std::optional<Check> check = TestHelpers::guestCheckOf(session->id, session->guestId);
+    std::optional<Check> check = TestHelpers::checkOf(session->id, session->guestId);
     QVERIFY(check);
     check->type = CheckType::Beer;
     QVERIFY(TestHelpers::storeBeerCheck(*check, beer, count));
@@ -217,7 +217,7 @@ private slots:
             QVERIFY(TestHelpers::updateSession(*session));
             Check check = *TestHelpers::currentCheck();
             check.type = CheckType::Standard;
-            QVERIFY(TestHelpers::updateGuestCheck(check));
+            QVERIFY(TestHelpers::updateCheck(check));
             checkId = check.id;
             Entry entry;
             TestHelpers::setItem(entry, *TestHelpers::item(itemId));
@@ -271,8 +271,8 @@ private slots:
         QCOMPARE(TestHelpers::currentCheck()->type, CheckType::Unknown);
         QVERIFY(TestHelpers::currentCheck()->id != firstCheck);
         // nothing is lost: the closed session keeps its check
-        QCOMPARE(TestHelpers::primaryEntry(TestHelpers::guestCheck(firstCheck))->count, 2);
-        QCOMPARE(TestHelpers::primaryEntry(TestHelpers::guestCheck(firstCheck))->item.name, QStringLiteral("Kozel"));
+        QCOMPARE(TestHelpers::primaryEntry(TestHelpers::checkById(firstCheck))->count, 2);
+        QCOMPARE(TestHelpers::primaryEntry(TestHelpers::checkById(firstCheck))->item.name, QStringLiteral("Kozel"));
     }
 
     void onlyOneSessionIsEverOpen()
@@ -379,7 +379,7 @@ private slots:
 
         QVERIFY(TestHelpers::removeSession(sessionId));
         QVERIFY(!TestHelpers::session(sessionId));
-        QVERIFY(!TestHelpers::guestCheck(checkId));
+        QVERIFY(!TestHelpers::checkById(checkId));
         QVERIFY(TestHelpers::checkEntries(checkId).isEmpty());
         QCOMPARE(TestHelpers::sessions().size(), 1);
         QCOMPARE(TestHelpers::checkEntries(otherCheck).size(), 1); // another check is untouched
@@ -493,7 +493,7 @@ private slots:
         QVERIFY(TestHelpers::updateSession(session));
         Check check = *TestHelpers::currentCheck();
         check.type = CheckType::Standard;
-        QVERIFY(TestHelpers::updateGuestCheck(check));
+        QVERIFY(TestHelpers::updateCheck(check));
         QCOMPARE(TestHelpers::lastBeer(guestId)->id, plzen);
     }
 
@@ -531,7 +531,7 @@ private slots:
         QVERIFY(TestHelpers::updateSession(session));
         Check check = *TestHelpers::currentCheck();
         check.type = CheckType::Beer;
-        QVERIFY(TestHelpers::updateGuestCheck(check));
+        QVERIFY(TestHelpers::updateCheck(check));
         QVERIFY(!TestHelpers::lastBeer(guestId));
     }
 
@@ -909,7 +909,7 @@ private slots:
             QCOMPARE(TestHelpers::currentSession()->state, SessionState::New);
             QVERIFY(TestHelpers::currentSession()->id != sessionId);
             QVERIFY(!TestHelpers::session(sessionId));
-            QVERIFY(!TestHelpers::guestCheck(checkId)); // the check went with the session
+            QVERIFY(!TestHelpers::checkById(checkId)); // the check went with the session
             QCOMPARE(TestHelpers::currentCheck()->type, CheckType::Unknown);
             QCOMPARE(model.rowCount(), 0);
         }
@@ -1096,8 +1096,8 @@ private slots:
         QVERIFY(!controller.addBeer());
         QCOMPARE(controller.beerCount(), 0);
         QVERIFY(controller.checkId() != closedCheckId);
-        QCOMPARE(TestHelpers::primaryEntry(TestHelpers::guestCheck(closedCheckId))->count, 2);
-        QCOMPARE(TestHelpers::guestCheck(closedCheckId)->type, CheckType::Beer);
+        QCOMPARE(TestHelpers::primaryEntry(TestHelpers::checkById(closedCheckId))->count, 2);
+        QCOMPARE(TestHelpers::checkById(closedCheckId)->type, CheckType::Beer);
     }
 
     void theBeerSelectionListsTheBeersOnly()
@@ -1774,7 +1774,7 @@ private slots:
         QCOMPARE(TestHelpers::currentCheck()->avgBeerMinutes, 12.0);
         const QList<Session> closed = TestHelpers::closedSessions();
         QCOMPARE(closed.size(), 1);
-        QCOMPARE(TestHelpers::guestCheckOf(closed.first().id, closed.first().guestId)->avgBeerMinutes,
+        QCOMPARE(TestHelpers::checkOf(closed.first().id, closed.first().guestId)->avgBeerMinutes,
                  Guest::defaultAvgBeerMinutes);
     }
 
@@ -1963,7 +1963,7 @@ private slots:
             std::optional<Check> standard = TestHelpers::currentCheck();
             QVERIFY(standard);
             standard->type = CheckType::Standard;
-            QVERIFY(TestHelpers::updateGuestCheck(*standard));
+            QVERIFY(TestHelpers::updateCheck(*standard));
             standardCheckId = standard->id;
             QVERIFY(session->close(evening));
             QVERIFY(TestHelpers::updateSession(*session));
@@ -1996,14 +1996,14 @@ private slots:
         TestHelpers::RepositoriesScope repos(db);
         QCOMPARE(db.schemaVersion(), Database::latestSchemaVersion());
         // The beer check has the values its guest has now, and everything else is as it was
-        const std::optional<Check> beerCheck = TestHelpers::guestCheck(beerCheckId);
+        const std::optional<Check> beerCheck = TestHelpers::checkById(beerCheckId);
         QVERIFY(beerCheck);
         QCOMPARE(beerCheck->avgBeerMinutes, 45.0);
         QCOMPARE(beerCheck->avgEditedAt, std::optional<qint64>(1763400000000));
         QCOMPARE(TestHelpers::primaryEntry(beerCheck)->count, 1);
         QCOMPARE(TestHelpers::beerRecordTimes(beerCheckId), QList<qint64>({1763400000000}));
         // A check that is not a beer check has none: it reads as the default
-        const std::optional<Check> standardCheck = TestHelpers::guestCheck(standardCheckId);
+        const std::optional<Check> standardCheck = TestHelpers::checkById(standardCheckId);
         QVERIFY(standardCheck);
         QCOMPARE(standardCheck->avgBeerMinutes, Guest::defaultAvgBeerMinutes);
         QVERIFY(!standardCheck->avgEditedAt);

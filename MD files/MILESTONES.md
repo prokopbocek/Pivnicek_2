@@ -86,7 +86,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35u1 | EntryDisplay: unified model roles and the component | [x] done |
 | 35u2 | EntryDisplay: main screens | [x] done |
 | 35u3 | EntryDisplay: dialogs and removal of the old QML | [x] done |
-| 35v1 | Phase 4.2 polish: code, tests and emulator verification | [ ] open |
+| 35v1 | Phase 4.2 polish: code, tests and emulator verification | [x] done |
 | 35v2 | Phase 4.2 polish: final documentation sync | [ ] open |
 
 The release (milestone 36) is **optional**: for now the application is only released for internal testing. It is described in the section
@@ -275,6 +275,11 @@ No documentation is changed here (that is 35v2).
   the open check follows the menu, the closed sessions are unchanged, the reminders still work, killing the process in every state loses nothing.
 
 **Acceptance:** all unit tests pass on both ABIs, `qmllint` is clean, the regression pass and the upgrade test are done on the emulator with the result noted in the commit message / the notes of the milestone; the folder structure, entities, repositories, services and `EntryDisplay` are the ones of `Docs/4.2_pivnicek_phase_4_refactoring.txt`.
+
+*Implementation Notes:*
+- **Files:** the comments of `src/Entities/location.h` and `session.h` (the repository, not `Database`, stores them); the test helpers `guestCheck` / `guestCheckOf` / `insertGuestCheck` / `updateGuestCheck` renamed to `checkById` / `checkOf` / `insertCheck` / `updateCheck` (`tests/testhelpers.h` and its callers). `CMakeLists.txt` and the QML are unchanged; no new `QML_ELEMENT` types. A search found no other leftover of the old names and no SQL, business rule or direct database access outside `Repositories/`, `Services/` and `Database`.
+- **Verified:** desktop tests 28/28 (`ctest --timeout 15`), `x86_64` and `arm64-v8a` Debug builds clean; `all_qmllint` reports only the 26 warnings of `Main.qml`, `MenuConfigurationScreen.qml` and `Style.qml` that existed before 4.2 (files untouched since 35n).
+- **Upgrade test (emulator, x86_64):** the 35n package (built from commit 51c092d) with a beer check (3 × large, small, wine, tally records), a closed standard check, a closed beer check, dark theme and immediate metering; the current build installed over it: the database dump was identical (schema 9), the settings and the three reminder alarms survived, the open check followed an edited menu item (small beer 300 → 250 ml) while the closed session kept 300 ml, a process kill right after adding a beer lost nothing and the reminders were rescheduled.
 
 #### Milestone 35v2 – Final documentation sync
 

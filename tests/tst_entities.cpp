@@ -246,7 +246,7 @@ private slots:
         check.avgBeerMinutes = 33;
         check.avgEditedAt = 1763400000000;
         QVERIFY(TestHelpers::storeBeerCheck(check, kozel(), 2));
-        const Check readCheck = *TestHelpers::guestCheck(check.id);
+        const Check readCheck = *TestHelpers::checkById(check.id);
         QCOMPARE(readCheck.type, CheckType::Beer);
         QCOMPARE(readCheck.avgBeerMinutes, 33.0);
         QCOMPARE(readCheck.avgEditedAt, std::optional<qint64>(1763400000000));

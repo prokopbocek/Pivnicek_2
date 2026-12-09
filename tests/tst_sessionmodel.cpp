@@ -41,7 +41,7 @@ qint64 addClosedSession(Database &db, const QString &name, const QDate &date, Ch
     check.sessionId = session.id;
     check.guestId = session.guestId;
     check.type = type;
-    if (TestHelpers::insertGuestCheck(check) < 0)
+    if (TestHelpers::insertCheck(check) < 0)
         return -1;
     return session.id;
 }
@@ -122,7 +122,7 @@ private slots:
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id);
+        Check check = *TestHelpers::checkOf(id, TestHelpers::firstGuest()->id);
         Item pilsner = beerItem(QStringLiteral("Pilsner Urquell Velký"));
         pilsner.volumeMl = 500;
         pilsner.alcohol = 4.7;
@@ -150,7 +150,7 @@ private slots:
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id);
+        Check check = *TestHelpers::checkOf(id, TestHelpers::firstGuest()->id);
         QVERIFY(TestHelpers::storeBeerCheck(check, beerItem(QStringLiteral("Pilsner Urquell Velký")), 2));
 
         SessionModel model;
@@ -161,7 +161,7 @@ private slots:
                  (QStringList{QStringLiteral("alcohol"), QStringLiteral("category"), QStringLiteral("count"),
                               QStringLiteral("entryId"), QStringLiteral("name"), QStringLiteral("primary"),
                               QStringLiteral("volumeMl")}));
-        QCOMPARE(entry.value(QStringLiteral("entryId")).toLongLong(), TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id)->primaryEntryId);
+        QCOMPARE(entry.value(QStringLiteral("entryId")).toLongLong(), TestHelpers::checkOf(id, TestHelpers::firstGuest()->id)->primaryEntryId);
         QCOMPARE(entry.value(QStringLiteral("primary")).toBool(), true);
         QCOMPARE(entry.value(QStringLiteral("count")).toInt(), 2);
     }
@@ -172,7 +172,7 @@ private slots:
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id);
+        Check check = *TestHelpers::checkOf(id, TestHelpers::firstGuest()->id);
         Item pilsner = beerItem(QStringLiteral("Pilsner Urquell Velký"));
         pilsner.category = ItemCategory::Wine;
         QVERIFY(TestHelpers::storeBeerCheck(check, pilsner, 2));
@@ -213,7 +213,7 @@ private slots:
         TestHelpers::RepositoriesScope repos(db);
         const qint64 itemId = TestHelpers::addItem(beerItem(QStringLiteral("Kozel")));
         const qint64 id = addClosedSession(db, QStringLiteral("Beers"), QDate(2026, 5, 1), CheckType::Beer);
-        Check check = *TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id);
+        Check check = *TestHelpers::checkOf(id, TestHelpers::firstGuest()->id);
         QVERIFY(TestHelpers::storeBeerCheck(check, *TestHelpers::item(itemId), 3));
         QVERIFY(TestHelpers::removeItem(itemId));
 
@@ -229,7 +229,7 @@ private slots:
         TestHelpers::RepositoriesScope repos(db);
         const qint64 withEntries = addClosedSession(db, QStringLiteral("Entries"), QDate(2026, 5, 2), CheckType::Standard);
         const qint64 empty = addClosedSession(db, QStringLiteral("Empty"), QDate(2026, 5, 1), CheckType::Standard);
-        const qint64 checkId = TestHelpers::guestCheckOf(withEntries, TestHelpers::firstGuest()->id)->id;
+        const qint64 checkId = TestHelpers::checkOf(withEntries, TestHelpers::firstGuest()->id)->id;
         QVERIFY(TestHelpers::insertCheckEntry(checkId, entry(QStringLiteral("Kozel"), 4)) > 0);
         QVERIFY(TestHelpers::insertCheckEntry(checkId, entry(QStringLiteral("Budvar"), 0)) > 0);
         QVERIFY(TestHelpers::insertCheckEntry(checkId, entry(QStringLiteral("Gambrinus"), 1)) > 0);
@@ -259,7 +259,7 @@ private slots:
         QVERIFY(db.open());
         TestHelpers::RepositoriesScope repos(db);
         const qint64 id = addClosedSession(db, QStringLiteral("Priced"), QDate(2026, 5, 2), CheckType::Standard);
-        const qint64 checkId = TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id)->id;
+        const qint64 checkId = TestHelpers::checkOf(id, TestHelpers::firstGuest()->id)->id;
         Entry kozel = entry(QStringLiteral("Kozel"), 3);
         kozel.item.price = 45;
         Entry budvar = entry(QStringLiteral("Budvar"), 0); // not counted
@@ -329,7 +329,7 @@ private slots:
         QCOMPARE(model.data(model.index(0), SessionModel::DateRole).toDate(), QDate(2026, 6, 2));
         QCOMPARE(model.data(model.index(0), SessionModel::LocationRole).toString(), QStringLiteral("U Fleků, Praha"));
         QCOMPARE(TestHelpers::session(id)->state, SessionState::Closed); // the state and the check are not touched
-        QVERIFY(TestHelpers::guestCheckOf(id, TestHelpers::firstGuest()->id).has_value());
+        QVERIFY(TestHelpers::checkOf(id, TestHelpers::firstGuest()->id).has_value());
     }
 
     void anEmptyAddressIsAllowed()
@@ -386,8 +386,8 @@ private slots:
         TestHelpers::RepositoriesScope repos(db);
         const qint64 keep = addClosedSession(db, QStringLiteral("Keep"), QDate(2026, 5, 2), CheckType::Standard);
         const qint64 gone = addClosedSession(db, QStringLiteral("Gone"), QDate(2026, 5, 1), CheckType::Standard);
-        const qint64 keepCheck = TestHelpers::guestCheckOf(keep, TestHelpers::firstGuest()->id)->id;
-        const qint64 goneCheck = TestHelpers::guestCheckOf(gone, TestHelpers::firstGuest()->id)->id;
+        const qint64 keepCheck = TestHelpers::checkOf(keep, TestHelpers::firstGuest()->id)->id;
+        const qint64 goneCheck = TestHelpers::checkOf(gone, TestHelpers::firstGuest()->id)->id;
         QVERIFY(TestHelpers::insertCheckEntry(keepCheck, entry(QStringLiteral("Kozel"), 1)) > 0);
         QVERIFY(TestHelpers::insertCheckEntry(goneCheck, entry(QStringLiteral("Budvar"), 2)) > 0);
         QVERIFY(TestHelpers::insertCheckEntry(goneCheck, entry(QStringLiteral("Gambrinus"), 3)) > 0);
@@ -401,7 +401,7 @@ private slots:
         QCOMPARE(names(model), QStringList{QStringLiteral("Keep")});
 
         QVERIFY(!TestHelpers::session(gone).has_value());
-        QVERIFY(!TestHelpers::guestCheck(goneCheck).has_value());
+        QVERIFY(!TestHelpers::checkById(goneCheck).has_value());
         QVERIFY(TestHelpers::checkEntries(goneCheck).isEmpty());
         QCOMPARE(TestHelpers::checkEntryCount(goneCheck), 0);
         // The other session, the guest and the current session are untouched
@@ -549,9 +549,9 @@ private slots:
         const qint64 goneA = addClosedSession(db, QStringLiteral("GoneA"), QDate(2026, 5, 3), CheckType::Standard);
         const qint64 goneB = addClosedSession(db, QStringLiteral("GoneB"), QDate(2026, 5, 2), CheckType::Beer);
         const qint64 keepToo = addClosedSession(db, QStringLiteral("KeepToo"), QDate(2026, 5, 1), CheckType::Standard);
-        const qint64 goneACheck = TestHelpers::guestCheckOf(goneA, TestHelpers::firstGuest()->id)->id;
+        const qint64 goneACheck = TestHelpers::checkOf(goneA, TestHelpers::firstGuest()->id)->id;
         QVERIFY(TestHelpers::insertCheckEntry(goneACheck, entry(QStringLiteral("Budvar"), 2)) > 0);
-        const qint64 keepCheck = TestHelpers::guestCheckOf(keep, TestHelpers::firstGuest()->id)->id;
+        const qint64 keepCheck = TestHelpers::checkOf(keep, TestHelpers::firstGuest()->id)->id;
         QVERIFY(TestHelpers::insertCheckEntry(keepCheck, entry(QStringLiteral("Kozel"), 1)) > 0);
 
         SessionModel model;
@@ -567,7 +567,7 @@ private slots:
         // Cascade: the sessions, their checks and entries are gone, the others and the current session are not
         QVERIFY(!TestHelpers::session(goneA).has_value());
         QVERIFY(!TestHelpers::session(goneB).has_value());
-        QVERIFY(!TestHelpers::guestCheck(goneACheck).has_value());
+        QVERIFY(!TestHelpers::checkById(goneACheck).has_value());
         QVERIFY(TestHelpers::checkEntries(goneACheck).isEmpty());
         QVERIFY(TestHelpers::session(keep).has_value());
         QVERIFY(TestHelpers::session(keepToo).has_value());
@@ -590,7 +590,7 @@ private slots:
         TestHelpers::RepositoriesScope repos(db);
         const qint64 first = addClosedSession(db, QStringLiteral("A"), QDate(2026, 5, 2), CheckType::Standard);
         addClosedSession(db, QStringLiteral("B"), QDate(2026, 5, 1), CheckType::Beer);
-        const qint64 check = TestHelpers::guestCheckOf(first, TestHelpers::firstGuest()->id)->id;
+        const qint64 check = TestHelpers::checkOf(first, TestHelpers::firstGuest()->id)->id;
         QVERIFY(TestHelpers::insertCheckEntry(check, entry(QStringLiteral("Kozel"), 1)) > 0);
         const qint64 current = TestHelpers::currentSession()->id;
 
