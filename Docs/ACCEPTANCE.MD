@@ -1,4 +1,4 @@
-# Pivníček 2.0 – acceptance checklists (SPEC.MD section 3: milestone 19; sections 3.11–3.16: milestone 30; section 3.17: milestones 32 and 35; Phase 4: milestone 35n, at the end)
+# Pivníček 2.0 – acceptance checklists (SPEC.MD section 3: milestone 19; sections 3.11–3.16: milestone 30; section 3.17: milestones 32 and 35; Phase 4: milestone 35n; Phase 4.2, the refactoring: milestones 35o–35v2, at the end)
 
 Run on the Android emulator (Medium_Phone_API_37.0, x86_64, 1080×2400 at 420 dpi) with the Debug build of milestone 19,
 on 2026-11-16. Legend: **PASS** = tried in this run; **earlier** = verified in the milestone named, not repeated;
@@ -320,3 +320,55 @@ asleep (on the emulator the notification permission of the clean install was not
 
 **Left as it is (reviewed, not a defect):** the discard dialog repeats "Discard" in its title and its message (the wording of Q43); the texts "Add a beer", "Remove last beer" and the
 reminder text say *beer* also for a wine or a drink as the primary entry (a wording question for the author, not part of the Phase 4 documents).
+
+---
+
+# Phase 4.2 – acceptance checklist of `Docs/4.2_pivnicek_phase_4_refactoring.txt` (milestones 35o–35v2)
+
+The refactoring changes the structure of the code (folders, entities, repositories, services, the `EntryDisplay` component) and **one behaviour** (35t: open checks follow the menu, `SPEC.MD` 2.4, 3.1, 3.9). Everything else keeps the behaviour of
+the checklists above, which therefore still apply unchanged. Same legend (PASS / earlier / not tried); the milestone in brackets is the one whose acceptance required the check. The last full run (the regression pass, the upgrade test and the tests below) was made in milestone
+35v1 on the emulator (Medium_Phone_API_37.0, x86_64) with the Debug build; 35v2 changes only the documentation.
+
+## What is verified by the unit tests (desktop toolset, 28 tests)
+
+| Area | Test |
+|------|------|
+| Entities are plain value classes (no SQL, QML or `QVariant` includes), validation, the size-word sort | `tst_entities`, `tst_item` |
+| `IRepository<T>` and `Repositories` on a fake storage (add / get / update with a copy / remove, a failing write leaves the content unchanged, notifications, `instance` / `setInstance` / `ScopedInstance`, `transaction()` commit, rollback, no nesting) | `tst_repositories` |
+| The configuration repositories on a temporary database (item, category, options as the `setting` rows, guest, location) | `tst_configrepositories` |
+| The runtime repositories (session, check, entry with its addition times, a transaction over several repositories, a database written by the previous build read unchanged, schema version 9) | `tst_runtimerepositories`, `tst_database` |
+| The rules of the beer check, one test per rule (only beer / wine / drink, no duplicate item, the first entry is primary, removing the primary entry, the last entry cannot be removed) | `tst_beercheckrules` |
+| The total of a check (no price, price 0, several entries, empty check) | `tst_checkcalculation` |
+| The alcohol calculation, the average consumption time and the reminders keep their numbers on the services | `tst_alcohol`, `tst_beerrecord`, `tst_reminders` |
+| Open checks follow the menu: an edit of an item changes the entry, the total and the alcohol estimate; closing freezes the values and a later edit or delete does not change the closed session; deleting an item used by an open check keeps the entry; an existing database | `tst_runtimerepositories`, `tst_session`, `tst_checkmodel`, `tst_database` |
+| The models on the common roles (`entryId`, `category`, `name`, `volumeMl`, `alcohol`, `count`, `primary`) | `tst_checkmodel`, `tst_standardentrymodel`, `tst_checkeditor`, `tst_sessionmodel` |
+
+## Open checks follow the menu (35t), on the emulator
+
+| Check | Result |
+|-------|--------|
+| Editing the price of an item changes the entry of a running standard check and the total of a running beer check at once; editing the volume or the alcohol changes the alcohol concentration and the sober time | earlier (35t) |
+| After *New session* the closed session shows the values of the moment of closing; editing the item again does not change it (session dialog) | earlier (35t) |
+| Deleting an item that a running check uses: the confirmation says the entries stay; the entry stays on the check with its values | earlier (35t) |
+| The open check follows the menu after the package of 35n is replaced by the current build (small beer 300 → 250 ml), the closed session keeps 300 ml | PASS (35v1) |
+
+## `EntryDisplay` (35u1–35u3), on the emulator
+
+| Check | Result |
+|-------|--------|
+| Standard check: "+", "−", the long press with its confirmation, "−" at 0 removes, the big "+" row and the item picker; long lists scroll through the parent only, with no bounce and without a scrollbar of the list itself | earlier (35u2) |
+| Beer check: the list under the primary entry unfolds and folds by the rules of 3.14, "−" stops at 0, a swipe in it counts no beer | earlier (35u2) |
+| Check editing dialog: the primary entry highlighted, a touch makes an entry primary, a long press removes it (not the last one), the big "+" offers beer, drinks and wine without the items already in the draft | earlier (35u3) |
+| Session dialog: the summary lists the entries with their counters (not those with counter 0) and the total | earlier (35u3) |
+| Both themes, both languages, portrait and landscape look as before the refactoring | earlier (35u2, 35u3) |
+
+## Regression pass and upgrade test (35v1)
+
+| Check | Result |
+|-------|--------|
+| The 35n package (commit `51c092d`) with a beer check (3 × large, small, wine, tally records), a closed standard check, a closed beer check, dark theme and immediate metering; the current build installed over it (`adb install -r`): the database dump identical (schema 9), settings and the three reminder alarms survived | PASS |
+| The process killed right after adding a beer: nothing lost, the reminders rescheduled | PASS |
+| `qmllint`: only the 26 warnings of `Main.qml`, `MenuConfigurationScreen.qml` and `Style.qml` that existed before 4.2 (`pragma ComponentBehavior: Bound`, `StackView.currentItem`) | PASS (nothing new) |
+| Both ABIs (`x86_64`, `arm64-v8a` Debug) build without warnings | PASS |
+
+**Not tried (milestone 36, a real phone):** the same list as for Phase 4 above (the haptic click, the feel of the gesture, the animation of the glasses at the real frame rate, the reminders with the phone asleep, TalkBack).

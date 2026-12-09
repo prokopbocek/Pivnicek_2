@@ -9,9 +9,11 @@
 
 ## Access layer
 
-The tables are read and written through the entity classes of `src/Entities/` (`Item`, `Entry`, `Check`, `Guest`, `Session`, `Location`, `Options`). **`src/databasemapping.{h,cpp}`** is the only place that knows the column lists of these tables: the
-`SELECT` / `INSERT` / `UPDATE` statements of an entity, `readX(query)` and `bindX(query, entity)`. Mapping of the names: `menu_item` = `Item`, `check_entry` = `Entry` (the addition times of an entry are the rows of `entry_record`, not an entity),
-`guest_check` = `Check`, `setting` = the `Options` entity (one row per key). `Database` keeps the connection, the migrations, the transactions and the statements that write a single column.
+The tables are read and written through the entity classes of `src/Entities/` (`Item`, `Entry`, `Check`, `Guest`, `Session`, `Location`, `Options`) and the repositories of `src/Repositories/` (one per entity, `IRepository<T>`; they hold the entities in memory, load
+everything at the start and write to the database before they change their content). **`src/databasemapping.{h,cpp}`** is the only place that knows the column lists of these tables: the `SELECT` / `INSERT` / `UPDATE` statements of an entity, `readX(query)` and
+`bindX(query, entity)`. Mapping of the names: `menu_item` = `Item`, `check_entry` = `Entry` (the addition times of an entry are the rows of `entry_record`, not an entity), `guest_check` = `Check`, `setting` = the `Options` entity (one row per key); `Category` has no
+table (it is filled in code, the stored value of `menu_item.category` is its id). `Database` keeps only the connection, the migrations, the transactions and the generic execution of prepared statements; it has no entity-specific method. A change over several tables is
+one transaction (`Repositories::transaction()`).
 
 ## Persistence
 
@@ -51,13 +53,13 @@ CREATE TABLE guest_check (
     session_id INTEGER NOT NULL REFERENCES session(id) ON DELETE CASCADE,
     guest_id   INTEGER NOT NULL REFERENCES guest(id),
     type INTEGER NOT NULL DEFAULT 0,                                       -- 0 unknown, 1 standard, 2 beer
-    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,      -- beer check: the chosen beer (snapshot)
+    menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,      -- beer check: the chosen beer (unused since version 9, see below)
     category INTEGER, name TEXT, price REAL, volume_ml INTEGER, alcohol REAL, beer_count INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE check_entry (
     id           INTEGER PRIMARY KEY AUTOINCREMENT,
     menu_item_id INTEGER REFERENCES menu_item(id) ON DELETE SET NULL,
-    category     INTEGER NOT NULL,       -- snapshot of the item at the time of adding
-    name         TEXT    NOT NULL,
+    category     INTEGER NOT NULL,       -- the stored values of the item: written when the session is closed or the item is deleted (below);
+    name         TEXT    NOT NULL,       -- the entry of an open check shows the current item instead
     price        REAL,
     volume_ml    INTEGER,
     alcohol      REAL,
@@ -95,12 +97,18 @@ CREATE TABLE entry_record (
     added_at INTEGER NOT NULL);                  -- milliseconds since the epoch, UTC
 CREATE INDEX entry_record_entry ON entry_record(entry_id);
 ALTER TABLE guest_check ADD COLUMN primary_entry_id INTEGER;   -- the primary entry of a beer check (a check_entry of the check); NULL = none
--- every beer check that has a beer (type = 2 AND name IS NOT NULL): INSERT one check_entry (the snapshot columns of the check, count = beer_count, position 1),
+-- every beer check that has a beer (type = 2 AND name IS NOT NULL): INSERT one check_entry (the item columns of the check, count = beer_count, position 1),
 -- primary_entry_id = that entry, and every beer_record of the check becomes an entry_record of that entry (in the order of beer_record.id)
 -- the columns name, price, volume_ml, alcohol, menu_item_id, category, beer_count of guest_check and the table beer_record stay, unused: nothing is dropped
 ```
 
 Since version 9 `guest_check` is read as follows: `beer` and `beerCount` come from the primary entry (`check_entry` joined by `primary_entry_id`). The rules of the beer check
 (only the categories beer / wine / drink, one entry per `menu_item_id`, the first entry is primary, removing the primary entry makes the first entry of the check primary, the last entry
-cannot be removed) are enforced in C++ (`Database::insertCheckEntry`, `removeCheckEntry`, `setPrimaryEntry`), not in SQL. A check entry created before version 9 (and the migrated
+cannot be removed) are enforced in C++ (`BeerCheckRulesService`, which the entry repository's writes go through), not in SQL. A check entry created before version 9 (and the migrated
 beer of a Phase 2 check) has no `entry_record` rows.
+
+**The values of an entry (open and closed checks, 3.1, 3.9; no schema change).** `menu_item_id` refers to the item the entry was made from; the columns `category`, `name`, `price`, `volume_ml` and `alcohol` of `check_entry` hold the *stored values*: every write of an
+entry (its creation, a change of its counter) stores the values the entry shows at that moment. They are brought up to date where it matters, in the same transaction as the change that needs them: when a session is closed, for every entry of its check
+(`EntryRepository::freezeOfCheck`), and when an item is deleted, for the entries of the open checks that were made from it (`ItemRepository`; the foreign key then sets their `menu_item_id` to NULL; the entries of closed checks hold their values already). Editing
+an item writes nothing to the entries. The entry of an **open** check (the session is *new* or *active*) that has a `menu_item_id` shows the current row of `menu_item`, whatever its stored columns hold (the repository keeps the entry in step with its item when the
+item changes); the entry of a **closed** check, and an entry without `menu_item_id` (the item was deleted, or the entry comes from an older version), shows its stored values. No migration was needed: the columns exist since version 1.

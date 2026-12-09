@@ -34,13 +34,13 @@ The documentation is split so that everyday work reads only what it needs:
 | File | Content | Read |
 |------|---------|------|
 | `SPEC.MD` (this file) | The **current, valid** specification: overview, cross-cutting requirements, functional specification, architecture, out of scope. Only the final behaviour; no history. | always |
-| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the refactoring milestones 35q–35v, the optional release 36) and of future tasks. | when working on a milestone |
+| `MD files/MILESTONES.md` | The overview table of all milestones (`done` / `open`) and the description of the milestones that are still open (the optional release 36) and of future tasks. | when working on a milestone |
 | `MD files/DECISIONS_RESOLVED.md` | The key decisions and all **resolved (author-confirmed) questions** Q1–Q61 that still hold (the Q-numbers used in this file). | when a decision is in question |
 | `MD files/DECISIONS.md` | The open questions (none at the moment; the next free number is Q62). | when a requirement is unclear |
 | `MD files/LICENSING.md` | The licensing rules for the free Qt licence (the former section 2.5). | when touching modules, packages, licences, release |
 | `MD files/DATABASE.md` | Persistence and the database model: the SQL of every schema version, the keys of the settings (the former section 3.10). | when touching the data layer |
 | `MD files/MENU_PRESETS.md` | The pre-configured menu items and their English names (from section 3.1). | when touching the menu seeder |
-| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35p: the technical diary of the project. | rarely (history only) |
+| `MD files/MILESTONES_ARCHIVE.md` | The detailed description and *Implementation Notes* of the finished milestones 0–35v2: the technical diary of the project. | rarely (history only) |
 | `Docs/*.txt` | The author's original requirement documents (the sources merged into this specification). | rarely |
 | `Docs/ACCEPTANCE.MD`, `Docs/RELEASE.MD` | The acceptance checklists and the release procedure. | when verifying / releasing |
 
@@ -191,9 +191,11 @@ These terms are used in the specification, in the user interface and (where prac
 | **Item configuration dialog** | The dialog where an item is edited (a full-screen page, `ItemConfigurationDialog`). |
 | **Category** | A pre-configured configuration entity; at this time one of `{beer, drink, wine, food}`. |
 | **Item** | A configuration entity that belongs to one of the categories (name, price, volume, alcohol). |
-| **Menu** | A configuration entity: the list of items. |
+| **Menu** | The list of all items: the content of the item repository (`ItemRepository`); it has no class of its own. |
 | **Check** | A runtime entity representing a real check in a pub. There are two types: **standard check** (multiple entries, each with a counter) and **beer check** (a list of entries of the categories beer, wine and drink, one of them primary; advanced beer functionality, see 3.8). |
-| **Entry** | A runtime entity: an instance of an item on a check (with a counter and a history of additions, 3.14). |
+| **Entry** | A runtime entity: an instance of an item on a check (with a counter and a history of additions, 3.14). An entry refers to its item by id; whether it shows the current item or its stored values depends on whether the check is open or closed (below). |
+| **Open check / closed check** | The check of a session that is not closed (*new session* or *active*) is **open**: its entries show the **current** name, price, category, volume and alcohol of their items, so editing an item in the menu changes the open check at once (3.1). The check of a **closed** session is **closed**: its entries show only the values they stored when the session was closed, so a later change or deletion of an item never changes it (3.9). |
+| **Options** | The one entity with the settings and the few remembered values (theme, language, alcohol metering, notifications, the last location, the last beer item and the two seeding flags); stored in the `setting` table (3.5, `MD files/DATABASE.md`). |
 | **Primary item / primary entry / primary counter / primary category** | The one entry of a beer check that is shown on the check screen with its "+" and "−" buttons; the glass animation, the beer history and the average consumption time are calculated toward it. There is exactly one primary entry per beer check; its item is the primary item, its counter the primary counter and the category of its item the primary category (3.8). |
 | **Standard entries** | All the other entries of a beer check (they are not the primary entry). |
 | **Guest** | A configuration entity representing the owner of a check; it belongs to a session. At least one guest exists implicitly in the system. A guest can have one or more checks of one or both types. |
@@ -212,7 +214,7 @@ These terms are used in the specification, in the user interface and (where prac
 - **Active** – the session was started: it got the current date, a name (by default the current date in the
   format of 2.1, or `<Location> - <date>`, 3.12) and the proper check type (standard or beer).
 - **Closed** – the session was closed (by pressing *New session*, which also creates a fresh session in the
-  *new session* state). Closed sessions are kept and can be edited or deleted (3.9).
+  *new session* state). Closed sessions are kept and can be edited or deleted (3.9). Closing stores the current values of the item of every entry (the entry then shows only them) in the same transaction.
 
 ### 2.5 Licensing: the free (open-source) licence of Qt
 
@@ -250,6 +252,11 @@ volume and alcohol follow the chosen category: **Beer 500 ml and 5 %**, **Drinks
 pre-filled (3.18). When the user switches the category of a new item, the two values that still hold the defaults of the previous category
 become the defaults of the new one (a value the user has changed is kept). Selecting the *Food* category hides
 the volume and alcohol fields (and their values are not stored).
+
+**Open checks follow the menu.** An entry on the check of a session that is not closed shows the current values of its item: editing the name, the price, the volume or the alcohol of an item in the menu configuration screen changes the entry on the check screen, the beer
+check (the primary entry, the alcohol concentration and the sober time estimate, the total) and the check editing dialog at once; an edit of the volume or the alcohol changes the alcohol calculation of the open check retroactively (all its counted beers), an edit of the price its total.
+The category of an existing item cannot change (3.2), so the glass and the marks never change under an open check; the average beer consumption time is copied from the guest when the beer check starts and stays per check (3.14). When the session is closed every entry stores the current values of its item and shows only them from then on (3.9).
+**Deleting an item** that an open check uses is allowed: the entries made from it store its current values and lose the reference to the item, so the check keeps showing them; closed checks and entries whose item was deleted earlier keep their stored values.
 
 **Pre-configured menu.** On the first start the menu is filled with 14 ordinary items (6 beers and drinks, 2 wines, 6 foods; price empty). They can be edited
 and deleted, and they are created **only once**; the two wine items (*Red wine*, *White wine*) are also created once in a menu that an earlier version
@@ -388,8 +395,8 @@ entry of the check the new primary entry**; the last entry of a beer check canno
 1. **Choosing the primary item.** When a beer check is started, the user selects the primary item (a dialog with the **category toolbar Beer / Drinks / Wine**
    that shows the items of the selected category; `PrimaryItemModel`). **Default selection:** the primary item of the last beer check used by this guest (remembered in the setting `last_beer` when a beer check starts, because a session without a beer is deleted with its check, 3.11); if that is not
    available (never used, or the item was deleted), the **first item of the first non-empty** of the categories beer, drink, wine (menu order: by name); the dialog opens in its category.
-   If the menu has none of them, the menu configuration screen opens with a new beer item. The item is stored in the check as a
-   snapshot (like entries); it is the primary entry with counter 0.
+   If the menu has none of them, the menu configuration screen opens with a new beer item. It becomes the primary entry
+   of the check with counter 0 (an entry that refers to the item, 3.1).
 2. **Counter and tally.** The screen shows the primary item (name, volume, alcohol), a big **counter**, and a **tally area**
    with one **mark** for every counted unit of **every entry** of the check (the primary entry and the standard entries), **ordered by the time of their addition over the whole
    check** (the n-th mark of an entry belongs to its n-th addition record, 3.14; a mark without a record, from data of an older version, comes first, and marks of the same
@@ -435,7 +442,7 @@ the date, the location (if any) and a short summary (beer check: "12 × Pilsner 
 number of entries). Tapping a row opens the **session dialog**, where the user can **edit** the name, the date and
 the location, or **delete** the session (with a confirmation; the check and its entries are deleted with it). The fields are *Name*, *Date* and *Location*; the date is a
 read-only line edit with the date in the format of the language (2.1) and a touch on it opens the calendar. **Save and Delete are fixed at the bottom of the screen.** Below
-the fields, visually set apart (a card), is the **summary of the check**, read-only (Q13): the list of its entries with their counters (`× 3`; the entries with counter 0 are
+the fields, visually set apart (a card), is the **summary of the check**, read-only (Q13), made of the values the entries stored when the session was closed (2.4; editing or deleting an item later never changes it): the list of its entries (`EntryDisplay`) with their counters (`× 3`; the entries with counter 0 are
 not listed; both check types) and, when it is greater than 0, the **total** of the check (the sum of `price × count`; Q45). The list has a selection mode and a *Clear all* button (3.11).
 
 ### 3.10 Persistence
@@ -534,7 +541,7 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
   - in the **middle the alcohol concentration** in ‰ with its sign, e.g. `0,45 ‰` (3.15);
   - on the **right the sober time estimate** (3.15).
 - **Row 2 (the primary entry):** the **"−" button**, the name of the beer with its volume and alcohol as secondary text,
-  the **counter** and the "+" button, exactly like `EntryRow`; **without the category icon**. The "−" removes the last
+  the **counter** and the "+" button, exactly like the row of `EntryDisplay`; **without the category icon**. The "−" removes the last
   beer (and its beer record) after the same confirmation as the long press on the counter (Q12); at counter 0 it is
   disabled (the beer is chosen once; it is not removed like an entry). The tally area below is as in 3.8 and takes the rest of the screen.
 - **Touching the row of the primary entry** (outside its buttons; it never counts a beer and never starts the gesture of 3.8) **unfolds the list of the standard entries directly under it**
@@ -542,13 +549,13 @@ The guest dialog (main menu → *Guest*) is **pre-filled**. The fields, defaults
 - In landscape the area is on the left (3.8).
 
 **List of the standard entries** (`StandardEntryList`, `StandardEntryModel`). It lies **over the tally area, directly under the entry area**, has the width of the entry area and shows the **standard entries**
-(all entries except the primary one, in the order of the check) as rows like the standard check (`EntryRow`) with their **"+" and "−" buttons**. A "+" records an addition for that entry (3.14 beer history of
+(all entries except the primary one, in the order of the check) as rows like the standard check (`EntryDisplay`) with their **"+" and "−" buttons**. A "+" records an addition for that entry (3.14 beer history of
 the entry) and raises the total (3.17) and the alcohol concentration (a standard entry counts as fully consumed, 3.15); a "−" takes the last addition back and **stops at 0**: the list never removes an entry
 (a long press does nothing and "−" is disabled at 0) and never changes the primary entry (both are done in the check editing dialog, below). The list is as high as its rows up to the bottom of the screen
 above the folded beer history, and scrolls when the rows do not fit. **A touch anywhere outside the list folds it** (the beer history, the tally, the glass, the buttons of the primary
 entry, the empty screen; the touch is still processed, so a button works); the row of the primary entry outside its buttons is the exception, it unfolds and folds the list itself (Q44). It is **not part of the area of the counting gesture** (3.8 rule 4): a swipe in it never counts a beer. **The list and the unfolded beer
 history are not open together: the one opened last wins.** The list folds by itself when the check has no standard entry left or the session ends. The state (folded / unfolded) is not stored. The accessible
-names are those of `EntryRow`; the row of the primary entry is "Show other entries" / "Hide other entries" while the check has standard entries.
+names are those of the rows of `EntryDisplay`; the row of the primary entry is "Show other entries" / "Hide other entries" while the check has standard entries.
 
 **Check editing dialog** (`CheckEditDialog`, `CheckEditor`). **Touching the glass** opens a full-screen page (like the item configuration dialog; the touch counts no beer and never
 starts the gesture of 3.8). It works on a **draft**: nothing changes until the user presses **OK**, which applies the draft at once (no question) and closes the page; OK without any change just closes the page.
@@ -617,7 +624,7 @@ starting value of the check and the addition records of the primary entry, so it
 ### 3.15 Alcohol concentration and sober time estimate
 
 Both are shown in the first row of the entry area (3.14) and computed from the **formula of the author** (`Docs/3.0_Pivnicek_phase_3.txt`,
-"Formula to calculate Alcohol concentration and Sober time estimate"), implemented as the C++ class `AlcoholCalculator`:
+"Formula to calculate Alcohol concentration and Sober time estimate"), implemented as the C++ class `AlcoholCalculationService`:
 
 ```
 alcoholGrams  = volumeMl × (alcoholPercent / 100) × 0.8                   // density of ethanol, g/ml
@@ -633,7 +640,7 @@ hoursToSober  = concentration > 0 ? concentration / beta : 0
 **The average beer consumption time is taken into account** (the document: "if the average is 30 minutes and 5 minutes
 have elapsed since the beer was added, only 1/6 of the beer has been consumed"). The newest beer is not counted as drunk at
 the moment it is added; it is consumed evenly over the average beer consumption time *A* (3.14). Only the *newest* beer is counted by its
-consumed fraction (`AlcoholCalculator::consumedVolumeMl`). Every older beer counts in full: adding another beer means the guest has finished
+consumed fraction (`AlcoholCalculationService::consumedVolumeMl`). Every older beer counts in full: adding another beer means the guest has finished
 the previous one (or at least has taken it into account), so its consumption is not stretched over *A* any more.
 
 ```
@@ -645,7 +652,7 @@ consumedVolumeMl         = (n − 1) × volumeMl  +  volumeMl × consumedFractio
 is 0)*
 
 - **Inputs:** gender, age, weight and height of the guest (3.13); `volumeMl` = **`consumedVolumeMl`** (the formula above, each
-  beer of the volume of the primary entry); `alcoholPercent` = alcohol of the primary entry (both from its snapshot);
+  beer of the volume of the primary entry); `alcoholPercent` = alcohol of the primary entry (both of its item: the current one in an open check, 3.1);
   *A* is the current average of 3.14. The primary entry is only one of the entries of the check:
   - **standard entries** (2.4) are **fully consumed**: each adds `count × volumeMl` of its own item with its own alcohol percentage, at once
     (also under *Continuous* metering), and their addition records do **not** count toward the average consumption time;
@@ -718,7 +725,7 @@ application **notifies the guest that a beer has probably been forgotten** ("Did
 Source: `Docs/3.2_pivnicek_phase_3_followup.txt` (decisions Q28–Q32, `MD files/DECISIONS_RESOLVED.md`).
 
 1. **Alcohol metering.** `AppSettings::alcoholMetering` (`"continuous"` / `"immediate"`, the setting key `alcoholMetering`,
-   default `continuous`) is passed to `AlcoholCalculator::estimate()` and shown in the **settings screen** (3.5) as a section
+   default `continuous`) is passed to `AlcoholCalculationService::estimate()` and shown in the **settings screen** (3.5) as a section
    **"Alcohol metering" / "Měření alkoholu"** with two radio buttons **"Continuous" / "Průběžné"** (default) and
    **"Immediate" / "Okamžité"**. *Continuous* is the calculation of 3.15; in *Immediate* every beer counts in full at the moment it is
    added: `volume = n × beerVolumeMl` (Q30). The change takes effect at once (the displayed concentration and sober time are recalculated).
@@ -767,7 +774,7 @@ Source: `Docs/3.3_pivnicek_phase_3_UI_tweaks.txt`.
 3. **New item without a pre-filled name.** The item configuration dialog (3.1, 3.2) opens a new item with an **empty name** and no price.
    **Volume and alcohol are pre-filled by the category**: Beer **500 ml / 5 %**, Drinks **40 ml / 40 %**, Wine **100 ml / 12 %**, Food none (the fields are hidden). Nothing
    else is pre-filled. Switching the category of a new item changes the two values only when they still hold the defaults of the previous category
-   (`MenuItemModel::itemDefaults(category)`, `MenuItemData::forNewItem()`). The values of an edited item are never touched.
+   (`MenuItemModel::itemDefaults(category)`, `Item::forNewItem()`). The values of an edited item are never touched.
 
 ### 3.19 Sobriety threshold and the category toolbar
 
@@ -823,13 +830,13 @@ Pivnicek_2/
 │  ├─ localization.{h,cpp}   # language: from the system or from the setting; switches it at run time
 │  ├─ numberformat.{h,cpp}   # locale-aware numbers and "500 ml · 4,7 %" (QML singleton NumberFormat)
 │  ├─ haptics.{h,cpp}        # haptic feedback (QML singleton Haptics, Android only)
-│  ├─ database.{h,cpp}       # connection, schema, migrations (version 9), transactions, the statements on the entities
+│  ├─ database.{h,cpp}       # the connection, the schema and the migrations (version 9), the transactions and the generic execution of prepared statements; no entity-specific method
 │  ├─ databasemapping.{h,cpp}# the mapping entity <-> table: column lists, statements, readX / bindX (the only place with the column names)
-│  ├─ menuseeder.{h,cpp}     # the pre-configured menu, created once
-│  ├─ appsettings.{h,cpp}    # theme, language, alcohol metering and notifications settings, persisted
+│  ├─ menuseeder.{h,cpp}     # the pre-configured menu, created once (through the item repository)
+│  ├─ appsettings.{h,cpp}    # QML facade of the Options entity: theme, language, alcohol metering and notifications settings
 │  ├─ aboutinfo.{h,cpp}      # versions, Qt addresses and bundled legal texts of the About screen (QML singleton AboutInfo)
 │  ├─ guesteditor.{h,cpp}    # reads, validates and saves the guest for the guest dialog
-│  ├─ sessioncontroller.{h,cpp}  # the current session and its check for QML (state, beer data, total, reminders)
+│  ├─ sessioncontroller.{h,cpp}  # the facade of QML for the current session and its check (life cycle, beer data, total, reminders); calls the repositories and the services
 │  ├─ swiperecogniser.{h,cpp}# recogniser of the swipe down (pure logic, unit-tested)
 │  ├─ beermarks.{h,cpp}      # the three sets of marks, which of the 5 shapes a mark has (deterministic, per entry), size of a mark
 │  ├─ beerfill.{h,cpp}       # the state 0..19 of the glass from the elapsed time (pure logic)
@@ -841,15 +848,21 @@ Pivnicek_2/
 │  │  ├─ guest.{h,cpp}       # Guest
 │  │  ├─ session.{h,cpp}     # Session and its state machine
 │  │  ├─ check.{h,cpp}       # Check (type, primary entry id, average beer consumption time), CheckType
-│  │  ├─ entry.{h,cpp}       # Entry: item id, counter, position, addition times, stored item values
+│  │  ├─ entry.{h,cpp}       # Entry: item id, counter, position, addition times, the item values it shows
 │  │  └─ location.h          # Location
-│  ├─ Repositories/          # (empty until the refactoring milestone 35q)
+│  ├─ Repositories/          # the entities in memory and their storage (the only code that writes entities to the database)
+│  │  ├─ irepository.h       # IRepository<T>: map id -> shared_ptr<const T>; get / add / update(copy) / remove write to the storage first
+│  │  ├─ repositorynotifier.{h,cpp}  # RepositoryNotifier: the signals added / changed / removed / reset that the models connect to
+│  │  ├─ repositories.{h,cpp}  # Repositories: the holder of all repositories, the global instance (instance / setInstance / ScopedInstance), eager loading, transaction() (RAII, no nesting)
+│  │  ├─ databasewritescope.h  # DatabaseWriteScope: a transaction of one repository operation unless one is active
+│  │  ├─ itemrepository, categoryrepository, optionsrepository, guestrepository, locationrepository   # the configuration entities (the category repository is filled in code)
+│  │  └─ sessionrepository, checkrepository, entryrepository    # the runtime entities; the entry repository keeps the entries in step with their items (open checks, 3.1) and freezes them at closing
 │  ├─ Models/                # every QAbstractListModel and its bases, the draft of the check editing dialog
 │  │  ├─ itemcategoryqml.h      # ItemCategory for QML (Q_NAMESPACE, the values of Category)
 │  │  ├─ variantconversion.{h,cpp}  # QVariant <-> optional numbers, item values as a QVariantMap (kept out of the entities)
 │  │  ├─ menuitemmodel.{h,cpp}  # items of the menu
 │  │  ├─ menucategorymodel.{h,cpp}  # the items of one category: the filter of the category toolbar (3.19)
-│  │  ├─ checkmodel.{h,cpp}     # entries of the current check
+│  │  ├─ checkmodel.{h,cpp}     # entries of the current check (the common roles of an entry: entryId, category, name, volumeMl, alcohol, count, primary)
 │  │  ├─ checkeditor.{h,cpp}    # the draft of the check editing dialog (3.14): entries, primary entry, average; apply
 │  │  ├─ standardentrymodel.{h,cpp}  # the entries of the check except the primary one, with "+" / "-" that never remove (3.14)
 │  │  ├─ sessionmodel.{h,cpp}   # closed sessions
@@ -857,14 +870,16 @@ Pivnicek_2/
 │  │  ├─ selectablelistmodel.{h,cpp}  # base of the list models that have the selection mode (3.11)
 │  │  ├─ primaryitemmodel.{h,cpp}  # the items a beer check offers as its primary item (beer, drink, wine; filter of MenuItemModel), the default one
 │  │  └─ beerhistorymodel.{h,cpp}   # the addition records of the primary entry of the current check (3.14)
-│  └─ Services/              # the stateless logic (pure, unit-tested)
-│     ├─ beerrecord.{h,cpp}     # addition record, the calculation of the average beer consumption time
-│     ├─ alcoholcalculator.{h,cpp}  # the formula of 3.15
+│  └─ Services/              # the stateless logic: everything is passed in, no members and no global access (unit-tested)
+│     ├─ beerrecord.{h,cpp}     # BeerRecords: the calculation of the average beer consumption time (3.14)
+│     ├─ alcoholcalculationservice.{h,cpp}  # the formula of 3.15
+│     ├─ checkcalculationservice.{h,cpp}    # the total of a check (3.17 rule 9)
+│     ├─ beercheckrulesservice.{h,cpp}      # the rules of the beer check (3.8) and the writes of the entries of a check that keep them
 │     └─ reminderschedule.{h,cpp}   # due times of the missed-beer reminders
 ├─ qml/
 │  ├─ Main.qml               # window, application bar, main menu, navigation
 │  ├─ CheckScreen.qml        # new session view / standard check / beer check
-│  ├─ EntryRow.qml
+│  ├─ EntryDisplay.qml       # the one component that shows entries (row delegate inside): the standard check, the list under the primary entry, the check editing dialog, the session summary
 │  ├─ MenuConfigurationScreen.qml
 │  ├─ ItemConfigurationDialog.qml
 │  ├─ ItemPickerDialog.qml, ItemSummary.qml, ConfirmDialog.qml, DialogButton.qml, AddButton.qml
@@ -889,10 +904,34 @@ Pivnicek_2/
 ├─ resources/marks/          # mark1..5.svg (bars), wine1..5.svg (V), drink1..5.svg (little men): the hand-drawn tally marks
 ├─ resources/fonts/          # the handwriting font of the beer check total (SIL OFL; its licence is in LICENSES/)
 ├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
-└─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, numberformat, database,
-                             # menuitemmodel, checkmodel, translations, licensing, menuseeder, settings, aboutinfo, session,
-                             # guest, sessionmodel, swiperecogniser, beermarks, location, beerrecord, beerfill, alcohol, reminders, checkeditor, standardentrymodel, entities
+└─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, entities, numberformat, database,
+                             # menuitemmodel, checkmodel, standardentrymodel, menuseeder, settings, aboutinfo, session, guest,
+                             # sessionmodel, location, swiperecogniser, beermarks, beerrecord, beerfill, alcohol, checkcalculation,
+                             # beercheckrules, reminders, checkeditor, repositories, configrepositories, runtimerepositories,
+                             # translations, licensing
 ```
+
+**Data flow.** QML talks only to the models and the controllers (`SessionController`, `GuestEditor`, `AppSettings`). They read the entities through `Repositories::instance()` (loaded from the database at the start) and change one by taking a copy, changing
+it and calling `update`; the repository writes to the database through `DatabaseMapping` first and changes its content (and notifies the models through its `RepositoryNotifier`) only when the write succeeded. An operation that writes several repositories uses
+`Repositories::transaction()`. The business rules and calculations are in `Services/` (the rules of the beer check, the alcohol concentration, the total, the average consumption time, the reminders); no model, repository or QML contains a formula or a rule of the beer check.
+
+**`EntryDisplay`** (`qml/EntryDisplay.qml`) is the one component that shows entries (Q60): the standard check, the folding list under the primary entry of the beer check, the list of the check editing dialog and the summary of the session dialog. The model is any model with the
+common roles of an entry (`entryId`, `category`, `name`, `volumeMl`, `alcohol`, `count`, `primary`: `CheckModel`, `StandardEntryModel`, `CheckEditor`, the summary of `SessionModel`). It is a column of rows with the height of its content, **without a scrollbar and without scrolling**: the
+parent `Flickable` scrolls it (no bounce, moves only when the entries do not fit, scrolls to a newly added entry; 3.3, Q61). It reports touches as signals (`entryClicked`, `entryLongPressed`, `incrementRequested`, `decrementRequested`, `addRequested`). Its behaviour is set by independent
+`bool` options, not by a mode (Q59); the screens combine them:
+
+| Option | Standard check | List under the primary entry | Check editing dialog | Closed check (session summary) |
+|--------|----------------|------------------------------|----------------------|--------------------------------|
+| `readOnly` (no "+" / "−") | no | no | yes | yes |
+| `removable` ("−" at 0 and the long press remove the entry) | yes | no | yes | – |
+| `noFood` / `uniqueItems` (what the item picker offers) | no / no | – | yes / yes | – |
+| `highlightPrimary` / `selectablePrimary` | no / no | no / no | yes / yes | no / no |
+| `showCategoryIcon` | yes | yes | yes | yes |
+| `showAddButton` (the empty row with the big "+") | yes | no | yes | no |
+| `hideEmptyEntries` (counter 0 not listed) | no | no | no | yes |
+| `showTotal` | no (3.17) | no | no | yes (3.9) |
+
+The rules behind `noFood` and `uniqueItems` are enforced by `BeerCheckRulesService`, not by the component. The primary entry row with the glass (`BeerEntryArea`) and the tally are not entry lists and stay as they are.
 
 ## 5. Out of scope (for now)
 
