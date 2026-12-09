@@ -90,45 +90,49 @@ Page {
             Layout.rightMargin: 16
         }
 
-        ListView {
+        // The display has no scrollbar; this Flickable scrolls it (SPEC.MD 3.3)
+        Flickable {
             id: entries
 
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             interactive: contentHeight > height
-            model: root.checkEditor
+            contentHeight: display.height
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.topMargin: 8
 
             ScrollBar.vertical: ScrollBar {}
 
-            delegate: EntryRow {
-                id: row
+            function scrollToEnd(): void {
+                entries.contentY = Math.max(0, entries.contentHeight - entries.height)
+            }
 
-                required property bool primary
+            EntryDisplay {
+                id: display
 
-                width: ListView.view.width
-                showButtons: false
-                primaryEntry: row.primary
-                onClicked: root.checkEditor.setPrimary(row.index)
-                onRemoveRequested: {
+                width: entries.width
+                model: root.checkEditor
+                readOnly: true
+                removable: true
+                noFood: true
+                uniqueItems: true
+                highlightPrimary: true
+                selectablePrimary: true
+                showAddButton: true
+                presentItemIds: root.checkEditor.itemIds
+
+                onEntryClicked: (entryId, row) => root.checkEditor.setPrimary(row)
+                onEntryLongPressed: (entryId, row) => {
                     if (root.checkEditor.count > 1) {
-                        removeDialog.row = row.index
-                        removeDialog.itemName = row.name
+                        removeDialog.row = row
+                        removeDialog.itemName = root.checkEditor.data(root.checkEditor.index(row, 0), CheckEditor.NameRole)
                         removeDialog.open()
                     }
                 }
-            }
-
-            footer: Item {
-                width: ListView.view.width
-                height: 88
-
-                AddButton {
-                    anchors.centerIn: parent
-                    onClicked: itemPicker.open()
-                }
+                onAddRequested: itemPicker.open()
+                // Show the row that was just added (with the "+" under it)
+                onEntryAdded: Qt.callLater(entries.scrollToEnd)
             }
         }
 
@@ -161,13 +165,13 @@ Page {
         }
     }
 
-    // Beer, drinks and wine only; the items that are on the check already are not offered
+    // Beer, drinks and wine only; the items that are on the check already are not offered (the options of the display)
     ItemPickerDialog {
         id: itemPicker
 
         menuItemModel: root.menuItemModel
-        categories: [ItemCategory.Beer, ItemCategory.Drink, ItemCategory.Wine]
-        excludedItemIds: root.checkEditor.itemIds
+        categories: display.pickerCategories
+        excludedItemIds: display.excludedItemIds
         onPicked: itemId => root.checkEditor.addItem(itemId)
     }
 

@@ -76,6 +76,107 @@ Column {
 
     Accessible.role: Accessible.List
 
+    // One entry: [-] icon name (volume, alcohol) counter [+]; "-" at counter 0 removes the entry (when removable). Without the
+    // buttons it is the row of the check editing dialog and of the summary of a session; the primary entry can be highlighted.
+    component EntryRow: ItemDelegate {
+        id: entry
+
+        // The common roles of an entry
+        required property int index
+        required property int category
+        required property string name
+        required property var volumeMl
+        required property var alcohol
+        required property int count
+
+        // False hides "-" and "+" (the counters are counted on the check screen)
+        property bool showButtons: true
+        // The primary entry of a beer check is highlighted
+        property bool primaryEntry: false
+        // False when the owner does not remove entries: a long press does nothing and "-" is disabled at counter 0 (the list of
+        // the standard entries under the primary entry of a beer check, SPEC.MD 3.14)
+        property bool removable: true
+        // False where the category is known from the context (the beer check)
+        property bool showIcon: true
+
+        signal incrementRequested()
+        signal decrementRequested()
+        // Long press on the row
+        signal removeRequested()
+
+        leftPadding: 8
+        rightPadding: 8
+        highlighted: entry.primaryEntry
+        Accessible.description: entry.primaryEntry ? qsTr("Primary entry") : ""
+
+        onPressAndHold: {
+            if (!entry.removable)
+                return
+            Haptics.longPress()
+            removeRequested()
+        }
+
+        contentItem: RowLayout {
+            spacing: 8
+
+            RoundButton {
+                visible: entry.showButtons
+                enabled: entry.removable || entry.count > 0
+                display: AbstractButton.IconOnly
+                Layout.preferredWidth: Style.touchTarget
+                Layout.preferredHeight: Style.touchTarget
+                icon.source: Icons.minus
+                Accessible.name: qsTr("Decrease")
+                onClicked: entry.decrementRequested()
+            }
+
+            ItemSummary {
+                category: entry.category
+                name: entry.name
+                volumeMl: entry.volumeMl
+                alcohol: entry.alcohol
+                showIcon: entry.showIcon
+                Layout.fillWidth: true
+            }
+
+            Label {
+                text: entry.count
+                font.pixelSize: 24
+                font.bold: true
+                horizontalAlignment: Text.AlignHCenter
+                Layout.minimumWidth: 40
+            }
+
+            RoundButton {
+                visible: entry.showButtons
+                display: AbstractButton.IconOnly
+                Layout.preferredWidth: Style.touchTarget
+                Layout.preferredHeight: Style.touchTarget
+                icon.source: Icons.plus
+                Accessible.name: qsTr("Increase")
+                onClicked: entry.incrementRequested()
+            }
+        }
+
+        // The mark of the primary entry
+        Rectangle {
+            visible: entry.primaryEntry
+            anchors.left: parent.left
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 4
+            color: Material.accent
+        }
+
+        // Separator
+        Rectangle {
+            anchors.bottom: parent.bottom
+            width: parent.width
+            height: 1
+            color: Qt.alpha(entry.Material.foreground, 0.12)
+        }
+    }
+
     Repeater {
         id: repeater
 

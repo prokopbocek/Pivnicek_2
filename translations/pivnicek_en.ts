@@ -296,27 +296,27 @@
         <translation>Enter the average consumption time in minutes (1 to 1000).</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="141"/>
+        <location filename="../qml/CheckEditDialog.qml" line="145"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="153"/>
+        <location filename="../qml/CheckEditDialog.qml" line="157"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="181"/>
+        <location filename="../qml/CheckEditDialog.qml" line="185"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="182"/>
+        <location filename="../qml/CheckEditDialog.qml" line="186"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="190"/>
+        <location filename="../qml/CheckEditDialog.qml" line="194"/>
         <source>Discard changes</source>
         <translation>Discard changes</translation>
     </message>
@@ -324,22 +324,22 @@
 <context>
     <name>CheckEditor</name>
     <message>
-        <location filename="../src/checkeditor.cpp" line="201"/>
+        <location filename="../src/Models/checkeditor.cpp" line="199"/>
         <source>New average consumption time: %1 min</source>
         <translation>New average consumption time: %1 min</translation>
     </message>
     <message>
-        <location filename="../src/checkeditor.cpp" line="204"/>
+        <location filename="../src/Models/checkeditor.cpp" line="202"/>
         <source>Add: %1</source>
         <translation>Add: %1</translation>
     </message>
     <message>
-        <location filename="../src/checkeditor.cpp" line="210"/>
+        <location filename="../src/Models/checkeditor.cpp" line="208"/>
         <source>Remove: %1</source>
         <translation>Remove: %1</translation>
     </message>
     <message>
-        <location filename="../src/checkeditor.cpp" line="213"/>
+        <location filename="../src/Models/checkeditor.cpp" line="211"/>
         <source>New primary entry: %1</source>
         <translation>New primary entry: %1</translation>
     </message>
@@ -383,12 +383,27 @@
 <context>
     <name>EntryDisplay</name>
     <message>
-        <location filename="../qml/EntryDisplay.qml" line="135"/>
+        <location filename="../qml/EntryDisplay.qml" line="110"/>
+        <source>Primary entry</source>
+        <translation>Primary entry</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryDisplay.qml" line="129"/>
+        <source>Decrease</source>
+        <translation>Decrease</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryDisplay.qml" line="156"/>
+        <source>Increase</source>
+        <translation>Increase</translation>
+    </message>
+    <message>
+        <location filename="../qml/EntryDisplay.qml" line="236"/>
         <source>Total: %1</source>
         <translation>Total: %1</translation>
     </message>
     <message>
-        <location filename="../qml/EntryDisplay.qml" line="138"/>
+        <location filename="../qml/EntryDisplay.qml" line="239"/>
         <source>Total</source>
         <translation>Total</translation>
     </message>
@@ -409,24 +424,6 @@
         <location filename="../qml/EntryGlass.qml" line="56"/>
         <source>Beer glass, %1 % full</source>
         <translation>Beer glass, %1 % full</translation>
-    </message>
-</context>
-<context>
-    <name>EntryRow</name>
-    <message>
-        <location filename="../qml/EntryRow.qml" line="38"/>
-        <source>Primary entry</source>
-        <translation>Primary entry</translation>
-    </message>
-    <message>
-        <location filename="../qml/EntryRow.qml" line="57"/>
-        <source>Decrease</source>
-        <translation>Decrease</translation>
-    </message>
-    <message>
-        <location filename="../qml/EntryRow.qml" line="83"/>
-        <source>Increase</source>
-        <translation>Increase</translation>
     </message>
 </context>
 <context>
@@ -937,22 +934,12 @@ The sessions that used them are not changed.</numerusform>
         <translation>Location</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="194"/>
-        <source>Total: %1</source>
-        <translation>Total: %1</translation>
-    </message>
-    <message>
-        <location filename="../qml/SessionDialog.qml" line="197"/>
-        <source>Total</source>
-        <translation>Total</translation>
-    </message>
-    <message>
-        <location filename="../qml/SessionDialog.qml" line="232"/>
+        <location filename="../qml/SessionDialog.qml" line="174"/>
         <source>Save</source>
         <translation>Save</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="222"/>
+        <location filename="../qml/SessionDialog.qml" line="164"/>
         <source>Delete</source>
         <translation>Delete</translation>
     </message>
@@ -962,17 +949,17 @@ The sessions that used them are not changed.</numerusform>
         <translation>Date</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="182"/>
+        <location filename="../qml/SessionDialog.qml" line="152"/>
         <source>The check is empty.</source>
         <translation>The check is empty.</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="252"/>
+        <location filename="../qml/SessionDialog.qml" line="194"/>
         <source>Delete session</source>
         <translation>Delete session</translation>
     </message>
     <message>
-        <location filename="../qml/SessionDialog.qml" line="253"/>
+        <location filename="../qml/SessionDialog.qml" line="195"/>
         <source>Delete &quot;%1&quot; with its check?</source>
         <translation>Delete &quot;%1&quot; with its check?</translation>
     </message>
@@ -1140,7 +1127,7 @@ The sessions that used them are not changed.</numerusform>
 <context>
     <name>StandardEntryList</name>
     <message>
-        <location filename="../qml/StandardEntryList.qml" line="56"/>
+        <location filename="../qml/StandardEntryList.qml" line="64"/>
         <source>Other entries</source>
         <translation>Other entries</translation>
     </message>

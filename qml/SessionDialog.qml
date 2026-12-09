@@ -143,71 +143,13 @@ Page {
                     Layout.fillWidth: true
                     Layout.topMargin: 24
 
-                    contentItem: ColumnLayout {
-                        spacing: 4
-
-                        Repeater {
-                            model: root.entries
-
-                            delegate: RowLayout {
-                                id: entryRow
-
-                                required property string name
-                                required property int category
-                                required property var volumeMl
-                                required property var alcohol
-                                required property int count
-
-                                spacing: 8
-                                Layout.fillWidth: true
-
-                                ItemSummary {
-                                    category: entryRow.category
-                                    name: entryRow.name
-                                    volumeMl: entryRow.volumeMl
-                                    alcohol: entryRow.alcohol
-                                    Layout.fillWidth: true
-                                }
-
-                                Label {
-                                    text: "× " + entryRow.count
-                                    font.pixelSize: 20
-                                    font.bold: true
-                                }
-                            }
-                        }
-
-                        Label {
-                            visible: root.entries.length === 0
-                            text: qsTr("The check is empty.")
-                            opacity: 0.7
-                            Layout.fillWidth: true
-                        }
-
-                        // The total of the check, when there is one
-                        RowLayout {
-                            visible: root.total > 0
-                            spacing: 8
-                            Layout.fillWidth: true
-                            Layout.topMargin: 8
-                            Accessible.role: Accessible.StaticText
-                            Accessible.name: qsTr("Total: %1").arg(totalValue.text)
-
-                            Label {
-                                text: qsTr("Total")
-                                font.pixelSize: 16
-                                Layout.fillWidth: true
-                                Accessible.ignored: true
-                            }
-                            Label {
-                                id: totalValue
-
-                                text: NumberFormat.revision >= 0 ? NumberFormat.number(root.total, 2) : ""
-                                font.pixelSize: 20
-                                font.bold: true
-                                Accessible.ignored: true
-                            }
-                        }
+                    contentItem: EntryDisplay {
+                        model: root.entries
+                        readOnly: true
+                        hideEmptyEntries: true
+                        showTotal: true
+                        total: root.total
+                        emptyText: qsTr("The check is empty.")
                     }
                 }
             }

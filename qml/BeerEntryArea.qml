@@ -10,7 +10,7 @@ import QtQuick.Layouts
 
 // The entry area at the top of the beer check screen (SPEC.MD 3.14). Row 1 has the animated glass on the left, then the
 // alcohol concentration and the sober time estimate (3.15, 3.17 point 6). Row 2, the last one, is the primary entry: it looks and
-// measures like an EntryRow of the standard check without the category icon: [-] name (volume, alcohol) counter [+]; the list
+// measures like an entry row of EntryDisplay without the category icon: [-] name (volume, alcohol) counter [+]; the list
 // of the standard entries unfolds right under it.
 ColumnLayout {
     id: root
@@ -219,7 +219,7 @@ ColumnLayout {
         }
     }
 
-    // Same metrics as EntryRow; a touch on the row (outside its buttons) unfolds the standard entries; the list folds again when
+    // Same metrics as the entry row of EntryDisplay; a touch on the row (outside its buttons) unfolds the standard entries; the list folds again when
     // anything outside it is touched (the owner folds it, SPEC.MD 3.14)
     ItemDelegate {
         id: entry
