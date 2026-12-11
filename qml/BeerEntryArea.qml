@@ -142,10 +142,14 @@ ColumnLayout {
                 if (soberTime.showRemaining)
                     return NumberFormat.countdown(soberTime.soberAt - soberTime.now)
                 const sober = new Date(soberTime.soberAt)
-                // No date part when it is today
-                return sober.toDateString() === new Date(soberTime.now).toDateString()
-                    ? Qt.formatTime(sober, "HH:mm")
-                    : NumberFormat.dateTime(sober)
+                // No date part when it is today, the word instead of the date when it is tomorrow
+                const today = new Date(soberTime.now)
+                if (sober.toDateString() === today.toDateString())
+                    return Qt.formatTime(sober, "HH:mm")
+                const tomorrow = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1)
+                if (sober.toDateString() === tomorrow.toDateString())
+                    return qsTr("Tomorrow") + " " + Qt.formatTime(sober, "HH:mm")
+                return NumberFormat.dateTime(sober)
             }
 
             padding: 0

@@ -141,22 +141,22 @@
 <context>
     <name>BeerEntryArea</name>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="249"/>
+        <location filename="../qml/BeerEntryArea.qml" line="253"/>
         <source>Remove last beer</source>
         <translation>Remove last beer</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="228"/>
+        <location filename="../qml/BeerEntryArea.qml" line="232"/>
         <source>Hide other entries</source>
         <translation>Hide other entries</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="228"/>
+        <location filename="../qml/BeerEntryArea.qml" line="232"/>
         <source>Show other entries</source>
         <translation>Show other entries</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="290"/>
+        <location filename="../qml/BeerEntryArea.qml" line="294"/>
         <source>Add a beer</source>
         <translation>Add a beer</translation>
     </message>
@@ -176,24 +176,29 @@
         <translation>Sober</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="159"/>
+        <location filename="../qml/BeerEntryArea.qml" line="163"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Sober time estimate, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="159"/>
-        <location filename="../qml/BeerEntryArea.qml" line="175"/>
+        <location filename="../qml/BeerEntryArea.qml" line="163"/>
+        <location filename="../qml/BeerEntryArea.qml" line="179"/>
         <source>Sober in</source>
         <translation>Sober in</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="160"/>
+        <location filename="../qml/BeerEntryArea.qml" line="151"/>
+        <source>Tomorrow</source>
+        <translation>Tomorrow</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="164"/>
         <source>Sober time estimate: %1</source>
         <translation>Sober time estimate: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="159"/>
-        <location filename="../qml/BeerEntryArea.qml" line="175"/>
+        <location filename="../qml/BeerEntryArea.qml" line="163"/>
+        <location filename="../qml/BeerEntryArea.qml" line="179"/>
         <source>Sober at</source>
         <translation>Sober at</translation>
     </message>

@@ -142,22 +142,22 @@
 <context>
     <name>BeerEntryArea</name>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="249"/>
+        <location filename="../qml/BeerEntryArea.qml" line="253"/>
         <source>Remove last beer</source>
         <translation>Odebrat poslední pivo</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="228"/>
+        <location filename="../qml/BeerEntryArea.qml" line="232"/>
         <source>Hide other entries</source>
         <translation>Skrýt další položky</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="228"/>
+        <location filename="../qml/BeerEntryArea.qml" line="232"/>
         <source>Show other entries</source>
         <translation>Zobrazit další položky</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="290"/>
+        <location filename="../qml/BeerEntryArea.qml" line="294"/>
         <source>Add a beer</source>
         <translation>Přidat pivo</translation>
     </message>
@@ -177,24 +177,29 @@
         <translation>Střízlivý</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="159"/>
+        <location filename="../qml/BeerEntryArea.qml" line="163"/>
         <source>Sober time estimate, %1: %2</source>
         <translation>Odhad času vystřízlivění, %1: %2</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="159"/>
-        <location filename="../qml/BeerEntryArea.qml" line="175"/>
+        <location filename="../qml/BeerEntryArea.qml" line="163"/>
+        <location filename="../qml/BeerEntryArea.qml" line="179"/>
         <source>Sober in</source>
         <translation>Střízlivý za</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="160"/>
+        <location filename="../qml/BeerEntryArea.qml" line="151"/>
+        <source>Tomorrow</source>
+        <translation>Zítra</translation>
+    </message>
+    <message>
+        <location filename="../qml/BeerEntryArea.qml" line="164"/>
         <source>Sober time estimate: %1</source>
         <translation>Odhad času vystřízlivění: %1</translation>
     </message>
     <message>
-        <location filename="../qml/BeerEntryArea.qml" line="159"/>
-        <location filename="../qml/BeerEntryArea.qml" line="175"/>
+        <location filename="../qml/BeerEntryArea.qml" line="163"/>
+        <location filename="../qml/BeerEntryArea.qml" line="179"/>
         <source>Sober at</source>
         <translation>Střízlivý v</translation>
     </message>
