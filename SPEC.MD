@@ -801,7 +801,7 @@ Source: `Docs/4.0_pivnicek_phase_4_drinks.txt` (Q42, `MD files/DECISIONS_RESOLVE
 (an entry or the last beer taken back, an item, a session, selected sessions or locations, *Clear all* of both lists, *New session*, the changes of the check editing dialog thrown away) is one shared component,
 `ConfirmDialog`:
 
-- the buttons are always **OK / Cancel** (Czech **OK / Storno**); the title and the message say what happens ("Delete all sessions", "Close session",
+- the buttons are always **OK / Cancel** (Czech **OK / Zrušit**); the title and the message say what happens ("Delete all sessions", "Close session",
   "Delete 3 locations?"), so there are no action-specific button texts;
 - the text (title, message and buttons) is **two steps larger** than the default font: a step is `Style.fontStep` (2 px) and the number of steps is
   `Style.confirmFontSteps` (2), applied to the base font size `Style.baseFontSize` (the application font, 14 px by default). The size is defined once, in `Style`

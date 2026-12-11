@@ -285,7 +285,7 @@ ABIs build (x86_64 and arm64-v8a Debug), `qmllint` reports the 29 known warnings
 | Check editing dialog opens by a touch on the glass; the average consumption time, the list of entries (the primary one highlighted), the big "+" with the item picker that hides the items already in the draft | PASS (en/cs, L/D, P) |
 | Adding an item and touching its row makes it the primary entry: the glass becomes a wine glass (smiling sun), the history shows the record of the new entry, the old primary entry stays on the check as a standard entry, the total is unchanged without prices | PASS (cs, D, P) |
 | The list of the standard entries under the primary entry: rows with "+" / "−", the touch on the counter folds it, the tally shows the bars of the standard entry and the V of the wine in the order of the addition (the V last) | PASS (en/cs, L/D, P) |
-| Confirmations: OK / Cancel (Czech OK / Storno), larger text (the discard dialog, the removal of the last beer) | PASS (en/cs, L/D, P) |
+| Confirmations: OK / Cancel (Czech OK / Zrušit), larger text (the discard dialog, the removal of the last beer) | PASS (en/cs, L/D, P) |
 | The sun is not drawn at counter 0 and the average is a property of the check; the session name is edited by a touch on the title | earlier (35d, 35f); unit tests |
 | The drink glass, the little men of the drinks, the long press removal in the editing dialog | earlier (35i, 35j, 35k) |
 
@@ -294,7 +294,7 @@ ABIs build (x86_64 and arm64-v8a Debug), `qmllint` reports the 29 known warnings
 | Check | Result |
 |-------|--------|
 | Check editing dialog without explanatory texts; the label is **"Average consumption time"** (Czech "Průměrná doba vypití"); the change list says "New average consumption time: 40 min" | PASS (en/cs, L/D, P; fixed in this milestone: the label had the suffix "(minutes)") |
-| *OK* applies at once; *Back* (arrow, Android button) with a change asks "Discard these changes?" with the list; *Storno* stays, *OK* leaves; killing the process with the dialog open and a draft pending loses nothing and applies nothing | PASS (cs, D, P) |
+| *OK* applies at once; *Back* (arrow, Android button) with a change asks "Discard these changes?" with the list; *Zrušit* stays, *OK* leaves; killing the process with the dialog open and a draft pending loses nothing and applies nothing | PASS (cs, D, P) |
 | The glass row above the primary entry row, no chevron; touching the row unfolds the list, touching anything outside it folds it | PASS (en/cs, L/D, P) |
 | Session dialog: no heading *Check*, the date is a line edit in the date format of the language, Save / Delete at the bottom, the summary in a separate card without the entries with counter 0 | PASS (en, L, P) |
 | Item configuration dialog shows the category of an existing item read-only | not tried on the emulator (code and Q46) |

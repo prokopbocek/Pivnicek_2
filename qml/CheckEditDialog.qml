@@ -11,8 +11,8 @@ import QtQuick.Layouts
 // The check editing dialog of the beer check (SPEC.MD 3.14), opened by a touch on the glass. It works on a draft
 // (CheckEditor): the average consumption time and the list of the entries, in which a touch chooses the primary entry,
 // the "+" below opens the item picker and a long press removes an entry. Nothing changes before OK; OK applies the draft at
-// once. Cancel and Back (the arrow, the Android button) throw the draft away, after a confirmation that lists the changes
-// when there are any.
+// once. Back (the arrow, the Android button) applies the draft after a confirmation that lists the changes; Cancel throws
+// the draft away after a similar confirmation (both only when there are changes).
 Page {
     id: root
 
@@ -50,15 +50,28 @@ Page {
             root.finished()
     }
 
-    // Back and Cancel: with changes in the draft the user is asked whether to throw them away. Returns true when the
-    // question was opened (the owner then does not leave the page itself).
+    function changeList(): string {
+        return root.checkEditor.changeSummary().map(line => "• " + line).join("\n")
+    }
+
+    // Back: with changes in the draft the user is asked whether to apply them. Returns true when the question was
+    // opened (the owner then does not leave the page itself).
     function handleBack(): bool {
         if (!root.checkEditor.hasChanges)
             return false
-        discardDialog.message = qsTr("Discard these changes?") + "\n\n"
-            + root.checkEditor.changeSummary().map(line => "• " + line).join("\n")
-        discardDialog.open()
+        applyDialog.message = qsTr("Apply these changes?") + "\n\n" + root.changeList()
+        applyDialog.open()
         return true
+    }
+
+    // Cancel: with changes in the draft the user is asked whether to discard them; without changes it just leaves.
+    function cancel() {
+        if (!root.checkEditor.hasChanges) {
+            root.finished()
+            return
+        }
+        discardDialog.message = qsTr("Discard these changes?") + "\n\n" + root.changeList()
+        discardDialog.open()
     }
 
     ColumnLayout {
@@ -148,10 +161,7 @@ Page {
                 Material.foreground: Style.textButton
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                onClicked: {
-                    if (!root.handleBack())
-                        root.finished()
-                }
+                onClicked: root.cancel()
             }
             Button {
                 text: qsTr("OK")
@@ -187,7 +197,15 @@ Page {
         onConfirmed: root.checkEditor.remove(removeDialog.row)
     }
 
-    // Leaving with changes in the draft throws them away
+    // Back with changes in the draft applies them (when the average is valid, otherwise the dialog stays)
+    ConfirmDialog {
+        id: applyDialog
+
+        title: qsTr("Apply changes")
+        onConfirmed: root.confirm()
+    }
+
+    // Cancel with changes in the draft throws them away
     ConfirmDialog {
         id: discardDialog
 

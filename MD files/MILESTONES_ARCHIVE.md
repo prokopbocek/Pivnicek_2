@@ -1225,7 +1225,7 @@ confirmation**). It comes before the release (milestone 36), which stays the las
 ## Milestone 35c – Confirmation dialogs: OK / Cancel, larger font (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
 
 - Every confirmation dialog (`ConfirmDialog`: remove entry, remove last beer, delete item, delete session(s) / locations, *Clear all*, *New session*)
-  has the buttons **OK / Cancel** (Czech **OK / Storno**) – the action-specific texts ("Remove", "Delete", "Close session") are dropped from the buttons;
+  has the buttons **OK / Cancel** (Czech **OK / Zrušit**) – the action-specific texts ("Remove", "Delete", "Close session") are dropped from the buttons;
   the **title and the message carry the action** (Q42).
 - The text of the dialog (title, message, buttons) is **2 steps larger** than now, defined once in `Style` / `ConfirmDialog`, not per dialog (Q42).
   The dialog still fits a small phone and a large system font (the buttons do not clip, the message wraps).
@@ -1234,13 +1234,13 @@ confirmation**). It comes before the release (milestone 36), which stays the las
   as a proposal** for the author. The Czech wording uses the form "… ?" with the action in the title.
 - Files: `qml/ConfirmDialog.qml` and its 11 users, `qml/Style.qml`, `translations/*.ts`; `tst_translations` stays green; `ACCEPTANCE.MD` texts of the dialogs.
 
-**Acceptance:** every confirmation dialog of the application shows OK / Cancel (Czech OK / Storno) in the larger font, and the wording was reviewed.
+**Acceptance:** every confirmation dialog of the application shows OK / Cancel (Czech OK / Zrušit) in the larger font, and the wording was reviewed.
 
 *Implementation Notes:*
-- **Files:** `qml/ConfirmDialog.qml` (no `confirmText`; own header; OK / Cancel; sizes from `Style`), `qml/Style.qml` (`baseFontSize`, `fontStep`, `confirmFontSteps`, `confirmFontSize()`), the 6 files that use it (`Main.qml`, `BeerCheckView.qml`, `ItemConfigurationDialog.qml`, `SessionDialog.qml`, `SessionsScreen.qml`, `LocationsScreen.qml`) lost their `confirmText`; `translations/pivnicek_{cs,en}.ts` (Czech *Storno* in the `ConfirmDialog` context, 2 new titles).
+- **Files:** `qml/ConfirmDialog.qml` (no `confirmText`; own header; OK / Cancel; sizes from `Style`), `qml/Style.qml` (`baseFontSize`, `fontStep`, `confirmFontSteps`, `confirmFontSize()`), the 6 files that use it (`Main.qml`, `BeerCheckView.qml`, `ItemConfigurationDialog.qml`, `SessionDialog.qml`, `SessionsScreen.qml`, `LocationsScreen.qml`) lost their `confirmText`; `translations/pivnicek_{cs,en}.ts` (Czech *Zrušit* in the `ConfirmDialog` context, 2 new titles).
 - **`CMakeLists.txt`:** unchanged; no new `QML_ELEMENT` types.
 - **Proposed wording (applied, for the author's review):** *Clear all* → titles **"Delete all sessions" / "Delete all locations"** (Czech *Smazat všechna posezení / všechny podniky*; the screens keep the *Clear all* button); the *New session* question → title **"Close session"** (*Uzavřít posezení*; the message is unchanged); the other titles and messages already read as questions for OK / Cancel and are unchanged. The input dialogs (location, beer selection, pickers) keep their own buttons (*Zrušit*).
-- **Verified:** desktop tests 20/20; `all_qmllint`: 25 warnings before and after (none new); the Debug x86_64 APK checked on the emulator in Czech (the *Close session* dialog: larger title, message and buttons, *Storno* / *OK*, Cancel works). Not checked: the other dialogs by hand, the dark theme, a large system font.
+- **Verified:** desktop tests 20/20; `all_qmllint`: 25 warnings before and after (none new); the Debug x86_64 APK checked on the emulator in Czech (the *Close session* dialog: larger title, message and buttons, *Zrušit* / *OK*, Cancel works). Not checked: the other dialogs by hand, the dark theme, a large system font.
 
 ## Milestone 35d – Editable session name on the check screen; no sun at counter 0 (`Docs/4.0_pivnicek_phase_4_drinks.txt`) *(done)*
 

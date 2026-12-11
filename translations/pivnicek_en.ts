@@ -281,42 +281,52 @@
         <translation>Edit check</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="58"/>
+        <location filename="../qml/CheckEditDialog.qml" line="62"/>
+        <source>Apply these changes?</source>
+        <translation>Apply these changes?</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="73"/>
         <source>Discard these changes?</source>
         <translation>Discard these changes?</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="71"/>
+        <location filename="../qml/CheckEditDialog.qml" line="84"/>
         <source>Average consumption time</source>
         <translation>Average consumption time</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="84"/>
+        <location filename="../qml/CheckEditDialog.qml" line="97"/>
         <source>Enter the average consumption time in minutes (1 to 1000).</source>
         <translation>Enter the average consumption time in minutes (1 to 1000).</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="145"/>
+        <location filename="../qml/CheckEditDialog.qml" line="158"/>
         <source>Cancel</source>
         <translation>Cancel</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="157"/>
+        <location filename="../qml/CheckEditDialog.qml" line="167"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="185"/>
+        <location filename="../qml/CheckEditDialog.qml" line="195"/>
         <source>Remove item</source>
         <translation>Remove item</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="186"/>
+        <location filename="../qml/CheckEditDialog.qml" line="196"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Do you want to remove &quot;%1&quot; from the check?</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="194"/>
+        <location filename="../qml/CheckEditDialog.qml" line="204"/>
+        <source>Apply changes</source>
+        <translation>Apply changes</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="212"/>
         <source>Discard changes</source>
         <translation>Discard changes</translation>
     </message>

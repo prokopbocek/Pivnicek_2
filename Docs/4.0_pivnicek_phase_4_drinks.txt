@@ -15,7 +15,7 @@ Changes in current behavior:
     - The sun animation wont appear when the beer counter is 0
     - Session name at the top of both stardard check and beer check will react to touch
         - touching the session name will allow you to edit the name
-    - All confirmation dialogs will have OK / Cancel (OK / Storno in czech) texts. They will be using 2 steps larger font.
+    - All confirmation dialogs will have OK / Cancel (OK / Zrušit in czech) texts. They will be using 2 steps larger font.
         - recheck that the texts of the dialogs plus OK / Cancel make sense and suggest changes if it does not
         
 New beer check behavior (Phase 4): beer check will support multiple entries
