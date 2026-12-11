@@ -6,7 +6,7 @@
 - **Ignore archives:** Never read `MD files/MILESTONES.md` or `MD files/MILESTONES_ARCHIVE.md` unless explicitly asked to work on a numbered milestone.
 
 ## Architecture & Directory Structure
-- `src/Entities/` — Immutable data structs/classes (`Check`, `Item`, `Entry`, `Options`, `Session`, `Guest`, `Location`, `Category`).
+- `src/Entities/` — Immutable domain classes (`Check`, `Item`, `Entry`, `Options`, `Session`, `Guest`, `Location`, `Category`) with encapsulated state.
 - `src/Repositories/` — Data access via `IRepository<T>`, `RepositoryNotifier`, and `Repositories::instance()` (handles SQLite persistence and `Repositories::transaction()`).
 - `src/Services/` — Stateless business logic (`CheckCalculationService`, `AlcoholCalculationService`, `BeerCheckRulesService`, etc.). No DB access, no UI dependencies.
 - `src/` (models & controllers) — `QAbstractListModel` implementations and QML facades (`SessionController`, `CheckEditor`, `GuestEditor`, etc.). Read via repositories, mutate via copy + `repository.update(copy)`, calculate via services.
@@ -41,3 +41,8 @@
   - Reference parent properties via explicit `id`, never unqualified.
 - **Android UI:** Use `QCoreApplication::requestPermission()` for runtime permissions; respect safe areas, DPI scaling, and `Flickable` / `ListView` rules.
 - **Code language:** All identifiers, comments, commits, and logs must be in English.
+- **Class Design & Encapsulation:**
+  - Use `class` instead of `struct` for any type with invariants, methods, or more than 3 fields. Reserve `struct` strictly for trivial, passive POD/DTO aggregates.
+  - Enforce strict access control (`public` interface first, followed by `protected` and `private` members). Keep all member variables `private` with explicit getters/setters or immutable constructors.
+  - **No excessive inlining:** Keep header files (`.h`) clean with declarations only. Place method implementations in `.cpp` files (except trivial single-line getters or template code).
+

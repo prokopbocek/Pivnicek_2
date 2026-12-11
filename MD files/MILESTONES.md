@@ -89,7 +89,7 @@ When a milestone is finished: mark it `[x] done` below, move its description wit
 | 35v1 | Phase 4.2 polish: code, tests and emulator verification | [x] done |
 | 35v2 | Phase 4.2 polish: final documentation sync | [x] done |
 
-The release (milestone 36) is **optional**: for now the application is only released for internal testing. It is described in the section
+The release milestone is **optional**: for now the application is only released for internal testing. It is described in the section
 *Optional milestones* below.
 
 ## Open milestones
@@ -104,9 +104,9 @@ Milestones that are not needed for the current goal, the **internal testing** of
 
 | # | Milestone | Status |
 |---|-----------|--------|
-| 36 | Release for real phones (arm64-v8a) | [ ] open (optional) |
+| N/A | Release for real phones (arm64-v8a) | [ ] open (optional) |
 
-### Milestone 36 – Release for real phones (arm64-v8a)
+### Milestone – Release for real phones (arm64-v8a)
 
 The publication of the application (not needed for internal testing). The release contains the whole functional specification (`SPEC.MD`, section 3), including Phase 4 and Phase 4.2 (35c–35v2, all done;
 the real-phone test of milestone 36 also covers the new glasses, the marks of wine and drinks and the check editing dialog).
