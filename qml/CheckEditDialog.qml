@@ -11,8 +11,8 @@ import QtQuick.Layouts
 // The check editing dialog of the beer check (SPEC.MD 3.14), opened by a touch on the glass. It works on a draft
 // (CheckEditor): the average consumption time and the list of the entries, in which a touch chooses the primary entry,
 // the "+" below opens the item picker and a long press removes an entry. Nothing changes before OK; OK applies the draft at
-// once. Back (the arrow, the Android button) applies the draft after a confirmation that lists the changes; Cancel throws
-// the draft away after a similar confirmation (both only when there are changes).
+// once. Back (the arrow, the Android button) applies the draft after a confirmation that lists the changes. The left
+// button is Cancel (leaves) without changes and Discard (resets the draft to its defaults, stays) with changes.
 Page {
     id: root
 
@@ -64,14 +64,16 @@ Page {
         return true
     }
 
-    // Cancel: with changes in the draft the user is asked whether to discard them; without changes it just leaves.
+    // Cancel / Discard: with changes in the draft it throws them away (the draft returns to its defaults and the dialog
+    // stays open); without changes it just leaves.
     function cancel() {
         if (!root.checkEditor.hasChanges) {
             root.finished()
             return
         }
-        discardDialog.message = qsTr("Discard these changes?") + "\n\n" + root.changeList()
-        discardDialog.open()
+        root.checkEditor.begin()
+        averageField.text = root.checkEditor.averageText
+        root.showErrors = false
     }
 
     ColumnLayout {
@@ -155,7 +157,7 @@ Page {
             Layout.margins: 12
 
             Button {
-                text: qsTr("Cancel")
+                text: root.checkEditor.hasChanges ? qsTr("Discard") : qsTr("Cancel")
                 flat: true
                 implicitHeight: Style.touchTarget
                 Material.foreground: Style.textButton
@@ -203,13 +205,5 @@ Page {
 
         title: qsTr("Apply changes")
         onConfirmed: root.confirm()
-    }
-
-    // Cancel with changes in the draft throws them away
-    ConfirmDialog {
-        id: discardDialog
-
-        title: qsTr("Discard changes")
-        onConfirmed: root.finished()
     }
 }

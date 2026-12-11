@@ -288,49 +288,44 @@
         <translation>Uložit tyto změny?</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="73"/>
-        <source>Discard these changes?</source>
-        <translation>Zahodit tyto změny?</translation>
-    </message>
-    <message>
-        <location filename="../qml/CheckEditDialog.qml" line="84"/>
+        <location filename="../qml/CheckEditDialog.qml" line="86"/>
         <source>Average consumption time</source>
         <translation>Průměrná doba vypití</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="97"/>
+        <location filename="../qml/CheckEditDialog.qml" line="99"/>
         <source>Enter the average consumption time in minutes (1 to 1000).</source>
         <translation>Zadejte průměrnou dobu vypití v minutách (1 až 1000).</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="158"/>
+        <location filename="../qml/CheckEditDialog.qml" line="160"/>
+        <source>Discard</source>
+        <translation>Zahodit</translation>
+    </message>
+    <message>
+        <location filename="../qml/CheckEditDialog.qml" line="160"/>
         <source>Cancel</source>
         <translation>Zrušit</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="167"/>
+        <location filename="../qml/CheckEditDialog.qml" line="169"/>
         <source>OK</source>
         <translation>OK</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="195"/>
+        <location filename="../qml/CheckEditDialog.qml" line="197"/>
         <source>Remove item</source>
         <translation>Odebrat položku</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="196"/>
+        <location filename="../qml/CheckEditDialog.qml" line="198"/>
         <source>Do you want to remove &quot;%1&quot; from the check?</source>
         <translation>Chcete odebrat „%1“ z účtu?</translation>
     </message>
     <message>
-        <location filename="../qml/CheckEditDialog.qml" line="204"/>
+        <location filename="../qml/CheckEditDialog.qml" line="206"/>
         <source>Apply changes</source>
         <translation>Uložit změny</translation>
-    </message>
-    <message>
-        <location filename="../qml/CheckEditDialog.qml" line="212"/>
-        <source>Discard changes</source>
-        <translation>Zahodit změny</translation>
     </message>
 </context>
 <context>
