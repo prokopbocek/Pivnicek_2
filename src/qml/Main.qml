@@ -30,11 +30,25 @@ ApplicationWindow {
     required property SessionModel sessionModel
     required property LocationModel locationModel
 
-    // The Android back button is delivered to the focused item. After a page with the focus is closed (or a
-    // dialog) no item would have it any more and Back would leave the application, so give it back to the stack.
-    onActiveFocusItemChanged: {
-        if (!activeFocusItem)
-            Qt.callLater(() => stack.forceActiveFocus())
+    // Whether the focus is in a popup (a dialog, the main menu): then Back belongs to the popup, which closes itself
+    readonly property bool popupFocused: {
+        let item = root.activeFocusItem
+        while (item) {
+            if (item === root.overlay)
+                return true
+            item = item.parent
+        }
+        return false
+    }
+
+    // The Android back button and gesture: a window-level shortcut works whichever item has the focus (the key events
+    // of a focused item would not arrive when no item has the focus). It is off while a popup has the focus, so that the
+    // popup gets the key and closes. The "Back" sequence, not StandardKey.Back (that one also binds Backspace and Alt+Left).
+    // On the check (the bottom of the stack) goBack() does nothing, so the application is not folded (SPEC.MD 3.17).
+    Shortcut {
+        sequences: ["Back"]
+        enabled: Qt.platform.os === "android" && !root.popupFocused
+        onActivated: root.goBack()
     }
 
     // The current screen when it has a selection mode (Sessions, Locations), otherwise null
@@ -128,7 +142,8 @@ ApplicationWindow {
         stack.push(itemConfigurationDialog, {itemId: itemId, category: category})
     }
 
-    // Back from a screen: the item configuration dialog goes to the check screen, the others one level up
+    // Back from a screen (the arrow, the Android button): one level up, to the screen it was opened from. On the check
+    // (the bottom of the stack) it does nothing.
     function goBack() {
         // The selection mode is left first (SPEC.MD 3.11.3)
         if (root.selectionPage && root.selectionPage.selecting)
@@ -136,8 +151,6 @@ ApplicationWindow {
         // A page that asks first (the check editing dialog with unsaved changes) handles the back itself
         else if (stack.depth > 1 && stack.currentItem && stack.currentItem.handleBack && stack.currentItem.handleBack())
             return
-        else if (stack.depth > 1 && stack.currentItem && stack.currentItem.backGoesToCheck)
-            stack.pop(null)
         else if (stack.depth > 1)
             stack.pop()
     }
@@ -264,15 +277,6 @@ ApplicationWindow {
         id: stack
 
         anchors.fill: parent
-        focus: true
-
-        // The Android back button goes back one screen; on the check it does nothing: the application is left only by
-        // Home or the system gesture (SPEC.MD 3.17 point 2). Key events of the focused item (e.g. a text field) bubble
-        // up to here.
-        Keys.onBackPressed: event => {
-            event.accepted = true
-            root.goBack()
-        }
 
         initialItem: Item {
             // The check of an active session, or the choice of the check type while the session is new

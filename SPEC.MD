@@ -277,7 +277,7 @@ selection) the **large variant precedes the small variant** of the same name (3.
 - A **"Go to check"** button (Czech: "Přejít na účet") at the bottom of the screen navigates to the check screen.
 - **Back** (the arrow in the application bar and the Android back button) on the menu configuration screen returns
   to the check screen.
-- **Back from the item configuration dialog goes to the check screen**, not to the menu configuration screen.
+- **Back from the item configuration dialog goes to the screen it was opened from** (like every other screen, 3.17 point 2).
   (Saving or deleting an item returns to the menu configuration screen; Q6.)
 - If the user opens the item picker (3.3) while the menu contains no item, the menu configuration screen opens with
   the item configuration dialog for a new item on top of it.

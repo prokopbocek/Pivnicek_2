@@ -17,9 +17,6 @@ Page {
     // The item was saved or deleted
     signal finished()
 
-    // Back (the arrow, the Android button) goes to the check screen, not to the menu configuration screen
-    readonly property bool backGoesToCheck: true
-
     readonly property bool isNew: itemId < 0
     property int category: ItemCategory.Beer
     // Name of the edited item as it is stored

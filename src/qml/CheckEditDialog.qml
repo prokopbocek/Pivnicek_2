@@ -22,8 +22,6 @@ Page {
     // The dialog is left (the changes were applied, or discarded)
     signal finished()
 
-    // Back (the arrow, the Android button) goes to the check screen
-    readonly property bool backGoesToCheck: true
     // The error of the average is shown after the first OK
     property bool showErrors: false
 
