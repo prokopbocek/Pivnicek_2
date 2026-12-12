@@ -166,7 +166,7 @@ emulator). Fill in the result column (PASS / FAIL, the phone, the Android versio
 
 - [ ] The copyright notices (`COPYRIGHT`, the headers of the files, the About screen) and `LICENSES/THIRD_PARTY_NOTICES.txt` are current; `tst_licensing`,
       `tst_aboutinfo` and `tst_translations` pass (`.\build.ps1 -Toolset mingw_64 -Test`).
-- [ ] Czech and English texts proof-read once more (`translations/pivnicek_{cs,en}.ts`, no `unfinished`).
+- [ ] Czech and English texts proof-read once more (`src/translations/pivnicek_{cs,en}.ts`, no `unfinished`).
 - [ ] The version in `CMakeLists.txt` and the version code are the intended ones.
 - [ ] The signed package passes sections 1.3, 1.4 and 5; the Qt source archive is stored next to it (1.5).
 - [ ] The privacy statement is published and its address and the contact are filled in (2, 3).

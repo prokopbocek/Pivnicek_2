@@ -10,7 +10,7 @@
 - `src/Repositories/` — Data access via `IRepository<T>`, `RepositoryNotifier`, and `Repositories::instance()` (handles SQLite persistence and `Repositories::transaction()`).
 - `src/Services/` — Stateless business logic (`CheckCalculationService`, `AlcoholCalculationService`, `BeerCheckRulesService`, etc.). No DB access, no UI dependencies.
 - `src/` (models & controllers) — `QAbstractListModel` implementations and QML facades (`SessionController`, `CheckEditor`, `GuestEditor`, etc.). Read via repositories, mutate via copy + `repository.update(copy)`, calculate via services.
-- `qml/` — Declarative UI (`EntryDisplay.qml` is the unified entry list component).
+- `src/qml/` — Declarative UI (`EntryDisplay.qml` is the unified entry list component).
 
 ### Hard Architectural Rules
 - **Strict layer separation:** Never put SQL/DB calls in models or QML. Never put business formulas or rules in repositories, models, or QML.

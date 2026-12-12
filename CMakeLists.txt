@@ -13,7 +13,7 @@ add_compile_definitions(PIVNICEK_VERSION="${PROJECT_VERSION}")
 
 find_package(Qt6 6.9 REQUIRED COMPONENTS Quick QuickControls2 Sql LinguistTools)
 
-# Source strings (qsTr / tr) are English; Czech and English translation files are kept in translations/.
+# Source strings (qsTr / tr) are English; Czech and English translation files are kept in src/translations/.
 qt_standard_project_setup(
     REQUIRES 6.9
     I18N_SOURCE_LANGUAGE en
@@ -126,7 +126,7 @@ qt_add_executable(pivnicek
     src/localization.h
 )
 
-# Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see qml/Icons.qml)
+# Icons are available as qrc:/qt/qml/Pivnicek/icons/<name>.svg (see src/qml/Icons.qml)
 set(PIVNICEK_ICONS beer drink wine food menu edit plus minus back delete settings info expand collapse receipt guest cancel selectall pin)
 set(PIVNICEK_ICON_FILES "")
 foreach(icon IN LISTS PIVNICEK_ICONS)
@@ -136,7 +136,7 @@ foreach(icon IN LISTS PIVNICEK_ICONS)
 endforeach()
 
 # The hand-drawn tally marks, five shapes in each of three sets (beer bars, wine letters V, drink little men):
-# qrc:/qt/qml/Pivnicek/marks/<set><n>.svg (see qml/TallyMarks.qml, src/beermarks.h)
+# qrc:/qt/qml/Pivnicek/marks/<set><n>.svg (see src/qml/TallyMarks.qml, src/beermarks.h)
 set(PIVNICEK_MARK_FILES "")
 foreach(mark_set IN ITEMS mark wine drink)
     foreach(n RANGE 1 5)
@@ -147,7 +147,7 @@ foreach(mark_set IN ITEMS mark wine drink)
 endforeach()
 
 # The handwriting font of the total of the beer check (SPEC.MD 3.17 point 9): Patrick Hand, SIL Open Font License 1.1
-# (LICENSES/OFL-1.1.txt); qrc:/qt/qml/Pivnicek/fonts/PatrickHand-Regular.ttf (see qml/BeerTotal.qml)
+# (LICENSES/OFL-1.1.txt); qrc:/qt/qml/Pivnicek/fonts/PatrickHand-Regular.ttf (see src/qml/BeerTotal.qml)
 set(PIVNICEK_FONT_FILE resources/fonts/PatrickHand-Regular.ttf)
 set_source_files_properties(${PIVNICEK_FONT_FILE} PROPERTIES QT_RESOURCE_ALIAS fonts/PatrickHand-Regular.ttf)
 
@@ -161,55 +161,55 @@ foreach(license_file IN LISTS PIVNICEK_LICENSE_FILES)
     list(APPEND PIVNICEK_LICENSE_RESOURCES ${license_path})
 endforeach()
 
-set_source_files_properties(qml/Icons.qml qml/Style.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set_source_files_properties(src/qml/Icons.qml src/qml/Style.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 
 qt_add_qml_module(pivnicek
     URI Pivnicek
     VERSION 1.0
     QML_FILES
-        qml/Main.qml
-        qml/CheckScreen.qml
-        qml/NewSessionView.qml
-        qml/CheckTypeButton.qml
-        qml/EntryDisplay.qml
-        qml/ConfirmDialog.qml
-        qml/Icons.qml
-        qml/Style.qml
-        qml/AddButton.qml
-        qml/DialogButton.qml
-        qml/ItemSummary.qml
-        qml/CategoryBar.qml
-        qml/ItemPickerDialog.qml
-        qml/MenuConfigurationScreen.qml
-        qml/ItemConfigurationDialog.qml
-        qml/SettingsScreen.qml
-        qml/AboutScreen.qml
-        qml/GuestDialog.qml
-        qml/SelectionPage.qml
-        qml/SelectionBar.qml
-        qml/SelectableRow.qml
-        qml/SessionsScreen.qml
-        qml/LocationsScreen.qml
-        qml/LocationDialog.qml
-        qml/LocationChoiceDialog.qml
-        qml/SessionDialog.qml
-        qml/SessionNameDialog.qml
-        qml/DatePickerDialog.qml
-        qml/BeerSelectionDialog.qml
-        qml/BeerCheckView.qml
-        qml/BeerEntryArea.qml
-        qml/EntryGlass.qml
-        qml/GlassVessel.qml
-        qml/BeerMug.qml
-        qml/WineGlass.qml
-        qml/ShotGlass.qml
-        qml/GlassSun.qml
-        qml/LoadingScreen.qml
-        qml/BeerHistory.qml
-        qml/StandardEntryList.qml
-        qml/TallyMarks.qml
-        qml/BeerTotal.qml
-        qml/CheckEditDialog.qml
+        src/qml/Main.qml
+        src/qml/CheckScreen.qml
+        src/qml/NewSessionView.qml
+        src/qml/CheckTypeButton.qml
+        src/qml/EntryDisplay.qml
+        src/qml/ConfirmDialog.qml
+        src/qml/Icons.qml
+        src/qml/Style.qml
+        src/qml/AddButton.qml
+        src/qml/DialogButton.qml
+        src/qml/ItemSummary.qml
+        src/qml/CategoryBar.qml
+        src/qml/ItemPickerDialog.qml
+        src/qml/MenuConfigurationScreen.qml
+        src/qml/ItemConfigurationDialog.qml
+        src/qml/SettingsScreen.qml
+        src/qml/AboutScreen.qml
+        src/qml/GuestDialog.qml
+        src/qml/SelectionPage.qml
+        src/qml/SelectionBar.qml
+        src/qml/SelectableRow.qml
+        src/qml/SessionsScreen.qml
+        src/qml/LocationsScreen.qml
+        src/qml/LocationDialog.qml
+        src/qml/LocationChoiceDialog.qml
+        src/qml/SessionDialog.qml
+        src/qml/SessionNameDialog.qml
+        src/qml/DatePickerDialog.qml
+        src/qml/BeerSelectionDialog.qml
+        src/qml/BeerCheckView.qml
+        src/qml/BeerEntryArea.qml
+        src/qml/EntryGlass.qml
+        src/qml/GlassVessel.qml
+        src/qml/BeerMug.qml
+        src/qml/WineGlass.qml
+        src/qml/ShotGlass.qml
+        src/qml/GlassSun.qml
+        src/qml/LoadingScreen.qml
+        src/qml/BeerHistory.qml
+        src/qml/StandardEntryList.qml
+        src/qml/TallyMarks.qml
+        src/qml/BeerTotal.qml
+        src/qml/CheckEditDialog.qml
     RESOURCES
         ${PIVNICEK_ICON_FILES}
         ${PIVNICEK_MARK_FILES}
@@ -219,7 +219,7 @@ qt_add_qml_module(pivnicek
         ${PIVNICEK_CORE_SOURCES}
 )
 
-# Compiles translations/pivnicek_<lang>.ts into the application resources (/i18n/pivnicek_<lang>.qm).
+# Compiles src/translations/pivnicek_<lang>.ts into the application resources (/i18n/pivnicek_<lang>.qm).
 # The "update_translations" target refreshes the .ts files from the sources.
 # IMMEDIATE_CALL is required: the deferred form of this command does not quote paths and breaks when the
 # project path contains a space (as in "Qt Projects").
@@ -227,7 +227,7 @@ qt_add_translations(pivnicek
     IMMEDIATE_CALL
     SOURCE_TARGETS pivnicek
     TS_FILE_BASE pivnicek
-    TS_FILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/translations
+    TS_FILE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src/translations
     LUPDATE_OPTIONS -no-obsolete
 )
 

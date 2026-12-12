@@ -9,7 +9,7 @@
 #include <QXmlStreamReader>
 #include <QtTest>
 
-// Checks the translation files (translations/pivnicek_cs.ts, pivnicek_en.ts) against each other and against
+// Checks the translation files (src/translations/pivnicek_cs.ts, pivnicek_en.ts) against each other and against
 // the texts used in the sources, so that no text is left untranslated or forgotten.
 // (After changing a text, run the "update_translations" target and fill in both files.)
 
@@ -41,7 +41,7 @@ QDir projectDir()
 TranslationFile readTranslations(const QString &language)
 {
     TranslationFile result;
-    QFile file(projectDir().filePath(QStringLiteral("translations/pivnicek_%1.ts").arg(language)));
+    QFile file(projectDir().filePath(QStringLiteral("src/translations/pivnicek_%1.ts").arg(language)));
     if (!file.open(QIODevice::ReadOnly))
         return result;
 
@@ -133,7 +133,7 @@ QSet<QString> textsInSources()
 
     // qsTr("text") and qsTr("text", "", count)
     static const QRegularExpression qml(QStringLiteral(R"re(\bqsTr\("((?:[^"\\]|\\.)*)"(?:\s*,[^)]*)?\))re"));
-    for (const QFileInfo &file : QDir(root.filePath(QStringLiteral("qml")))
+    for (const QFileInfo &file : QDir(root.filePath(QStringLiteral("src/qml")))
                                      .entryInfoList({QStringLiteral("*.qml")}, QDir::Files)) {
         for (const QRegularExpressionMatch &match : qml.globalMatch(readFile(file.absoluteFilePath())))
             found.insert(file.completeBaseName() + QLatin1Char('|') + unescape(match.captured(1)));

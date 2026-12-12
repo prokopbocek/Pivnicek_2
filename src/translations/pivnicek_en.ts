@@ -334,22 +334,22 @@
 <context>
     <name>CheckEditor</name>
     <message>
-        <location filename="../src/Models/checkeditor.cpp" line="199"/>
+        <location filename="../Models/checkeditor.cpp" line="199"/>
         <source>New average consumption time: %1 min</source>
         <translation>New average consumption time: %1 min</translation>
     </message>
     <message>
-        <location filename="../src/Models/checkeditor.cpp" line="202"/>
+        <location filename="../Models/checkeditor.cpp" line="202"/>
         <source>Add: %1</source>
         <translation>Add: %1</translation>
     </message>
     <message>
-        <location filename="../src/Models/checkeditor.cpp" line="208"/>
+        <location filename="../Models/checkeditor.cpp" line="208"/>
         <source>Remove: %1</source>
         <translation>Remove: %1</translation>
     </message>
     <message>
-        <location filename="../src/Models/checkeditor.cpp" line="211"/>
+        <location filename="../Models/checkeditor.cpp" line="211"/>
         <source>New primary entry: %1</source>
         <translation>New primary entry: %1</translation>
     </message>
@@ -839,12 +839,12 @@ The sessions that used them are not changed.</numerusform>
 <context>
     <name>Notifier</name>
     <message>
-        <location filename="../src/notifier.cpp" line="50"/>
+        <location filename="../notifier.cpp" line="50"/>
         <source>Did you forget to add a beer?</source>
         <translation>Did you forget to add a beer?</translation>
     </message>
     <message>
-        <location filename="../src/notifier.cpp" line="51"/>
+        <location filename="../notifier.cpp" line="51"/>
         <source>Reminders</source>
         <translation>Reminders</translation>
     </message>
@@ -852,17 +852,17 @@ The sessions that used them are not changed.</numerusform>
 <context>
     <name>NumberFormat</name>
     <message>
-        <location filename="../src/numberformat.cpp" line="51"/>
+        <location filename="../numberformat.cpp" line="51"/>
         <source>%1 ml</source>
         <translation>%1 ml</translation>
     </message>
     <message>
-        <location filename="../src/numberformat.cpp" line="53"/>
+        <location filename="../numberformat.cpp" line="53"/>
         <source>%1%</source>
         <translation>%1%</translation>
     </message>
     <message>
-        <location filename="../src/numberformat.cpp" line="61"/>
+        <location filename="../numberformat.cpp" line="61"/>
         <source>%1 ‰</source>
         <translation>%1 ‰</translation>
     </message>

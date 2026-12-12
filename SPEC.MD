@@ -125,7 +125,7 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
   buttons, dialog titles and messages, menu entries, placeholders, validation messages, accessibility text, and
   the category names (Beer / Drinks / Wine / Food → Pivo / Nápoje / Víno / Jídlo).
 - All user-visible strings in QML use `qsTr()`; in C++ use `tr()` / `QT_TR_NOOP`. No hard-coded UI text.
-- Translations are kept in Qt `.ts` files (`translations/pivnicek_cs.ts`, `translations/pivnicek_en.ts`) managed
+- Translations are kept in Qt `.ts` files (`src/translations/pivnicek_cs.ts`, `src/translations/pivnicek_en.ts`) managed
   with `qt_add_translations` and compiled into the application resources. The source strings in the code are
   English; the English `.ts` file therefore repeats the source text (so that no entry stays "unfinished").
   Run the `update_translations` CMake target after adding or changing UI text, then fill in both files.
@@ -146,7 +146,7 @@ contain both (Qt for Android supports multi-ABI via `QT_ANDROID_BUILD_ALL_ABIS` 
 **Each file in the project must begin with a copyright notice stating that it was created by Prokop Bocek**
 (C++ headers/sources, QML, CMake, Markdown, JSON/XML where comments are allowed, scripts, etc.).
 Files that cannot contain comments are covered by the `COPYRIGHT` note at the repository root: binary files
-(icons, images) and the `translations/*.ts` files (Qt's `lupdate` regenerates them and removes any comment).
+(icons, images) and the `src/translations/*.ts` files (Qt's `lupdate` regenerates them and removes any comment).
 SVG files use an XML comment.
 
 C++ / QML / JS:
@@ -870,40 +870,40 @@ Pivnicek_2/
 │  │  ├─ selectablelistmodel.{h,cpp}  # base of the list models that have the selection mode (3.11)
 │  │  ├─ primaryitemmodel.{h,cpp}  # the items a beer check offers as its primary item (beer, drink, wine; filter of MenuItemModel), the default one
 │  │  └─ beerhistorymodel.{h,cpp}   # the addition records of the primary entry of the current check (3.14)
-│  └─ Services/              # the stateless logic: everything is passed in, no members and no global access (unit-tested)
-│     ├─ beerrecord.{h,cpp}     # BeerRecords: the calculation of the average beer consumption time (3.14)
-│     ├─ alcoholcalculationservice.{h,cpp}  # the formula of 3.15
-│     ├─ checkcalculationservice.{h,cpp}    # the total of a check (3.17 rule 9)
-│     ├─ beercheckrulesservice.{h,cpp}      # the rules of the beer check (3.8) and the writes of the entries of a check that keep them
-│     └─ reminderschedule.{h,cpp}   # due times of the missed-beer reminders
-├─ qml/
-│  ├─ Main.qml               # window, application bar, main menu, navigation
-│  ├─ CheckScreen.qml        # new session view / standard check / beer check
-│  ├─ EntryDisplay.qml       # the one component that shows entries (row delegate inside): the standard check, the list under the primary entry, the check editing dialog, the session summary
-│  ├─ MenuConfigurationScreen.qml
-│  ├─ ItemConfigurationDialog.qml
-│  ├─ ItemPickerDialog.qml, ItemSummary.qml, ConfirmDialog.qml, DialogButton.qml, AddButton.qml
-│  ├─ CategoryBar.qml        # the shared toolbar with the 4 categories (3.19)
-│  ├─ Icons.qml, Style.qml
-│  ├─ SettingsScreen.qml, AboutScreen.qml
-│  ├─ NewSessionView.qml     # two big icons: beer check / standard check
-│  ├─ GuestDialog.qml
-│  ├─ SessionsScreen.qml, SessionDialog.qml, SessionNameDialog.qml    # SessionNameDialog: the name of the active session (3.7)
-│  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml    # BeerSelectionDialog: the primary item, with the category toolbar
-│  ├─ SelectionBar.qml, SelectableRow.qml, SelectionPage.qml    # shared selection mode (checkboxes, cancel / select all / trash bin)
-│  ├─ CheckTypeButton.qml, DatePickerDialog.qml
-│  ├─ LocationsScreen.qml, LocationDialog.qml, LocationChoiceDialog.qml
-│  ├─ BeerEntryArea.qml, EntryGlass.qml      # the entry area of the beer check and its animated glass (the vessel by the primary category)
-│  ├─ GlassVessel.qml, BeerMug.qml, WineGlass.qml, ShotGlass.qml, GlassSun.qml    # the vessels of the glass and the shared sun / weather
-│  ├─ BeerHistory.qml                        # the folding list of the beer records
-│  ├─ StandardEntryList.qml                  # the list of the standard entries that unfolds under the primary entry (3.14)
-│  ├─ CheckEditDialog.qml                    # the check editing dialog, opened by a touch on the glass (3.14)
-│  ├─ BeerTotal.qml                          # the total price of the beer check: handwriting font, double underline
-│  └─ LoadingScreen.qml                      # the loading animation at start (beer level 20 % → 70 % → 100 %)
+│  ├─ Services/              # the stateless logic: everything is passed in, no members and no global access (unit-tested)
+│  │  ├─ beerrecord.{h,cpp}     # BeerRecords: the calculation of the average beer consumption time (3.14)
+│  │  ├─ alcoholcalculationservice.{h,cpp}  # the formula of 3.15
+│  │  ├─ checkcalculationservice.{h,cpp}    # the total of a check (3.17 rule 9)
+│  │  ├─ beercheckrulesservice.{h,cpp}      # the rules of the beer check (3.8) and the writes of the entries of a check that keep them
+│  │  └─ reminderschedule.{h,cpp}   # due times of the missed-beer reminders
+│  ├─ qml/
+│  │  ├─ Main.qml               # window, application bar, main menu, navigation
+│  │  ├─ CheckScreen.qml        # new session view / standard check / beer check
+│  │  ├─ EntryDisplay.qml       # the one component that shows entries (row delegate inside): the standard check, the list under the primary entry, the check editing dialog, the session summary
+│  │  ├─ MenuConfigurationScreen.qml
+│  │  ├─ ItemConfigurationDialog.qml
+│  │  ├─ ItemPickerDialog.qml, ItemSummary.qml, ConfirmDialog.qml, DialogButton.qml, AddButton.qml
+│  │  ├─ CategoryBar.qml        # the shared toolbar with the 4 categories (3.19)
+│  │  ├─ Icons.qml, Style.qml
+│  │  ├─ SettingsScreen.qml, AboutScreen.qml
+│  │  ├─ NewSessionView.qml     # two big icons: beer check / standard check
+│  │  ├─ GuestDialog.qml
+│  │  ├─ SessionsScreen.qml, SessionDialog.qml, SessionNameDialog.qml    # SessionNameDialog: the name of the active session (3.7)
+│  │  ├─ BeerSelectionDialog.qml, BeerCheckView.qml, TallyMarks.qml    # BeerSelectionDialog: the primary item, with the category toolbar
+│  │  ├─ SelectionBar.qml, SelectableRow.qml, SelectionPage.qml    # shared selection mode (checkboxes, cancel / select all / trash bin)
+│  │  ├─ CheckTypeButton.qml, DatePickerDialog.qml
+│  │  ├─ LocationsScreen.qml, LocationDialog.qml, LocationChoiceDialog.qml
+│  │  ├─ BeerEntryArea.qml, EntryGlass.qml      # the entry area of the beer check and its animated glass (the vessel by the primary category)
+│  │  ├─ GlassVessel.qml, BeerMug.qml, WineGlass.qml, ShotGlass.qml, GlassSun.qml    # the vessels of the glass and the shared sun / weather
+│  │  ├─ BeerHistory.qml                        # the folding list of the beer records
+│  │  ├─ StandardEntryList.qml                  # the list of the standard entries that unfolds under the primary entry (3.14)
+│  │  ├─ CheckEditDialog.qml                    # the check editing dialog, opened by a touch on the glass (3.14)
+│  │  ├─ BeerTotal.qml                          # the total price of the beer check: handwriting font, double underline
+│  │  └─ LoadingScreen.qml                      # the loading animation at start (beer level 20 % → 70 % → 100 %)
+│  └─ translations/          # pivnicek_cs.ts, pivnicek_en.ts
 ├─ resources/icons/          # SVG icons
 ├─ resources/marks/          # mark1..5.svg (bars), wine1..5.svg (V), drink1..5.svg (little men): the hand-drawn tally marks
 ├─ resources/fonts/          # the handwriting font of the beer check total (SIL OFL; its licence is in LICENSES/)
-├─ translations/             # pivnicek_cs.ts, pivnicek_en.ts
 └─ tests/                    # Qt Test (desktop toolset only), one tst_<area> per area: item, entities, numberformat, database,
                              # menuitemmodel, checkmodel, standardentrymodel, menuseeder, settings, aboutinfo, session, guest,
                              # sessionmodel, location, swiperecogniser, beermarks, beerrecord, beerfill, alcohol, checkcalculation,
@@ -915,7 +915,7 @@ Pivnicek_2/
 it and calling `update`; the repository writes to the database through `DatabaseMapping` first and changes its content (and notifies the models through its `RepositoryNotifier`) only when the write succeeded. An operation that writes several repositories uses
 `Repositories::transaction()`. The business rules and calculations are in `Services/` (the rules of the beer check, the alcohol concentration, the total, the average consumption time, the reminders); no model, repository or QML contains a formula or a rule of the beer check.
 
-**`EntryDisplay`** (`qml/EntryDisplay.qml`) is the one component that shows entries (Q60): the standard check, the folding list under the primary entry of the beer check, the list of the check editing dialog and the summary of the session dialog. The model is any model with the
+**`EntryDisplay`** (`src/qml/EntryDisplay.qml`) is the one component that shows entries (Q60): the standard check, the folding list under the primary entry of the beer check, the list of the check editing dialog and the summary of the session dialog. The model is any model with the
 common roles of an entry (`entryId`, `category`, `name`, `volumeMl`, `alcohol`, `count`, `primary`: `CheckModel`, `StandardEntryModel`, `CheckEditor`, the summary of `SessionModel`). It is a column of rows with the height of its content, **without a scrollbar and without scrolling**: the
 parent `Flickable` scrolls it (no bounce, moves only when the entries do not fit, scrolls to a newly added entry; 3.3, Q61). It reports touches as signals (`entryClicked`, `entryLongPressed`, `incrementRequested`, `decrementRequested`, `addRequested`). Its behaviour is set by independent
 `bool` options, not by a mode (Q59); the screens combine them:
